@@ -187,7 +187,7 @@ export function assemble(moms, V, avoid = []) {
 }
 
 // ---------- PAR SUJET : l'IA découpe la vidéo en sujets et monte, pour chacun, un short qui se comprend seul ----------
-const SUJ = { lo: 30, target: 48, hi: 58, passMax: 20, hookMax: 9 };
+const SUJ = { lo: 30, target: 48, hi: 58, passMax: 20, hookMax: 10 };
 function sujetsSys() {
   return [
     `Tu es le meilleur monteur de YouTube Shorts / TikTok du monde, spécialiste de la RÉTENTION, et un journaliste rigoureux. Tu écris en ${LANG_NAME}.`,
@@ -248,8 +248,22 @@ function buildSujet(j) {
   if (clean.length < 2) return null;
   let parts = clean.map(([a, b], k) => mk(a, b, k === 0 ? "contexte" : k === clean.length - 1 ? "chute" : "fait", force));
   let hook = rng(j.accroche);
+  const hook0 = hook;
   if (hook && (!inside(hook) || S[hook[1]].t1 - S[hook[0]].t0 > SUJ.hookMax || S[hook[1]].t1 - S[hook[0]].t0 < 1.5
     || parts.some((p) => hook[0] <= p.b && hook[1] >= p.a) || BAD_START.test(S[hook[0]].text))) hook = null;
+  if (hook0 && !hook) console.log(`    accroche de l'IA refusée pour « ${str(j.titre, 50)} » (hors sujet, trop longue ou déjà dans le fil)`);
+  if (!hook) {
+    // pas d'accroche valable de l'IA : la phrase la plus forte du sujet (chiffre, exclamation, ton), hors du fil
+    const inFil = (k) => parts.some((p) => k >= p.a && k <= p.b);
+    const cand = [];
+    for (let k = s0; k <= e0; k++) {
+      const d = S[k].t1 - S[k].t0;
+      if (d < 2 || d > SUJ.hookMax || inFil(k) || BAD_START.test(S[k].text) || !ENDS.test(S[k].text)) continue;
+      cand.push([k, heurScore(k, k) + (/\d/.test(S[k].text) ? 1 : 0)]);
+    }
+    cand.sort((x, y) => y[1] - x[1]);
+    if (cand.length) { hook = [cand[0][0], cand[0][0]]; console.log(`    accroche choisie automatiquement pour « ${str(j.titre, 50)} » : « ${S[hook[0]].text.slice(0, 90)} »`); }
+  }
   const total = () => parts.reduce((n, p) => n + p.d, 0) + (hook ? S[hook[1]].t1 - S[hook[0]].t0 : 0);
   // trop long : on retire les passages du milieu les moins forts (jamais le contexte ni la chute)
   while (total() > SUJ.hi && parts.length > 2) {
