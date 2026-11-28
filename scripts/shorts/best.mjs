@@ -311,7 +311,7 @@ function editorSys() {
     MODE === "sujet"
       ? "- chaque short raconte UN sujet : vérifie que l'ensemble se comprend du début à la fin ; liste dans \"retirer\" seulement les moments du MILIEU mous, hors sujet ou qui se répètent (jamais le 1er, le 2e ni le dernier) ;"
       : "- vérifie que CHAQUE moment se comprend SEUL et frappe ; liste dans \"retirer\" les numéros des moments incompréhensibles, mous ou qui se répètent ;",
-    "- titre : PROVOCATEUR et ORIGINAL, 40 à 70 caractères, fidèle à ce qui est dit (accusations attribuées : « il accuse… ») ;",
+    "- titre : PROVOCATEUR et ORIGINAL, 40 à 70 caractères, fidèle à ce qui est dit (accusations attribuées : « il accuse… ») ; tout chiffre est recopié EXACTEMENT du texte (jamais « des centaines » pour 862 000) ;",
     "- hook : 3 à 6 mots en surimpression à la 1re seconde ; description : 1 à 2 phrases qui donnent envie de voir la vidéo complète ;",
     "- hashtags : 3 à 5 ; tags : 8 à 15 mots-clés de recherche (sans #).",
     'Réponds UNIQUEMENT en JSON : {"shorts":[{"id":"01","retirer":[],"title":"...","hook":"...","description":"...","hashtags":["#..."],"tags":["..."]}]}',
