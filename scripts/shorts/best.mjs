@@ -1,4 +1,8 @@
-// scripts/shorts/best.mjs — formule « BEST-OF » : DEUX shorts, chacun un enchaînement des moments LES PLUS INTENSES
+// scripts/shorts/best.mjs — formule « BEST » (défaut) : UN ou DEUX shorts PAR SUJET.
+//   Chaque short raconte UN SEUL sujet de la vidéo, compréhensible sans avoir vu la vidéo : accroche choc (la phrase la
+//   plus forte du sujet), contexte (de qui / de quoi on parle), les moments forts DE CE SUJET dans l'ordre, la chute.
+//   2e short seulement si un AUTRE sujet est lui aussi très fort (sinon un seul short). Rien n'est pioché ailleurs.
+// Ancienne formule (BEST_MODE=melange) : DEUX shorts, chacun un enchaînement des moments LES PLUS INTENSES
 // de toute la vidéo (choquants, controversés, révélations, chiffres, colère, ironie, punchlines).
 //   short 01 « best-of »  : 45-55 s, 5 à 8 moments ;
 //   short 02 « nerveux »  : 30-35 s, moments courts (≤ 8 s), autre ouverture et autre sommet que le 1er.
@@ -27,6 +31,7 @@ const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(
 const str = (v, n) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : "");
 const ENDS = /[.!?؟…]["»”]?$/;
 const MOM_MIN = 2.5, MOM_MAX = 15;
+const MODE = /^(melange|mélangé|melange-ancien|ancien)$/i.test(String(process.env.BEST_MODE || "").trim()) ? "melange" : "sujet";
 const OUTRO_TAIL = 4.6;   // durée de l'écran de fin (abonnement, j'aime, cloche, vidéo complète)
 export const VARIANTS = [
   { id: "01", label: "best-of", lo: 45, hi: 55, target: 50, maxMoments: 8, momentMax: 12 },
@@ -181,12 +186,117 @@ export function assemble(moms, V, avoid = []) {
   return [first, ...rest];
 }
 
+// ---------- PAR SUJET : l'IA découpe la vidéo en sujets et monte, pour chacun, un short qui se comprend seul ----------
+const SUJ = { lo: 30, target: 48, hi: 58, passMax: 20, hookMax: 9 };
+function sujetsSys() {
+  return [
+    `Tu es le meilleur monteur de YouTube Shorts / TikTok du monde, spécialiste de la RÉTENTION, et un journaliste rigoureux. Tu écris en ${LANG_NAME}.`,
+    "Tu reçois la transcription d'une vidéo longue en phrases numérotées : [numéro] horaire (durée) texte. Si l'AUDIO est joint, ÉCOUTE-LE : le ton, la colère, l'ironie comptent autant que les mots.",
+    "1) Découpe la vidéo en SUJETS (3 à 8) : un sujet = un thème précis traité d'un bloc (ex. « le gel du point d'indice », « la voiture de fonction du ministre »). Pour chacun : start / end = numéros de sa première et de sa dernière phrase.",
+    "2) Pour CHAQUE sujet, monte un short de 35 à 55 secondes (additionne les durées) sur CE SUJET UNIQUEMENT, qu'un spectateur qui n'a pas vu la vidéo COMPREND du début à la fin et qui le choque :",
+    "   - accroche : la phrase la plus choc DE CE SUJET (2 à 8 s), diffusée en premier pour arrêter le scroll ; elle ne figure pas dans le fil ;",
+    "   - fil : 3 à 6 passages de phrases CONSÉCUTIVES, tous À L'INTÉRIEUR du sujet, dans l'ORDRE de la vidéo : le 1er pose le CONTEXTE (qui, quoi, combien : on sait de quoi on parle), puis les faits / chiffres / accusations les plus forts, le DERNIER est la chute (conclusion, punchline) ;",
+    "   - à chaque raccord, la phrase suivante doit se comprendre : pas de « il », « ça », « cette affaire » sans antécédent dans ce qui précède, jamais « et / mais / donc » en tête de passage ;",
+    "   - jamais de moments parachutés d'un autre sujet, pas de « bonjour », de remerciements, d'annonces (« je vais vous montrer », « retenez ce chiffre ») sans la suite qui les explique.",
+    "3) force (1-10, sois exigeant) : à quel point ce short arrête le scroll ET se comprend seul. 9-10 = choc et limpide.",
+    "N'invente rien. Toute accusation est celle du locuteur (« il accuse », « selon lui »).",
+    FOCUS ? `Consigne de l'utilisateur : ${FOCUS}` : "",
+    'Réponds UNIQUEMENT en JSON : {"sujets":[{"titre":"...","start":0,"end":0,"force":0,"accroche":[a,b],"fil":[[a,b],[a,b]],"resume":"10-20 mots"}]}',
+  ].filter(Boolean).join("\n");
+}
+async function aiSujets(name, fn) {
+  const audio = name === "gemini" ? audioPart() : null;
+  let src = S;
+  if (name === "groq" && lines(S).length / 3.2 > 7000) {
+    const keep = new Set(S.map((x, k) => [heurScore(k, k), k]).sort((a, b) => b[0] - a[0]).slice(0, 220).map((x) => x[1]));
+    src = S.filter((x) => keep.has(x.i) || keep.has(x.i - 1) || keep.has(x.i + 1));
+  }
+  console.log(`Sujets et montage par sujet via ${name}${audio ? " (texte + audio)" : ""} — ${src.length} phrases…`);
+  const txt = await fn(sujetsSys(), (audio ? "L'AUDIO est joint : écoute l'intensité.\n\n" : "") + lines(src),
+    { audio, maxTokens: 16000, temperature: 0.3, timeoutMs: 150 * 1000, thinking: 6144, deadline: DEADLINE - 4 * 60 * 1000 });
+  const j = parseJson(txt);
+  if (!j?.sujets?.length) throw new Error(`réponse illisible (${String(txt).replace(/\s+/g, " ").slice(0, 140)})`);
+  return j.sujets;
+}
+const BAD_START = /^(et|mais|donc|alors|du coup|parce|and|but|so|e|ma|quindi|و|ثم|لكن)\b/i;
+function rng(x) {
+  if (!Array.isArray(x) || x.length < 1) return null;
+  let a = Number(x[0]), b = Number(x.length > 1 ? x[1] : x[0]);
+  if (!Number.isInteger(a) || !Number.isInteger(b)) return null;
+  if (a > b) [a, b] = [b, a];
+  a = Math.max(0, a); b = Math.min(S.length - 1, b);
+  return a <= b ? [a, b] : null;
+}
+const mk = (a, b, type, force) => ({ a, b, t0: S[a].t0, t1: S[b].t1, d: S[b].t1 - S[a].t0, intensity: force + heurScore(a, b) * 0.1,
+  opening: force, type, resume: "", src: "ia" });
+function buildSujet(j) {
+  const r = rng([j.start, j.end]);
+  if (!r) return null;
+  const [s0, e0] = [Math.max(0, r[0] - 1), Math.min(S.length - 1, r[1] + 1)];
+  const inside = ([a, b]) => a >= s0 && b <= e0;
+  const force = Math.max(0, Math.min(10, Number(j.force) || 0));
+  let fil = (Array.isArray(j.fil) ? j.fil : []).map(rng).filter((x) => x && inside(x)).sort((x, y) => x[0] - y[0]);
+  const clean = [];
+  for (let [a, b] of fil) {
+    if (clean.length && a <= clean.at(-1)[1]) a = clean.at(-1)[1] + 1;          // chevauchement : on reprend après
+    if (a > b) continue;
+    while (b > a && S[b].t1 - S[a].t0 > SUJ.passMax) b--;                     // trop long : fin de phrase plus tôt
+    if (S[b].t1 - S[a].t0 < 1.5) continue;
+    if (clean.length && BAD_START.test(S[a].text) && clean.at(-1)[1] === a - 1) { clean.at(-1)[1] = b; continue; }  // suite directe : on recolle
+    clean.push([a, b]);
+  }
+  if (clean.length < 2) return null;
+  let parts = clean.map(([a, b], k) => mk(a, b, k === 0 ? "contexte" : k === clean.length - 1 ? "chute" : "fait", force));
+  let hook = rng(j.accroche);
+  if (hook && (!inside(hook) || S[hook[1]].t1 - S[hook[0]].t0 > SUJ.hookMax || S[hook[1]].t1 - S[hook[0]].t0 < 1.5
+    || parts.some((p) => hook[0] <= p.b && hook[1] >= p.a) || BAD_START.test(S[hook[0]].text))) hook = null;
+  const total = () => parts.reduce((n, p) => n + p.d, 0) + (hook ? S[hook[1]].t1 - S[hook[0]].t0 : 0);
+  // trop long : on retire les passages du milieu les moins forts (jamais le contexte ni la chute)
+  while (total() > SUJ.hi && parts.length > 2) {
+    const mid = parts.slice(1, -1);
+    if (!mid.length) break;
+    const weakest = mid.reduce((w, p) => (heurScore(p.a, p.b) < heurScore(w.a, w.b) ? p : w));
+    parts = parts.filter((p) => p !== weakest);
+  }
+  if (total() > SUJ.hi + 6 && hook) hook = null;
+  if (total() < SUJ.lo || total() > SUJ.hi + 6) return null;
+  const moments = hook ? [{ ...mk(hook[0], hook[1], "accroche", force), opening: force + 1 }, ...parts] : parts;
+  return { titre: str(j.titre, 80), resume: str(j.resume, 160), force, s0, e0, moments, total: total() };
+}
+function heuristicSujet() {
+  // sans IA : le passage de 2 min 30 le plus intense, ses moments dans l'ordre (un seul sujet, donc cohérent)
+  let best = null;
+  for (let a = 0; a < S.length; a++) {
+    let b = a; while (b + 1 < S.length && S[b + 1].t1 - S[a].t0 <= 150) b++;
+    if (S[b].t1 - S[a].t0 < 60) continue;
+    const sc = S.slice(a, b + 1).map((x) => heurScore(x.i, x.i)).sort((p, q) => q - p).slice(0, 6).reduce((n, v) => n + v, 0);
+    if (!best || sc > best.sc) best = { a, b, sc };
+  }
+  if (!best) return null;
+  const cand = [];
+  for (let k = best.a; k <= best.b; k++) if (S[k].t1 - S[k].t0 >= 2 && !BAD_START.test(S[k].text)) cand.push(k);
+  const ctx = [best.a, Math.min(best.b, best.a + 1)];
+  const ranked = cand.filter((k) => k > ctx[1]).sort((p, q) => heurScore(q, q) - heurScore(p, p));
+  const pick = [];
+  let tot = S[ctx[1]].t1 - S[ctx[0]].t0;
+  for (const k of ranked) {                                   // les phrases les plus fortes du passage, jusqu'à ~45 s
+    if (tot >= 45) break;
+    const d = S[k].t1 - S[k].t0;
+    if (tot + d > SUJ.hi) continue;
+    pick.push(k); tot += d;
+  }
+  const fil = [ctx, ...pick.sort((p, q) => p - q).map((k) => [k, k])];
+  return buildSujet({ titre: "", start: best.a, end: best.b, force: 7, fil, accroche: null });
+}
+
 // ---------- rédacteur en chef : relit les montages, écarte ce qui ne tient pas seul, écrit titre/description/tags ----------
 function editorSys() {
   return [
     `Tu es rédacteur en chef YouTube Shorts, obsédé par la rétention et le clic. Tu écris en ${LANG_NAME}.`,
     "Pour chaque short (une suite de moments numérotés, dans l'ordre de diffusion) :",
-    "- vérifie que CHAQUE moment se comprend SEUL et frappe ; liste dans \"retirer\" les numéros des moments incompréhensibles, mous ou qui se répètent ;",
+    MODE === "sujet"
+      ? "- chaque short raconte UN sujet : vérifie que l'ensemble se comprend du début à la fin ; liste dans \"retirer\" seulement les moments du MILIEU mous, hors sujet ou qui se répètent (jamais le 1er, le 2e ni le dernier) ;"
+      : "- vérifie que CHAQUE moment se comprend SEUL et frappe ; liste dans \"retirer\" les numéros des moments incompréhensibles, mous ou qui se répètent ;",
     "- titre : PROVOCATEUR et ORIGINAL, 40 à 70 caractères, fidèle à ce qui est dit (accusations attribuées : « il accuse… ») ;",
     "- hook : 3 à 6 mots en surimpression à la 1re seconde ; description : 1 à 2 phrases qui donnent envie de voir la vidéo complète ;",
     "- hashtags : 3 à 5 ; tags : 8 à 15 mots-clés de recherche (sans #).",
@@ -194,7 +304,7 @@ function editorSys() {
   ].join("\n");
 }
 async function editor(fn, shorts) {
-  const user = shorts.map((s) => `=== short ${s.id} (${s.label}) ===\n` + s.moments.map((m, k) => `[${k + 1}] (${Math.round(m.d)} s) ${textOf(m.a, m.b).slice(0, 600)}`).join("\n")).join("\n\n");
+  const user = shorts.map((s) => `=== short ${s.id} (${s.label}${s.sujet ? ` — sujet : ${s.sujet}` : ""}) ===\n` + s.moments.map((m, k) => `[${k + 1}] (${Math.round(m.d)} s) ${textOf(m.a, m.b).slice(0, 600)}`).join("\n")).join("\n\n");
   const j = parseJson(await fn(editorSys(), user, { maxTokens: 6000, temperature: 0.4, timeoutMs: 120 * 1000, thinking: 1024, deadline: DEADLINE }));
   const map = new Map();
   for (const s of j?.shorts || []) map.set(String(s.id).padStart(2, "0"), s);
@@ -203,7 +313,31 @@ async function editor(fn, shorts) {
 
 // ---------- main ----------
 let moms = [], engine = "mesure", edFn = null;
-for (const [name, fn] of providers()) {
+let shorts = [];
+if (MODE === "sujet") {
+  let suj = [];
+  for (const [name, fn] of providers()) {
+    if (leftMs() < 90000) break;
+    try {
+      const raw = await aiSujets(name, fn);
+      suj = raw.map(buildSujet).filter(Boolean);
+      console.log(`  ${raw.length} sujet(s) trouvé(s), ${suj.length} montable(s) en short compréhensible :`);
+      for (const x of raw) console.log(`    [${x.force ?? "?"}] ${str(x.titre, 70)} (phrases ${x.start}→${x.end})${suj.some((y) => y.titre === str(x.titre, 80)) ? "" : " — écarté (montage incomplet, trop court ou trop long)"}`);
+      if (suj.length) { engine = name; edFn = fn; break; }
+      throw new Error("aucun sujet montable");
+    } catch (e) { console.log(`${name} : ${e.message} — essai suivant.`); ERRORS.push(`${name} : ${e.message}`.slice(0, 300)); }
+  }
+  if (!suj.length) { console.log("⚠ Aucune IA : un seul short, sur le passage le plus intense de la vidéo (moments dans l'ordre)."); const h = heuristicSujet(); if (h) suj = [h]; }
+  if (!suj.length) { console.error("Aucun sujet exploitable dans cette vidéo."); process.exit(1); }
+  suj.sort((x, y) => y.force - x.force || y.total - x.total);
+  const picked = [suj[0]];
+  const second = suj.slice(1).find((x) => x.force >= 8 && x.force >= suj[0].force - 1 && (x.e0 < suj[0].s0 || x.s0 > suj[0].e0));
+  if (second) picked.push(second);
+  console.log(picked.length > 1 ? "2 sujets assez forts : 2 shorts." : "Un seul sujet vraiment fort : 1 short (pas de short de remplissage).");
+  shorts = picked.map((x, k) => ({ id: String(k + 1).padStart(2, "0"), label: "sujet", lo: SUJ.lo, hi: SUJ.hi, target: SUJ.target, momentMax: SUJ.passMax,
+    maxMoments: 8, moments: x.moments, sujet: x.titre, hook: "", description: x.resume }));
+}
+for (const [name, fn] of MODE === "sujet" ? [] : providers()) {
   if (leftMs() < 90000) break;
   try {
     moms = toMoments(await aiMoments(name, fn), "ia");
@@ -212,13 +346,13 @@ for (const [name, fn] of providers()) {
     throw new Error("trop peu de moments exploitables");
   } catch (e) { console.log(`${name} : ${e.message} — essai suivant.`); ERRORS.push(`${name} : ${e.message}`.slice(0, 300)); }
 }
-if (engine === "mesure") { console.log("⚠ Aucune IA : moments choisis par l'intensité mesurée (volume, débit, ponctuation)."); moms = heuristicMoments(); }
-if (!moms.length) { console.error("Aucun moment intense exploitable dans cette vidéo."); process.exit(1); }
-
-let shorts = [];
-for (const V of VARIANTS) {
-  const m = assemble(moms, V, shorts[0]?.moments || []);
-  if (m.length) shorts.push({ ...V, moments: m });
+if (MODE !== "sujet") {
+  if (engine === "mesure") { console.log("⚠ Aucune IA : moments choisis par l'intensité mesurée (volume, débit, ponctuation)."); moms = heuristicMoments(); }
+  if (!moms.length) { console.error("Aucun moment intense exploitable dans cette vidéo."); process.exit(1); }
+  for (const V of VARIANTS) {
+    const m = assemble(moms, V, shorts[0]?.moments || []);
+    if (m.length) shorts.push({ ...V, moments: m });
+  }
 }
 if (edFn && leftMs() > 45000) {
   try {
@@ -226,9 +360,11 @@ if (edFn && leftMs() > 45000) {
     shorts = shorts.map((s) => {
       const e = ed.get(s.id);
       if (!e) return s;
-      const drop = new Set((Array.isArray(e.retirer) ? e.retirer : []).map(Number).filter((k) => k > 1));  // jamais l'ouverture
+      const keepIdx = (k) => k <= 1 || (MODE === "sujet" && (k === 2 || k === s.moments.length));   // jamais l'ouverture (ni contexte / chute d'un sujet)
+      const drop = new Set((Array.isArray(e.retirer) ? e.retirer : []).map(Number).filter((k) => !keepIdx(k)));
       let mm = s.moments.filter((_, k) => !drop.has(k + 1));
-      if (drop.size) {   // on complète avec d'autres moments forts pour rester dans la durée
+      if (MODE === "sujet" && drop.size) console.log(`  short ${s.id} : ${drop.size} moment(s) mou(s) retiré(s) par le rédacteur en chef`);
+      if (drop.size && MODE !== "sujet") {   // on complète avec d'autres moments forts pour rester dans la durée
         const tot = () => mm.reduce((n, x) => n + x.d, 0);
         for (const x of moms.slice().sort((p, q) => q.intensity - p.intensity)) {
           if (tot() >= s.lo) break;
@@ -237,7 +373,7 @@ if (edFn && leftMs() > 45000) {
         }
         console.log(`  short ${s.id} : ${drop.size} moment(s) retiré(s) par le rédacteur en chef`);
       }
-      return { ...s, moments: mm, title: str(e.title, 100), hook: str(e.hook, 60), description: str(e.description, 400),
+      return { ...s, moments: mm, title: str(e.title, 100), hook: str(e.hook, 60), description: str(e.description, 400) || s.description || "",
         hashtags: (Array.isArray(e.hashtags) ? e.hashtags : []).map((h) => "#" + String(h).replace(/^#+/, "").replace(/\s+/g, "")).filter((h) => h.length > 2).slice(0, 5),
         tags: (Array.isArray(e.tags) ? e.tags : []).map((t) => str(String(t).replace(/^#+/, ""), 40)).filter(Boolean).slice(0, 15) };
     });
@@ -254,23 +390,31 @@ function cutBounds(t0, t1) {
   if (next) end = Math.min(end, Math.max(t1 + 0.04, next.t0 - 0.08));
   return { start: +Math.min(start, t0).toFixed(3), end: +Math.max(end, t1).toFixed(3) };
 }
+// suite réelle sous l'écran de fin : jusqu'à la FIN d'une phrase (≈ 4,6 s ou un peu plus), jamais coupée au milieu
+function tailEnd(b, end0) {
+  let k = b + 1;
+  while (k < S.length && S[k].t1 - S[b].t1 < OUTRO_TAIL - 1.5) k++;
+  if (k >= S.length) return +Math.min(DUR, end0 + OUTRO_TAIL).toFixed(3);         // fin de la vidéo : rien à couper
+  const { end } = cutBounds(S[k].t0, S[k].t1);
+  return +Math.max(end0, end).toFixed(3);
+}
 const clips = shorts.filter((s) => s.moments.length).map((s) => {
   const segments = s.moments.map((m) => ({ ...cutBounds(m.t0, m.t1), type: m.type, resume: m.resume, intensity: +m.intensity.toFixed(1), text: textOf(m.a, m.b).slice(0, 600) }));
   const duration = +segments.reduce((n, g) => n + g.end - g.start, 0).toFixed(2);
   // ÉCRAN DE FIN : la suite réelle de ta dernière phrase (≈ 4,6 s) passe dans une carte pendant l'appel à s'abonner,
   // le point culminant reste donc entier, plein écran
   const last = segments[segments.length - 1];
-  last.end = +Math.min(DUR, last.end + OUTRO_TAIL).toFixed(3);
+  last.end = tailEnd(s.moments.at(-1).b, last.end);
   last.outro = true;
-  return { id: s.id, label: s.label, formule: "best", loop: false, outro_tail: OUTRO_TAIL, segments, start: segments[0].start, end: segments[0].end, duration,
+  return { id: s.id, label: s.label, formule: "best", loop: false, outro_tail: +(last.end - s.moments.at(-1).t1).toFixed(2), segments, start: segments[0].start, end: segments[0].end, duration,
     title: s.title || "", hook: s.hook || "", description: s.description || "", hashtags: s.hashtags || [], tags: s.tags || [],
-    why: `best-of ${s.label} : ${segments.length} moments, ouverture choc puis montée`, score: Math.round(10 * s.moments[0].intensity),
+    why: s.sujet !== undefined ? `sujet « ${s.sujet} » : accroche, contexte, ${segments.length} passages dans l'ordre, chute` : `best-of ${s.label} : ${segments.length} moments, ouverture choc puis montée`, score: Math.round(10 * s.moments[0].intensity),
     source: engine === "mesure" ? "mesure" : "ia", text: segments.map((g) => g.text).join(" … ").slice(0, 3000) };
 });
 mkdirSync("shorts", { recursive: true });
-writeFileSync("shorts/selection.json", JSON.stringify({ lang, source_duration: DUR, engine, formule: "best", errors: ERRORS, clips }, null, 2));
-console.log(`Best-of (${engine}) :`);
+writeFileSync("shorts/selection.json", JSON.stringify({ lang, source_duration: DUR, engine, formule: "best", mode: MODE, errors: ERRORS, clips }, null, 2));
+console.log(MODE === "sujet" ? `Shorts par sujet (${engine}) :` : `Best-of (${engine}) :`);
 for (const c of clips) {
-  console.log(`  #${c.id} ${c.label} — ${c.duration.toFixed(0)} s, ${c.segments.length} moments — « ${c.title || c.hook || "(sans titre)"} »`);
+  console.log(`  #${c.id} ${c.label} — ${c.duration.toFixed(0)} s, ${c.segments.length} moments — « ${c.title || c.hook || "(sans titre)"} » — ${c.why}`);
   c.segments.forEach((g, k) => console.log(`      ${k === 0 ? "OUVERTURE" : k === c.segments.length - 1 ? "SOMMET   " : "         "} ${fmt(g.start)} (${(g.end - g.start).toFixed(1)} s) [${g.intensity}] ${g.type} — « ${g.text.slice(0, 110)} »`));
 }

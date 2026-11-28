@@ -23,9 +23,9 @@ on:
         required: false
         default: ""
       formule:
-        description: "🔥 best = 2 shorts best-of (45-55 s + nerveux 30-35 s) des moments les plus intenses de TOUTE la vidéo ; classique = un short par passage (réglages ci-dessous)"
+        description: "🔥 best = 1 ou 2 shorts PAR SUJET (35-55 s) : accroche choc, contexte, moments forts de CE sujet dans l'ordre, chute — un 2e short seulement si un autre sujet est aussi fort ; best-of mélangé = ancien best (moments forts de toute la vidéo enchaînés) ; classique = un short par passage (réglages ci-dessous)"
         type: choice
-        options: [best, classique]
+        options: [best, "best-of mélangé", classique]
         default: best
       nombre:
         description: "Nombre de shorts (formule classique)"
@@ -163,7 +163,8 @@ jobs:
           FORMULE: ${{ inputs.formule || github.event.client_payload.formule || 'best' }}
         run: |
           if [ "$FORMULE" = classique ]; then node scripts/shorts/select.mjs
-          else echo "Formule BEST-OF : 2 shorts des moments les plus intenses de toute la vidéo"; node scripts/shorts/best.mjs; fi
+          elif [ "$FORMULE" = "best-of mélangé" ]; then echo "Formule BEST-OF MÉLANGÉ : 2 shorts des moments les plus intenses de toute la vidéo"; BEST_MODE=melange node scripts/shorts/best.mjs
+          else echo "Formule BEST : 1 ou 2 shorts, chacun sur UN sujet (accroche, contexte, moments forts dans l'ordre, chute)"; node scripts/shorts/best.mjs; fi
         timeout-minutes: 30
 
       - name: Découper les passages
