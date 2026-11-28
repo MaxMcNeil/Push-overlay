@@ -395,7 +395,9 @@ function tailEnd(b, end0) {
   let k = b + 1;
   while (k < S.length && S[k].t1 - S[b].t1 < OUTRO_TAIL - 1.5) k++;
   if (k >= S.length) return +Math.min(DUR, end0 + OUTRO_TAIL).toFixed(3);         // fin de la vidéo : rien à couper
-  const { end } = cutBounds(S[k].t0, S[k].t1);
+  // marge après le dernier mot (le son s'éteint en fondu sur les 0,25 dernières secondes) sans prendre le mot suivant
+  const t1 = S[k].t1, nx = W_.find((w) => w.t0 >= t1 - 0.01 && w.t1 > t1 + 0.01);
+  const end = Math.min(DUR, t1 + 0.4, nx ? Math.max(t1 + 0.05, nx.t0 - 0.05) : Infinity);
   return +Math.max(end0, end).toFixed(3);
 }
 const clips = shorts.filter((s) => s.moments.length).map((s) => {
