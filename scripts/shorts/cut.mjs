@@ -173,7 +173,8 @@ for (const c of sel.clips) {
   });
   if (nParts > 1) console.log(`  #${c.id} : ${(dur - newDur).toFixed(1)} s de silences retirés${best ? `, ${pieces.length} moments enchaînés` : ""} (${nParts - 1} coupes)`);
   if (!words.length) { console.log(`  #${c.id} : aucun mot dans le passage, ignoré.`); continue; }
-  const outroTail = best && c.outro_tail ? +Math.min(c.outro_tail, pieces.at(-1).dur * 0.6).toFixed(2) : 0;
+  // écran de fin : au plus 6,5 s (si la phrase qui suit est longue, son début passe normalement, l'écran arrive ensuite)
+  const outroTail = best && c.outro_tail ? +Math.min(c.outro_tail, pieces.at(-1).dur * 0.6, 6.5).toFixed(2) : 0;
   writeFileSync(`${dir}/transcript.json`, JSON.stringify({ lang: tr.lang, duration: +newDur.toFixed(3), words, cuts: cutsAt, ...(best ? { moments } : {}), ...(outroTail ? { outro_tail: outroTail } : {}) }, null, 1));
   const theme = forced || styles[sel.clips.indexOf(c)];
   writeFileSync(`${dir}/meta.json`, JSON.stringify({ ...c, final_duration: +newDur.toFixed(2), silences_removed: +(dur - newDur).toFixed(2), theme, channel, crop: vf ? ratio.join(":") : "none" }, null, 2));
