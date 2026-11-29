@@ -1,5 +1,5 @@
 // scripts/warroom/clips.mjs — WAR ROOM DU JOUR, étape 5 : les ÉCRANS pour OBS.
-//   wr-00.mp4 (ouverture), wr-01.mp4 … wr-NN.mp4 (un par dossier), wr-fin.mp4 (clôture) : boucles PARFAITES de P secondes
+//   wr-00.mp4 (ouverture), wr-01.mp4 … wr-NN.mp4 (un par PARTIE de dossier, ~60-90 s chacune), wr-fin.mp4 (clôture) : boucles PARFAITES de P secondes
 //   (OBS les répète tant que tu parles) ; alerte.webm : transition « ALERTE » à fond transparent (jouée par-dessus à
 //   chaque changement de dossier). Rendu par Chrome (même moteur que Faceless), encodage H.264 (léger pour un vieux PC).
 import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync, readdirSync } from "fs";
@@ -27,7 +27,9 @@ const resume = AR ? `${total} ملفات · ` + Object.entries(cats).sort((a, b)
 const suivant = (i) => (i < dossiers.length ? dossiers[i].titre : AR ? "الكلمة الأخيرة" : "Le mot de la fin");
 const ecrans = [
   ["wr-00", { type: "ouverture", total, resume, suivant: suivant(0) }],
-  ...dossiers.map((d, i) => [`wr-${String(d.n).padStart(2, "0")}`, { ...d, total, suivant: suivant(i + 1) }]),
+  // un écran par PARTIE de dossier (numéro global, comme dans le prompteur) ; ancien plan sans « ecrans » : un écran par dossier
+  ...dossiers.flatMap((d, i) => (Array.isArray(d.ecrans) && d.ecrans.length ? d.ecrans : [{ ecran: d.n, focus: null }])
+    .map((e) => [`wr-${String(e.ecran).padStart(2, "0")}`, { ...d, ecrans: undefined, focus: e.focus ?? null, total, suivant: suivant(i + 1) }])),
   ["wr-fin", { type: "cloture", total }],
 ];
 mkdirSync(`${OUT}/ecrans`, { recursive: true });

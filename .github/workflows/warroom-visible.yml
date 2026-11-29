@@ -134,7 +134,7 @@ jobs:
           set -euo pipefail
           if [ "$GITHUB_REF_NAME" = "main" ]; then TAG="out-warroom-visible-$(TZ=Europe/Rome date +%Y%m%d-%H%M)"; else TAG="out-warroom-visible-essai"; fi
           gh release delete "$TAG" --repo "$REPO" -y --cleanup-tag 2>/dev/null || true
-          N=$(grep -c '^▶ DOSSIER' pub/prompteur.txt || true)
+          N=$(grep -cE '^▶ DOSSIER [0-9]+/[0-9]+ ·|^▶ DOSSIER [0-9]+ · [0-9]+/[0-9]+ · ' pub/prompteur.txt || true)   # dossiers (anciens et nouveaux repères), jamais les écrans « (suite) »
           gh release create "$TAG" --repo "$REPO" --target "$GITHUB_SHA" --title "War Room VISIBLE — $(TZ=Europe/Rome date '+%d/%m/%Y %H:%M')" \
             --notes "$N dossiers, écrans TRANSPARENTS (ta caméra plein écran derrière). Télécharge **prompteur.txt** (à charger dans l'appli Prompteur) et **WarRoom-visible-ecrans.zip** (à dézipper dans le dossier War Room du PC ; le sous-dossier secours/ contient une image fixe de chaque écran). Titre, description et tags YouTube : youtube.txt. Sources : sources.md." \
             pub/prompteur.txt $( [ -f pub/sources.md ] && echo pub/sources.md ) pub/WarRoom-visible-ecrans.zip $( [ -f pub/youtube.txt ] && echo pub/youtube.txt )

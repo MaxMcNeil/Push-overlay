@@ -9,6 +9,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync, appendFileSync } from "fs";
 import { providers, parseJson } from "../lib/llm.mjs";
 import { collecter, deshtml, GOLFE } from "./collect.mjs";
+import { blocDossier } from "./ecrans-dossier.mjs";
 
 const OUT = "output/warroom";
 // ÉDITION : France (Le Journal du NON, défaut) ou Golfe (Gulf Think-Tank : écrit et vérifié en français, puis traduit en arabe standard)
@@ -1315,11 +1316,16 @@ async function main() {
   let t = 0;
   const P = [`WAR ROOM${GOLFE ? " GOLFE" : ""} — ${new Date().toLocaleDateString(GOLFE ? "ar" : "fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}`, "", "▶ OUVERTURE", "", ouverture, ""];
   const segs = [{ type: "ouverture", t0: 0, t1: (t += duree(ouverture)) }];
+  // RÉTENTION : plusieurs écrans par dossier (un changement toutes les 60 à 90 s) — voir ecrans-dossier.mjs
+  let ecranLibre = 1;
   ordre.forEach((d, i) => {
     const tx = [transitions[i], d.texte].filter(Boolean).join(" ");
     const t0 = t; t += duree(tx);
-    segs.push({ type: "dossier", n: i + 1, t0, t1: t, ...d, texte: undefined, _src: undefined, _victimes: undefined, _seule: undefined, aVerifier: undefined });
-    P.push(`▶ DOSSIER ${i + 1}/${ordre.length} · ${GOLFE ? d.categorie_ar : d.categorie} · ${mmss(t0)}`, GOLFE ? `« ${d.titre} »` : `« ${d.titre} »`, "", tx, "");
+    const bloc = blocDossier({ i: i + 1, total: ordre.length, categorie: GOLFE ? d.categorie_ar : d.categorie, titre: d.titre, texte: tx,
+      faits: d.faits, t0, wpm: WPM, ecran0: ecranLibre, golfe: GOLFE, mmss });
+    ecranLibre = bloc.prochain;
+    segs.push({ type: "dossier", n: i + 1, t0, t1: t, ...d, ecrans: bloc.ecrans, texte: undefined, _src: undefined, _victimes: undefined, _seule: undefined, aVerifier: undefined });
+    P.push(...bloc.lignes);
   });
   segs.push({ type: "cloture", t0: t, t1: (t += duree(cloture)) });
   P.push(`▶ CLÔTURE · ${mmss(segs[segs.length - 1].t0)}`, "", cloture, "");
