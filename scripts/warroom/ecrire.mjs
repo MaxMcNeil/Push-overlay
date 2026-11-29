@@ -660,11 +660,15 @@ STYLE « JOURNAL DU NON » (c'est ce qui fait venir le public, sinon il part) : 
 les puissants, phrases courtes qui claquent, rythme oral, interpellation directe (« vous », « posez-vous la question »). JAMAIS le ton
 tiède d'une dépêche ni la version des chaînes d'info répétée telle quelle.
 C'EST UN RÉCIT, PAS UNE BRÈVE : le public doit COMPRENDRE comment on en est arrivé là. Déroulé obligatoire, sans titres ni étiquettes :
-1) ACCROCHE (1 à 2 phrases) : le fait le plus fort, tout de suite ;
-2) LE CONTEXTE (« pour comprendre, il faut revenir en arrière… ») : qui sont les acteurs, ce qui s'est passé AVANT, depuis quand,
-   l'enjeu — tiré des sources (y compris la partie « CONTEXTE » si elle existe), avec les dates ;
+RÈGLE DE RÉTENTION (mesurée sur les vrais lives : la moitié du public part en quelques minutes quand un dossier s'ouvre par une
+explication) : LE CHOC D'ABORD, LE CONTEXTE APRÈS, et jamais plus de 3 à 4 phrases d'explication d'affilée.
+1) ACCROCHE (1 à 2 phrases) : le fait le plus fort, tout de suite (qui, quoi, combien) — jamais une définition, jamais un rappel
+   historique, jamais « pour comprendre… » en ouverture ;
+2) LE CONTEXTE, PAR PETITES TOUCHES : qui sont les acteurs, ce qui s'est passé AVANT, depuis quand, l'enjeu — tiré des sources (y
+   compris la partie « CONTEXTE » si elle existe), avec les dates — mais découpé en morceaux de 2 à 3 phrases glissés ENTRE les
+   faits du déroulement, jamais en un bloc ;
 3) LE DÉROULEMENT : les faits dans l'ordre chronologique jusqu'à aujourd'hui, chaque étape reliée à la précédente (« c'est là que… »,
-   « trois jours plus tard… », « et c'est précisément ce qui… ») ;
+   « trois jours plus tard… », « et c'est précisément ce qui… »), chaque étape portant une révélation ;
 4) ${contre ? `LA CONTRE-LECTURE (obligatoire ici) : « voilà la version qu'on vous sert partout… maintenant, à qui profite ? » — ce que disent
 les AUTRES LECTURES listées dans les sources (presse étrangère, indépendante, l'autre camp), CITÉES PAR LEUR NOM (« selon Al Jazeera… »),
 et/ou ${g.precedents?.length ? `le PRÉCÉDENT HISTORIQUE retenu dans les sources (${g.precedents.map((f) => f.nom).join(" ; ")}) — en expliquant en une phrase le parallèle${g.precedents.some((f) => f.obligatoire) ? ` (OBLIGATOIRE ici : ${g.precedents.filter((f) => f.obligatoire).map((f) => f.nom).join(" ; ")})` : ""} ; AUCUN autre précédent historique` : "AUCUN précédent historique (aucun ne colle à ce dossier : n'en cite pas)"} ; une hypothèse
@@ -881,18 +885,23 @@ ${corps}`, { maxTokens: 5000 });
 
 // ---------------------------------------------------------------- 4) ordre, ouverture, transitions, clôture
 async function habiller(dossiers) {
-  // « démarrer fort, finir encore plus fort » : le 2e plus explosif en premier, montée en intensité, la bombe à la fin
+  // RÉTENTION (mesurée sur les vrais lives) : la plateforme pousse le plus de spectateurs dans la 1re moitié du live ; les dossiers
+  // les plus forts y sont donc placés : le 2e plus explosif en ouverture, la bombe juste après, puis les autres, et le 3e plus fort
+  // pour finir encore fort.
   const tri = [...dossiers].sort((a, b) => b.choc - a.choc || b.gravite - a.gravite);
-  const ordre = tri.length > 2 ? [tri[1], ...tri.slice(2).reverse(), tri[0]] : tri.reverse();
+  const ordre = tri.length > 3 ? [tri[1], tri[0], ...tri.slice(3), tri[2]] : tri.length > 1 ? [tri[1], tri[0], ...tri.slice(2)] : tri;
   let hab = { ouverture: "", transitions: [], cloture: "" };
   try {
     hab = await ia(`Tu écris pour un live YouTube d'actualité choc (« ${ED.chaine} »). Réponds en JSON valide.`,
       `Voici les dossiers du live, dans l'ordre. Écris :
 TON : du feu, comme la chaîne — « voilà ce qu'on vous raconte partout, ici on pose les questions que personne ne pose » ; jamais tiède.
-- "ouverture" (90 à 150 mots) : hook ultra-choc construit sur le dossier 1, teaser de la bombe finale (dernier dossier) sans la dévoiler,
+- "ouverture" (90 à 150 mots) : hook ultra-choc construit sur le dossier 1, teaser du dossier 2 (la bombe de la soirée, « dans quelques
+  minutes ») sans la dévoiler,
   puis la phrase d'accueil exacte « ${ED.accueil} », puis une question ouverte au public ;
-- "transitions" : pour chaque dossier à partir du 2e, UNE phrase (10 à 25 mots) qui fait le lien avec le précédent et accroche ;
-- "cloture" (130 à 200 mots) : la bombe est passée ; synthèse percutante du fil rouge de la soirée ; puis « ${ED.signature.toUpperCase()} », le
+- "transitions" : pour chaque dossier à partir du 2e, UNE phrase (10 à 25 mots) qui sert aussi de RELANCE pour les spectateurs qui
+  arrivent en cours de route depuis le fil des Shorts : elle annonce le dossier suivant par SON fait le plus choquant (jamais par du
+  contexte ou une explication), chaque fois formulée autrement ;
+- "cloture" (130 à 200 mots) : le dernier dossier vient d'être lu ; synthèse percutante du fil rouge de la soirée ; puis « ${ED.signature.toUpperCase()} », le
   moment fort de la chaîne, UN SEUL pour tout le live : choisis le fait le plus révoltant de la soirée, RAPPELLE-le en une phrase
   (le dossier d'où il vient), explique en deux phrases pourquoi il est inacceptable, puis la phrase qui commence EXACTEMENT par
   « ${GOLFE ? "La position du jour :" : "Le NON du jour : NON à"} » — une charge qui découle de ce qui précède, jamais un slogan de plateau télé, jamais contre une victime
