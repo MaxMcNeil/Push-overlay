@@ -596,7 +596,13 @@ function seuleSource(g) {
 // jamais une adresse « https://… » lue à l'antenne : nom lisible (« le site exemple »)
 const listeNoms = (n0) => { const n = [...new Set((n0 || []).map(nomLisible).filter(Boolean))]; return n.length > 1 ? `${n.slice(0, -1).join(", ")} et ${n[n.length - 1]}` : n[0] || "un seul site"; };
 
-// d) jamais de sujet de suicide ou d'automutilation (encore moins sur un mineur) dans un live choc
+// d) SUICIDE : un fait VRAI, vérifié et sourcé est dit à l'antenne (choix éditorial du 01/12/2026), comme tout autre fait ; mais
+//    jamais le MOYEN ni le détail de l'acte (règles de l'OMS pour les médias : c'est ce détail qui crée l'effet d'imitation et qui fait
+//    limiter la vidéo par YouTube), jamais d'humour ni de punchline dessus, jamais présenté comme une issue.
+//    WARROOM_SUICIDE=0 : ancien comportement (sujet écarté, phrases retirées).
+const SUICIDE_OK = String(process.env.WARROOM_SUICIDE ?? "1").trim() !== "0";
+const METHODE = /\b(pendu|pendue|pendus|pendaison|pendre|corde|jet[ée]e? (du|d'un|de la|par la|sous)|saut[ée]e? (du|d'un|de la|par la|dans le vide)|d[ée]fenestr|par la fen[eê]tre|du haut d|arme (à feu|de service)|fusil|pistolet|revolver|balle dans|tir[ée]e? une balle|m[ée]dicaments?|comprim[ée]s|surdose|overdose|intoxi|pesticide|poison|gaz|veines?|poignets?|lame|couteau|rasoir|sous (un|le) train|voie ferr[ée]e|noy[ée]|noyade|asphyxi|br[uû]l[ée]|essence)\b/i;
+const detailAutolyse = (x) => AUTOLYSE.test(plat0(x)) && (!SUICIDE_OK || METHODE.test(plat0(x)));
 const AUTOLYSE = /(?<!(attentats?|drones?|missions?|kamikazes?|opérations?|commandos?|bombes?|vestes?|ceintures?)[- ])\bsuicid(e|es|é|ée|és|ées|er|ait|aient|ent|ant)?\b(?! (politique|électoral|commercial|économique|collectif des))|automutil|s'est donn[ée]e? la mort|mis fin à (ses|sa) (jours|vie)|immol|(s'est|s'était|se serait|s'être|s'étant) (en fait |lui-même |elle-même )*(inflig[ée]+s?|fait) (lui-même |elle-même )?(le |les |un |une |des |ses |ces |cette |ce )?(coup|blessure|plaie|entaille|lésion|mutilation)s?|(s'est|se serait|s'être) (lui-même |elle-même )?(poignard|tailladé|scarifi)/i;
 const sujetAutolyse = (g) => AUTOLYSE.test(plat0(g.items.map((x) => `${x.titre} ${x.resume || ""}`).join(" ")) + " " + plat0(String(g.texte || "").slice(0, 4000)));
 const plat0 = (x) => String(x).replace(/[’‘`]/g, "'").replace(/\s+/g, " ").toLowerCase();
@@ -692,6 +698,9 @@ JAMAIS « likez », « partagez », « abonnez-vous », ni « écrivez X si… /
 EXACTITUDE (protection juridique) : n'utilise QUE les faits des sources ci-dessous ; aucun chiffre, nom, date, citation ou détail
 inventé, aucune « révélation » que les sources ne contiennent pas. Ton analyse est permise, mais présentée comme ton avis (« je pense »,
 « à mon sens »), jamais comme un fait. Une citation entre guillemets doit figurer MOT POUR MOT dans les sources.
+SUICIDE : s'il est vrai et dans les sources, dis-le, sobrement, comme un fait grave (« s'est donné la mort », « s'est suicidé »), et
+la colère vise le système qui a laissé faire ; JAMAIS le moyen, le lieu précis ni le détail de l'acte, JAMAIS d'humour, d'ironie ou de
+punchline dessus, JAMAIS présenté comme une issue ou un geste héroïque.
 Une personne non condamnée n'est JAMAIS « meurtrier », « coupable », « violeur » : « accusé », « poursuivi », « soupçonné ».
 Si les sources désignent la même affaire ou la même personne de plusieurs façons, c'est UNE seule affaire (ne la dédouble pas). Une
 accusation reste une accusation (« selon… », « soupçonné », « présumé »).${rev ? ` C'est une REVENDICATION de cybercriminels sur leur site de
@@ -1256,15 +1265,14 @@ async function main() {
     while (suivant < retenus.length && ok < MAX_DOSSIERS && reste() > (GOLFE ? 20 : 8) * 60e3) {   // Golfe : 20 min gardées pour habillage + traduction + YouTube
       const i = suivant++, g = retenus[i];
       await enrichir(g);
-      if (sujetAutolyse(g)) { log(`  ✗ ${g.items[0].titre.slice(0, 80)} : suicide ou automutilation → jamais dans le live`); continue; }
+      if (!SUICIDE_OK && sujetAutolyse(g)) { log(`  ✗ ${g.items[0].titre.slice(0, 80)} : suicide ou automutilation → jamais dans le live`); continue; }
       if (g.nb_sources === 1 && !g.officiel && nUnique >= MAX_UNIQUE) { log(`  ✗ ${g.items[0].titre.slice(0, 80)} : déjà ${MAX_UNIQUE} dossiers d'une seule source → réserve suivante`); continue; }
       try {
         const d = await ecrireDossier(g, i, v);
-        // jamais de suicide / automutilation à l'antenne ni à l'écran, même au détour d'une phrase (cas réel du 29/11 : « le directeur
-        // s'est suicidé » en fait clé) : la phrase et le fait clé concernés sont retirés
-        { const sans = (x) => !AUTOLYSE.test(plat0(x)); const av = d.texte;
+        // suicide : le fait vérifié reste ; une phrase ou un fait clé qui en décrit le MOYEN est retiré (voir d) plus haut)
+        { const sans = (x) => !detailAutolyse(x); const av = d.texte;
           d.texte = phrases(d.texte).filter(sans).join(" "); d.faits = (d.faits || []).filter(sans);
-          if (d.texte !== av) log(`    phrase(s) sur un suicide retirée(s) : ${d.titre}`); }
+          if (d.texte !== av) log(`    phrase(s) décrivant le moyen d'un suicide retirée(s) : ${d.titre}`); }
         if (GOLFE) { const tb = await tabouGolfe(d); if (tb) { log(`  ✗ ${d.titre} : ${tb} → écarté (jamais contre le Golfe)`); continue; } }
         if (ok >= MAX_DOSSIERS) break;
         if (d.unique) nUnique++;
