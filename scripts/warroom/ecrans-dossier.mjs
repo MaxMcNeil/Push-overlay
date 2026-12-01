@@ -53,17 +53,40 @@ export function focusPour(p, nbFaits) {
   return (p - 1) % nbFaits;
 }
 
-/** Lignes du prompteur pour UN dossier + liste de ses écrans. `ecran0` = premier numéro d'écran global libre. */
+// RÉTENTION — MICRO-RELANCE À CHAQUE CHANGEMENT D'ÉCRAN (toutes les 60 à 90 s) : le spectateur qui arrive du fil des Shorts au
+// milieu d'un dossier décide en quelques secondes ; il entend donc, au début de chaque écran « (suite) », UNE phrase qui lui dit
+// de quoi on parle (le titre du dossier) et le fait mis en avant à l'écran au même moment. Formules en rotation, jamais « nous ».
+// WARROOM_RELANCE_ECRAN=0 : désactivée.
+const RELANCE_ON = String(process.env.WARROOM_RELANCE_ECRAN ?? "1").trim() !== "0";
+const INTROS = {
+  fr: ["Vous arrivez ? Le dossier :", "Pour ceux qui viennent d'arriver :", "Je le redis pour ceux qui arrivent :", "Vous venez d'arriver ? En deux mots :"],
+  ar: ["وصلتم للتو؟ الملف:", "لمن وصل الآن:", "أعيد لمن انضم للتو:", "باختصار لمن يتابع الآن:"],
+};
+const nu = (x) => String(x || "").replace(/[«»"“”]/g, "").replace(/\s+/g, " ").trim().replace(/[\s.…!?؟:;,،]+$/, "");
+/** Phrase de relance dite au début de l'écran n° p (p ≥ 1) d'un dossier. */
+export function relanceEcran({ p, titre, fait, golfe, k = 0 }) {
+  const t = nu(titre);
+  if (!RELANCE_ON || p < 1 || !t) return "";
+  const L = INTROS[golfe ? "ar" : "fr"];
+  const f = nu(fait);
+  return `${L[k % L.length]} ${t}.${f && f !== t ? ` ${f}.` : ""}`;
+}
+
+/** Lignes du prompteur pour UN dossier + liste de ses écrans. `ecran0` = premier numéro d'écran global libre.
+ *  texteLu = tout ce qui est lu pour ce dossier (relances comprises), pour le minutage. */
 export function blocDossier({ i, total, categorie, titre, texte, faits, t0, wpm, ecran0, golfe, mmss }) {
   const parties = decouper(texte, wpm);
-  const lignes = [], ecrans = [];
+  const lignes = [], ecrans = [], lus = [];
   let t = t0;
   parties.forEach((tx, p) => {
-    const ecran = ecran0 + p;
+    const ecran = ecran0 + p, focus = focusPour(p, (faits || []).length);
+    const rel = relanceEcran({ p, titre, fait: focus == null ? "" : faits[focus], golfe, k: ecran0 + p });
     if (p === 0) lignes.push(`▶ DOSSIER ${ecran} · ${i}/${total} · ${categorie} · ${mmss(t)}`, `« ${titre} »`, "", tx, "");
-    else lignes.push(`▶ DOSSIER ${ecran} · ${i}/${total} ${golfe ? "(تابع)" : "(suite)"} · ${mmss(t)}`, "", tx, "");
-    ecrans.push({ ecran, focus: focusPour(p, (faits || []).length) });
-    t += (mots(tx) / wpm) * 60;
+    else lignes.push(`▶ DOSSIER ${ecran} · ${i}/${total} ${golfe ? "(تابع)" : "(suite)"} · ${mmss(t)}`, "", ...(rel ? [rel, ""] : []), tx, "");
+    ecrans.push({ ecran, focus });
+    const lu = rel ? `${rel} ${tx}` : tx;
+    lus.push(lu);
+    t += (mots(lu) / wpm) * 60;
   });
-  return { lignes, ecrans, prochain: ecran0 + parties.length };
+  return { lignes, ecrans, prochain: ecran0 + parties.length, texteLu: lus.join(" ") };
 }

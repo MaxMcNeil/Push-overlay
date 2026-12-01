@@ -55,6 +55,8 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:#04070c}
 #num b{font:900 52px/1 "IT";color:#fff;display:block;margin-top:6px;letter-spacing:1px}
 /* zone basse : titre, chiffre, faits — colonne x < 940 */
 #bas{position:absolute;left:36px;width:900px;top:996px;bottom:356px;display:flex;flex-direction:column;gap:14px;overflow:hidden}
+/* « EN CE MOMENT » : celui qui arrive du fil des Shorts sait en 2 s de quoi on parle (rétention) */
+#now{align-self:flex-start;font:900 26px/1 "IT";letter-spacing:3px;color:#fff;background:var(--red);padding:8px 14px 7px;box-shadow:0 0 18px rgba(255,48,69,.55)}
 #titre{font:900 66px/1.02 "IT";text-transform:uppercase;letter-spacing:-.3px;text-wrap:balance}
 #titre.l{font-size:54px}#titre.xl{font-size:46px}
 #chiffre{display:flex;align-items:baseline;gap:16px}
@@ -118,7 +120,7 @@ html.ar #chiffre{flex-direction:row-reverse;justify-content:flex-end}
     <div class="box" id="menace"><h4>NIVEAU DE MENACE</h4><div class="bars"><i></i><i></i><i></i><i></i><i></i></div></div>
     <div class="box"><h4>LOCALISATION</h4><div id="radar"><div class="x"></div><div class="sw"></div><div class="blip"></div></div><div id="lieu"></div></div>
   </div>
-  <div id="bas"><div id="titre"></div><div id="chiffre"><span class="v"></span><span class="l"></span></div><div id="faits"></div><div id="stamp"></div></div>
+  <div id="bas"><div id="now"></div><div id="titre"></div><div id="chiffre"><span class="v"></span><span class="l"></span></div><div id="faits"></div><div id="stamp"></div></div>
   <div id="cd"><div class="a"></div><div class="n"></div><div class="b"></div></div>
   <div id="big"><div class="k"></div><div class="t"></div><div class="s"></div></div>
   <div id="src"></div>
@@ -135,12 +137,12 @@ const TXT={fr:{wr:"ANALYSE INDÉPENDANTE",live:["SOURCES CITÉES","INFOS PUBLIQU
   dossier:"DOSSIER",dossiers:"DOSSIERS",decr:"DÉCRYPTAGE",fin:"FIN",monde:"MONDE",rev:"REVENDICATION NON CONFIRMÉE",rum:"CE QUI CIRCULE · VÉRIFIÉ",uni1:"SOURCE UNIQUE · NON CONFIRMÉ",
   uni2:"PEU DE SOURCES · NON CONFIRMÉ",src:"SOURCES : ",k:{ouverture:"TRANSMISSION ÉTABLIE",attente:"TRANSMISSION IMMINENTE",pause:"TRANSMISSION EN PAUSE",cloture:"FIN DE TRANSMISSION"},
   prog:"AU PROGRAMME",bye:"À TRÈS VITE",chaine:"LE JOURNAL DU NON",suivre:"À SUIVRE",menu:"AU MENU",pause:"PAUSE",reprise:"Le décryptage reprend dans un instant",
-  retour:"RETOUR DANS",debut:"LE LIVE COMMENCE DANS",courte:"COURTE PAUSE",faits:"DOSSIERS · FAITS SOURCÉS"},
+  retour:"RETOUR DANS",debut:"LE LIVE COMMENCE DANS",courte:"COURTE PAUSE",faits:"DOSSIERS · FAITS SOURCÉS",now:"● EN CE MOMENT"},
  ar:{wr:"تحليل مستقل",live:["مصادر موثّقة","معلومات علنية","والحكم لكم"],cam:"كاميرا 01 · المحلل",menace:"مستوى التهديد",loc:"الموقع",
   dossier:"الملف",dossiers:"ملفات",decr:"تحليل",fin:"النهاية",monde:"العالم",rev:"ادعاء غير مؤكد",rum:"ما يتداول · تم التحقق",uni1:"مصدر وحيد · غير مؤكد",
   uni2:"مصادر قليلة · غير مؤكد",src:"المصادر: ",k:{ouverture:"بدء البث",attente:"البث بعد قليل",pause:"البث متوقف مؤقتاً",cloture:"نهاية البث"},
   prog:"في هذه الحلقة",bye:"إلى اللقاء",chaine:"GULF THINK-TANK",suivre:"التالي",menu:"على القائمة",pause:"استراحة",reprise:"نعود بعد قليل",
-  retour:"نعود خلال",debut:"البث يبدأ خلال",courte:"استراحة قصيرة",faits:"ملفات · حقائق موثّقة"}};
+  retour:"نعود خلال",debut:"البث يبدأ خلال",courte:"استراحة قصيرة",faits:"ملفات · حقائق موثّقة",now:"● الآن"}};
 let L=TXT.fr;
 window.init=async function(spec){
   L=TXT[spec.lang]||TXT.fr;document.documentElement.classList.toggle("ar",spec.lang==="ar");document.documentElement.dir=spec.lang==="ar"?"rtl":"ltr";
@@ -165,7 +167,7 @@ window.init=async function(spec){
     $("cd").querySelector(".b").textContent=s.type==="pause"?L.courte:`${s.total} ${L.faits}`;
     document.querySelector("#cam .lbl").style.display="none"}
   const nb=(x)=>String(x||"").replace(/\s+([:;!?»])/g,"\u00a0$1").replace(/«\s+/g,"«\u00a0");   /* jamais « : » seul en début de ligne */
-  if(dos){const T=$("titre");T.textContent=nb(s.titre);T.className=s.titre.length>60?"xl":s.titre.length>38?"l":"";
+  if(dos){$("now").textContent=L.now;const T=$("titre");T.textContent=nb(s.titre);T.className=s.titre.length>60?"xl":s.titre.length>38?"l":"";
     $("chiffre").style.display=s.chiffre?"flex":"none";if(s.chiffre){$("chiffre").querySelector(".v").textContent=s.chiffre.valeur;$("chiffre").querySelector(".l").textContent=s.chiffre.libelle}
     $("faits").innerHTML=(s.faits||[]).map((f,i)=>`<div class="fait${s.focus==null?"":i===s.focus?" on":" dim"}">${esc(f)}</div>`).join("");   /* écrans suivants d'un dossier : un fait mis en avant */$("faits").style.cssText="display:flex;flex-direction:column;gap:12px";
     const st=s.revendication?L.rev:s.rumeur?L.rum:s.unique===1?L.uni1:s.unique?L.uni2:"";$("stamp").style.display=st?"":"none";$("stamp").textContent=st;
@@ -192,6 +194,7 @@ window.seek=function(t){
   document.querySelectorAll("#top .live span").forEach((e,k)=>{const x=(f*3-k+3)%3;e.style.opacity=x<1?Math.min(1,x*12,(1-x)*12).toFixed(3):0});   /* 3 formules en rotation */
   document.querySelectorAll("#cam .c").forEach(c=>c.style.opacity=(.6+.4*Math.sin(TAU*f*5)).toFixed(3));
   $("cat").style.boxShadow=`0 0 ${18+14*Math.sin(TAU*f*5)}px var(--cat)`;
+  $("now").style.opacity=(.78+.22*Math.sin(TAU*f*5)).toFixed(3);
   document.querySelectorAll("#menace .bars i.on").forEach((b,k)=>b.style.opacity=(.65+.35*Math.sin(TAU*f*10-k*.6)).toFixed(3));
   return 1};
 </script>

@@ -664,11 +664,13 @@ les puissants, phrases courtes qui claquent, rythme oral, interpellation directe
 tiède d'une dépêche ni la version des chaînes d'info répétée telle quelle.
 C'EST UN RÉCIT, PAS UNE BRÈVE : le public doit COMPRENDRE comment on en est arrivé là. Déroulé obligatoire, sans titres ni étiquettes :
 RÈGLE DE RÉTENTION (mesurée sur les vrais lives : la moitié du public part en quelques minutes quand un dossier s'ouvre par une
-explication) : LE CHOC D'ABORD, LE CONTEXTE APRÈS, et jamais plus de 3 à 4 phrases d'explication d'affilée.
+explication, et le spectateur qui arrive en plein milieu part en 20 s s'il tombe sur une explication) : LE CHOC D'ABORD, LE
+CONTEXTE APRÈS, et JAMAIS plus de 2 phrases d'explication d'affilée — après 2 phrases de contexte vient toujours une révélation,
+un chiffre ou une question.
 1) ACCROCHE (1 à 2 phrases) : le fait le plus fort, tout de suite (qui, quoi, combien) — jamais une définition, jamais un rappel
    historique, jamais « pour comprendre… » en ouverture ;
 2) LE CONTEXTE, PAR PETITES TOUCHES : qui sont les acteurs, ce qui s'est passé AVANT, depuis quand, l'enjeu — tiré des sources (y
-   compris la partie « CONTEXTE » si elle existe), avec les dates — mais découpé en morceaux de 2 à 3 phrases glissés ENTRE les
+   compris la partie « CONTEXTE » si elle existe), avec les dates — mais découpé en morceaux de 1 à 2 phrases glissés ENTRE les
    faits du déroulement, jamais en un bloc ;
 3) LE DÉROULEMENT : les faits dans l'ordre chronologique jusqu'à aujourd'hui, chaque étape reliée à la précédente (« c'est là que… »,
    « trois jours plus tard… », « et c'est précisément ce qui… »), chaque étape portant une révélation ;
@@ -1258,6 +1260,11 @@ async function main() {
       if (g.nb_sources === 1 && !g.officiel && nUnique >= MAX_UNIQUE) { log(`  ✗ ${g.items[0].titre.slice(0, 80)} : déjà ${MAX_UNIQUE} dossiers d'une seule source → réserve suivante`); continue; }
       try {
         const d = await ecrireDossier(g, i, v);
+        // jamais de suicide / automutilation à l'antenne ni à l'écran, même au détour d'une phrase (cas réel du 29/11 : « le directeur
+        // s'est suicidé » en fait clé) : la phrase et le fait clé concernés sont retirés
+        { const sans = (x) => !AUTOLYSE.test(plat0(x)); const av = d.texte;
+          d.texte = phrases(d.texte).filter(sans).join(" "); d.faits = (d.faits || []).filter(sans);
+          if (d.texte !== av) log(`    phrase(s) sur un suicide retirée(s) : ${d.titre}`); }
         if (GOLFE) { const tb = await tabouGolfe(d); if (tb) { log(`  ✗ ${d.titre} : ${tb} → écarté (jamais contre le Golfe)`); continue; } }
         if (ok >= MAX_DOSSIERS) break;
         if (d.unique) nUnique++;
@@ -1340,6 +1347,7 @@ async function main() {
     const bloc = blocDossier({ i: i + 1, total: ordre.length, categorie: GOLFE ? d.categorie_ar : d.categorie, titre: d.titre, texte: tx,
       faits: d.faits, t0, wpm: WPM, ecran0: ecranLibre, golfe: GOLFE, mmss });
     ecranLibre = bloc.prochain;
+    t = t0 + duree(bloc.texteLu);                   // minutage avec les relances d'écran
     segs.push({ type: "dossier", n: i + 1, t0, t1: t, ...d, ecrans: bloc.ecrans, texte: undefined, _src: undefined, _victimes: undefined, _seule: undefined, aVerifier: undefined });
     P.push(...bloc.lignes);
   });
