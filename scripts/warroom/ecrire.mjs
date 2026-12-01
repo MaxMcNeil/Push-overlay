@@ -10,6 +10,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, appendFileSync } fr
 import { providers, parseJson } from "../lib/llm.mjs";
 import { collecter, deshtml, GOLFE } from "./collect.mjs";
 import { blocDossier } from "./ecrans-dossier.mjs";
+import { nomLisible, sourceCredible, plafonnerFaitsDivers, assemblerDossier, reparerSignature } from "./qualite.mjs";
 
 const OUT = "output/warroom";
 // ÉDITION : France (Le Journal du NON, défaut) ou Golfe (Gulf Think-Tank : écrit et vérifié en français, puis traduit en arabe standard)
@@ -592,7 +593,8 @@ function seuleSource(g) {
   if (noms.some(estReconnu)) return null;
   return noms.slice(0, 2);
 }
-const listeNoms = (n) => (n.length > 1 ? `${n.slice(0, -1).join(", ")} et ${n[n.length - 1]}` : n[0] || "un seul site");
+// jamais une adresse « https://… » lue à l'antenne : nom lisible (« le site exemple »)
+const listeNoms = (n0) => { const n = [...new Set((n0 || []).map(nomLisible).filter(Boolean))]; return n.length > 1 ? `${n.slice(0, -1).join(", ")} et ${n[n.length - 1]}` : n[0] || "un seul site"; };
 
 // d) jamais de sujet de suicide ou d'automutilation (encore moins sur un mineur) dans un live choc
 const AUTOLYSE = /(?<!(attentats?|drones?|missions?|kamikazes?|opérations?|commandos?|bombes?|vestes?|ceintures?)[- ])\bsuicid(e|es|é|ée|és|ées|er|ait|aient|ent|ant)?\b(?! (politique|électoral|commercial|économique|collectif des))|automutil|s'est donn[ée]e? la mort|mis fin à (ses|sa) (jours|vie)|immol|(s'est|s'était|se serait|s'être|s'étant) (en fait |lui-même |elle-même )*(inflig[ée]+s?|fait) (lui-même |elle-même )?(le |les |un |une |des |ses |ces |cette |ce )?(coup|blessure|plaie|entaille|lésion|mutilation)s?|(s'est|se serait|s'être) (lui-même |elle-même )?(poignard|tailladé|scarifi)/i;
@@ -895,8 +897,9 @@ async function habiller(dossiers) {
   try {
     hab = await ia(`Tu écris pour un live YouTube d'actualité choc (« ${ED.chaine} »). Réponds en JSON valide.`,
       `Voici les dossiers du live, dans l'ordre. Écris :
-TON : du feu, comme la chaîne — « voilà ce qu'on vous raconte partout, ici on pose les questions que personne ne pose » ; jamais tiède.
-- "ouverture" (90 à 150 mots) : hook ultra-choc construit sur le dossier 1, teaser du dossier 2 (la bombe de la soirée, « dans quelques
+TON : du feu, comme la chaîne — on pose les questions que personne ne pose ; jamais tiède, jamais de formule toute faite.
+- "ouverture" (90 à 150 mots) : la 1re phrase est le FAIT le plus choquant du dossier 1, concret (un chiffre, un nom, un lieu) —
+  jamais un slogan, une généralité ou « voilà ce qu'on vous raconte » ; puis le hook construit sur ce dossier 1, teaser du dossier 2 (la bombe de la soirée, « dans quelques
   minutes ») sans la dévoiler,
   puis la phrase d'accueil exacte « ${ED.accueil} », puis une question ouverte au public ;
 - "transitions" : pour chaque dossier à partir du 2e, UNE phrase (10 à 25 mots) qui sert aussi de RELANCE pour les spectateurs qui
@@ -1167,7 +1170,12 @@ async function main() {
   // une émission « hors système » (📻 Radios = oui) passe dès 7/10 : c'est une parole publique enregistrée, toujours attribuée
   // (« selon X, dans son émission du… »), annoncée NON CONFIRMÉE, et au plus 3 par édition (WARROOM_MAX_RADIO)
   const radioSeule = (g) => g.items.length > 0 && g.items.every((x) => x.origine === "radio");
-  const chaudeUnique = (g) => g.nb_sources === 1 && Number(g.note?.choc) >= Number(radioSeule(g) ? (process.env.WARROOM_SEUIL_RADIO || 7) : (process.env.WARROOM_SEUIL_UNIQUE || 8));
+  // QUALITÉ : une SEULE source ne fait un dossier que si c'est un média (ou une émission) ; jamais un site sans rapport avec l'info
+  // (ex. le 29/11 : un site d'horticulture, seule source de deux dossiers)
+  const credibleSeule = (g) => radioSeule(g) || sourceCredible(g.items[0]?.source || "", estReconnu);
+  const chaudeUnique = (g) => g.nb_sources === 1 && Number(g.note?.choc) >= Number(radioSeule(g) ? (process.env.WARROOM_SEUIL_RADIO || 7) : (process.env.WARROOM_SEUIL_UNIQUE || 8)) && credibleSeule(g);
+  for (const g of notes.filter((g) => g.nb_sources === 1 && !g.officiel && !g.revendication && !credibleSeule(g) && Number(g.note?.choc) >= 7).slice(0, 8))
+    log(`  ✗ « ${String(g.items[0]?.titre || "").slice(0, 80)} » : seule source « ${nomLisible(g.items[0]?.source)} », pas un média → écarté`);
   const solides = notes.filter((g) => !(GOLFE && g.note?.tabou_golfe === true) && (g.nb_sources >= 2 || g.officiel || g.revendication || chaudeUnique(g)) && !FOURRE_TOUT.test(g.items[0]?.titre || ""));
   if (solides.some(chaudeUnique)) log(`  ${solides.filter(chaudeUnique).length} info(s) très chaude(s) d'une seule source gardée(s), annoncée(s) comme non confirmée(s)`);
   // AUDIENCE FRANÇAISE : la France d'abord ; l'international seulement s'il mérite vraiment l'attention des Français (≥ 7/10),
@@ -1214,7 +1222,12 @@ async function main() {
   // les places gardées aux émissions sont ESSAYÉES pour de vrai : placées avant les sujets de secours (sinon, classées en fin de liste
   // à cause du bonus de sources, elles n'étaient jamais écrites dès que les premiers dossiers suffisaient)
   const rad = tries.filter(radioSeule), autres = tries.filter((g) => !radioSeule(g)), avant = Math.max(0, MAX_DOSSIERS - rad.length);
-  const retenus = [...autres.slice(0, avant), ...rad, ...autres.slice(avant)];
+  // QUALITÉ : au plus WARROOM_MAX_FAITS_DIVERS (3) faits divers / insolites parmi les dossiers écrits — le public vient pour la
+  // politique, l'argent, le pouvoir ; les autres passent en toute dernière réserve (écrits seulement s'il manque des dossiers)
+  const { gardes: fdGardes, ecartes: fdEcartes } = plafonnerFaitsDivers([...autres.slice(0, avant), ...rad, ...autres.slice(avant)],
+    Math.max(0, Number(process.env.WARROOM_MAX_FAITS_DIVERS ?? 3)));
+  const retenus = [...fdGardes, ...fdEcartes];
+  if (fdEcartes.length) log(`  ${fdEcartes.length} fait(s) divers au-delà du plafond → dernière réserve : ${fdEcartes.slice(0, 5).map((g) => String(g.note?.evenement || g.items[0]?.titre || "").slice(0, 50)).join(" ; ")}`);
   const nR = retenus.filter(radioSeule).length;
   if (nR) log(`  📻 ${nR} sujet(s) venu(s) uniquement des radios / émissions retenu(s), annoncé(s) comme non confirmé(s)`);
   // diagnostic : ce que devient chaque passage d'émission assez chaud (pour comprendre une édition sans dossier radio)
@@ -1270,6 +1283,8 @@ async function main() {
   await relire(pseudo.filter((x) => x.texte), { doublons: false });
   hab.ouverture = pseudo[0].texte; hab.transitions = pseudo.slice(1, -1).map((x) => x.texte); hab.cloture = pseudo[pseudo.length - 1].texte;
   // un seul « Le NON du jour » (le premier) : un second est retiré avec la phrase qui le porte
+  // la signature collée à la phrase d'avant (point manquant) n'était pas reconnue → un 2e « NON du jour » de repli : point remis
+  hab.cloture = reparerSignature(hab.cloture || "", [ED.signature]).texte;
   { let vu = false; hab.cloture = phrases(hab.cloture || "").filter((p) => { if (!SIGN.test(p)) return true; if (vu) return false; vu = true; return true; }).join(" "); }
   // la relecture peut avoir vidé ou raccourci l'ouverture / la clôture : jamais de partie vide au prompteur
   if (!hab.ouverture.includes(ED.accueil.split(/[,.]/)[0])) hab.ouverture = `${hab.ouverture} ${ED.accueil}`.trim();
@@ -1319,7 +1334,8 @@ async function main() {
   // RÉTENTION : plusieurs écrans par dossier (un changement toutes les 60 à 90 s) — voir ecrans-dossier.mjs
   let ecranLibre = 1;
   ordre.forEach((d, i) => {
-    const tx = [transitions[i], d.texte].filter(Boolean).join(" ");
+    // le choc d'abord, l'avertissement « source unique » juste après, jamais deux fois le même fait (voir qualite.mjs)
+    const tx = assemblerDossier(transitions[i], d.texte);
     const t0 = t; t += duree(tx);
     const bloc = blocDossier({ i: i + 1, total: ordre.length, categorie: GOLFE ? d.categorie_ar : d.categorie, titre: d.titre, texte: tx,
       faits: d.faits, t0, wpm: WPM, ecran0: ecranLibre, golfe: GOLFE, mmss });
