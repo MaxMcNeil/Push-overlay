@@ -20,6 +20,11 @@ const ED = GOLFE ? {
   interet: `- "interet_fr" : 0 à 10 = à quel point le public du GOLFE s'y intéresse. Tout ce qui se passe dans les 6 pays du Golfe ou les
   touche directement (sécurité du Golfe, Iran, Yémen, mer Rouge, pétrole, investissements, diplomatie régionale, grandes puissances au
   Moyen-Orient, monde arabe, menace mondiale) = 7 à 10. Un événement lointain sans lien avec le Golfe = 0 à 3, sauf ampleur exceptionnelle.
+  PRIORITÉ DES PAYS (public mesuré de la chaîne) : ARABIE SAOUDITE d'abord (+2), puis OMAN (+1), puis KOWEÏT, puis ÉMIRATS ; Qatar et
+  Bahreïn ensuite. PRIORITÉ DES SUJETS (ce que ce public regarde) : guerres et menaces, trahisons et brouilles entre dirigeants ou pays,
+  crises, crashs et accidents, incidents diplomatiques, alliances qui se font ou se défont, critique des politiques et des décisions,
+  questions sociales : chômage, marché de l'emploi, poids des travailleurs étrangers, coût de la vie — les mauvaises nouvelles et les
+  alertes d'abord ; une bonne nouvelle officielle sans enjeu = 2 au plus.
 - "tabou_golfe" : true si le sujet consiste à attaquer LA PERSONNE d'un souverain du Golfe (roi, émir, sultan, prince héritier) ou de
   sa famille, ou l'islam ; sinon false (critiquer les décisions d'un gouvernement du Golfe est permis).`,
   contexte: `PUBLIC DU GOLFE : jamais « nous », « notre », « nos » ; dis « vous », « je ».
@@ -29,6 +34,9 @@ PERMIS (et attendu, sinon le public te prendra pour un flatteur d'un État) : cr
 gouvernements, ministères, armées et institutions du Golfe, avec des faits et toujours attribuées (« selon X », « d'après la source Y »,
 « une seule source, invérifiable à ce stade, affirme que… ») ; on vise la décision, jamais la personne du souverain. La virulence, l'ironie mordante et l'humour noir visent les puissances étrangères, l'hypocrisie occidentale, le deux poids deux
 mesures, la propagande, les milices et groupes armés, les médias qui manipulent — jamais les victimes.
+TRAVAILLEURS ÉTRANGERS, EMPLOI : on parle de CHIFFRES (chômage des nationaux, part des étrangers par secteur, quotas de saoudisation /
+omanisation / koweïtisation, licenciements, salaires) et de POLITIQUES — jamais d'insulte ni de généralisation contre une nationalité ou une
+communauté (règles YouTube sur la haine : la vidéo serait démonétisée ou supprimée).
 LES MAUVAISES NOUVELLES qui touchent un pays du Golfe (attaques, menaces, pertes économiques, incidents, rumeurs) sont les bienvenues
 et donnent du piquant : raconte-les comme des faits, avec leur gravité, au conditionnel et en disant clairement « non confirmé » ou
 « une seule source, invérifiable à ce stade, affirme que… » quand c'est le cas.`,
@@ -1026,9 +1034,9 @@ ${liste.map((x, i) => `${i + 1}. ${x}`).join("\n")}`, { maxTokens: 2000, tempera
   const titres = (j.titres || []).map((x) => LATIN(String(x)).trim()).filter((x) => x.length >= 20 && x.length <= 80 && ok(x));
   const secours = `${liste[0]} : ${liste.length} dossiers décryptés`.slice(0, 90);
   const tags = [...new Set([...(j.tags || []).map((x) => LATIN(String(x)).replace(/[#,]/g, "").trim()).filter((x) => x && x.length <= 40),
-    ...(GOLFE ? ["Golfe", "Arabie saoudite", "Émirats", "Qatar", "Koweït", "Oman", "Bahreïn", "analyse géopolitique", "Gulf Think-Tank"]
+    ...(GOLFE ? ["Arabie saoudite", "Oman", "Koweït", "Émirats", "Golfe", "Qatar", "Bahreïn", "analyse géopolitique", "Gulf Think-Tank"]
       : ["actualité", "actu France", "décryptage", "analyse indépendante", "Le Journal du NON"])])].slice(0, 40);
-  const hashtags = GOLFE ? ["#الخليج", "#السعودية", "#الإمارات", "#قطر", "#تحليل", "#GulfThinkTank"] : ["#Actualité", "#France", "#Décryptage", "#LeJournalDuNON"];
+  const hashtags = GOLFE ? ["#السعودية", "#سلطنة_عمان", "#الكويت", "#الإمارات", "#الخليج", "#عاجل", "#GulfThinkTank"] : ["#Actualité", "#France", "#Décryptage", "#LeJournalDuNON"];
   const acc = ok(j.accroche) ? LATIN(j.accroche) : `${liste.length} dossiers. Des faits sourcés, des avis assumés : à vous de juger.`;
   const q = ok(j.question) && /\?\s*$/.test(j.question) ? LATIN(j.question) : "Et vous, quel dossier de cette semaine vous a le plus marqué ?";
   const desc = [acc, "", "Au programme :", ...liste.slice(0, -1).map((x) => `▶ ${x}`), "… et un dernier dossier, gardé pour la fin.", "",

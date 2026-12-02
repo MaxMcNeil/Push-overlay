@@ -95,9 +95,14 @@ async function getGdelt(url, o) {
 
 // ÉDITION GOLFE (WARROOM_EDITION=golfe, chaîne Gulf Think-Tank) : public des 6 pays du Golfe ; le monde seulement s'il touche le Golfe
 export const GOLFE = process.env.WARROOM_EDITION === "golfe";
+// PUBLIC MESURÉ (tableau de bord 12/2026) : Oman 42 % et Arabie saoudite 35 % des vues ; priorité voulue : Arabie saoudite > Oman > Koweït > Émirats.
 const THEMES_GOLFE = {
-  golfe: ["Saudi Arabia", "United Arab Emirates", "Qatar", "Kuwait", "Oman", "Bahrain", "GCC Gulf summit", "Riyadh OR Abu Dhabi OR Doha announcement",
-    "Gulf investment deal billion", "Saudi Vision 2030", "OPEC oil price", "Strait of Hormuz", "Red Sea shipping attack"],
+  golfe: ["Saudi Arabia", "Saudi Arabia crisis OR scandal OR warning", "Oman", "Oman crisis OR protest OR warning", "Kuwait", "Kuwait crisis OR parliament",
+    "United Arab Emirates", "Qatar", "Bahrain", "GCC Gulf summit", "Saudi Vision 2030 cuts OR delay OR NEOM", "OPEC oil price", "Strait of Hormuz",
+    "Red Sea shipping attack", "Saudi UAE rift OR dispute", "Gulf diplomatic row OR ambassador summoned", "Gulf plane crash OR accident OR fire"],
+  // emploi, chômage, poids des travailleurs étrangers : par les CHIFFRES et les POLITIQUES (saoudisation, omanisation, koweïtisation)
+  emploi: ["Saudi unemployment rate", "Saudization Nitaqat", "Omanization jobs OR Oman unemployment", "Kuwaitization expatriates OR Kuwait expat",
+    "Gulf layoffs OR job cuts", "Gulf expatriate workers labor market", "Gulf cost of living OR housing crisis OR debt"],
   region: ["Iran Gulf tension", "Yemen Houthi", "Israel Gaza", "Lebanon Hezbollah", "Syria", "Iraq militia", "Sudan war", "Egypt crisis"],
   monde: ["US Middle East policy", "Russia Ukraine war", "China Gulf", "military strike escalation", "leaked documents reveal", "deadly disaster",
     "ransomware attack Gulf OR Middle East"],
