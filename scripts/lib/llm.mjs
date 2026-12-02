@@ -3,6 +3,8 @@
 // Clés acceptées (secrets GitHub) — une ou plusieurs, séparées par virgule, espace ou retour à la ligne :
 //   GEMINI_API_KEYS ou GEMINI_API_KEY   (Google AI Studio, gratuit ; 1 clé = 1 projet Google pour avoir 1 quota par clé)
 //   GROQ_API_KEYS   ou GROQ_API_KEY     (console.groq.com, gratuit)
+//   CEREBRAS_API_KEY                    (cloud.cerebras.ai, gratuit : gpt-oss-120b, ~1 M jetons/jour) — facultatif
+//   NVIDIA_API_KEY                      (build.nvidia.com, gratuit : gpt-oss-120b, 40 requêtes/min) — facultatif
 //   ANTHROPIC_API_KEY                   (payant, optionnel)
 // Stratégie : pour chaque modèle Gemini (du meilleur au plus léger), on essaie chaque clé ; une clé saturée (429)
 // ou refusée (400/403, et confirmée invalide par une vérification chez Google) est mise de côté et on passe à la suivante, sans longues pauses inutiles.
@@ -33,7 +35,14 @@ export const geminiKeys = () => keysOf("GEMINI_API_KEYS", "GEMINI_API_KEY", "GEM
 export const groqKeys = () => keysOf("GROQ_API_KEYS", "GROQ_API_KEY", "GROQ_API_KEYS_PLUS");
 const cfOk = () => !!(process.env.CLOUDFLARE_AI_TOKEN && process.env.CLOUDFLARE_ACCOUNT_ID);
 const orOk = () => !!process.env.OPENROUTER_API_KEY;
-export const hasAnyLLM = () => geminiKeys().length + groqKeys().length + (cfOk() ? 1 : 0) + (orOk() ? 1 : 0) + (process.env.ANTHROPIC_API_KEY ? 1 : 0) > 0;
+// MÊME MODÈLE que Groq (gpt-oss-120b) chez d'autres hébergeurs gratuits : même qualité, quota en plus. Jamais de repli
+// vers un modèle plus faible ici. Absent / épuisé / en panne → simplement sauté (le relais passe au suivant).
+const COMPAT = {
+  cerebras: { cle: "CEREBRAS_API_KEY", base: "https://api.cerebras.ai/v1", model: process.env.CEREBRAS_MODEL || "gpt-oss-120b", nom: "Cerebras" },
+  nvidia: { cle: "NVIDIA_API_KEY", base: "https://integrate.api.nvidia.com/v1", model: process.env.NVIDIA_MODEL || "openai/gpt-oss-120b", nom: "NVIDIA" },
+};
+const compatOk = (k) => !!process.env[COMPAT[k].cle];
+export const hasAnyLLM = () => geminiKeys().length + groqKeys().length + (cfOk() ? 1 : 0) + (orOk() ? 1 : 0) + (compatOk("cerebras") ? 1 : 0) + (compatOk("nvidia") ? 1 : 0) + (process.env.ANTHROPIC_API_KEY ? 1 : 0) > 0;
 
 // départ décalé (jobs parallèles : chaque job commence par une clé différente)
 function rotate(arr, offset = Number(process.env.KEY_OFFSET || 0)) {
@@ -543,11 +552,56 @@ export async function callOpenRouter(sys, user, ctx = {}) {
   throw lastErr;
 }
 
+// CEREBRAS / NVIDIA (API au format OpenAI) : gpt-oss-120b gratuit. Quota du jour épuisé → mis de côté pour le run ;
+// limite à la minute → une seule courte attente ; requête trop grosse ou refusée → on passe au fournisseur suivant.
+const compatFini = {};
+function callCompat(k) {
+  return async (sys, user, ctx = {}) => {
+    const P = COMPAT[k];
+    if (!compatOk(k)) throw new Error(`aucune clé ${P.nom}`);
+    if ((compatFini[k] || 0) > Date.now()) throw new Error(`${P.nom} : quota gratuit du jour épuisé`);
+    const left = () => (ctx.deadline ? ctx.deadline - Date.now() : Infinity);
+    const une = async (msgs, essai = 0) => {
+      const r = await fetch(`${P.base}/chat/completions`, { method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${process.env[P.cle]}` },
+        body: JSON.stringify({ model: P.model, messages: msgs, max_tokens: Math.min(ctx.maxTokens || 4096, 8192), temperature: ctx.temperature ?? 0.6 }),
+        signal: AbortSignal.timeout(Math.max(15000, Math.min(ctx.timeoutMs || 3 * 60 * 1000, left() - 5000))) })
+        .catch((e) => ({ ok: false, status: 0, text: async () => e.message, headers: new Headers() }));
+      if (r.ok) { const c = (await r.json().catch(() => ({}))).choices?.[0]; return { txt: c?.message?.content || "", coupe: c?.finish_reason === "length" }; }
+      const t = (await r.text().catch(() => "")).slice(0, 300);
+      if (r.status === 429 && /day|daily|jour|tokens per day|TPD|quota/i.test(t)) return { jour: true, err: t };
+      if (r.status === 429 && essai === 0) {
+        const ra = Math.min(65, Number(r.headers.get("retry-after")) || 30);
+        if (left() > (ra + 60) * 1000) { console.log(`  ${P.nom} : limite à la minute → pause ${ra} s`); await jitter(ra * 1000); return une(msgs, 1); }
+      }
+      return { err: `HTTP ${r.status} ${t.slice(0, 160)}` };
+    };
+    const msgs = [{ role: "system", content: sys }, { role: "user", content: user }];
+    const r = await une(msgs);
+    if (r.jour) { compatFini[k] = Date.now() + 12 * 3600e3; console.log(`  ${P.nom} : quota gratuit du jour épuisé → mis de côté pour ce run`); throw new Error(`${P.nom} : quota du jour épuisé`); }
+    if (r.err) throw new Error(`${P.nom} ${P.model} : ${r.err}`);
+    let acc = r.txt, coupe = r.coupe, n = 0;
+    while (coupe && acc && n++ < MAX_SUITES && left() > 30000) {
+      console.log(`  ${P.nom} : réponse coupée → demande de la suite seulement (${n}/${MAX_SUITES})`);
+      const r2 = await une([...msgs, { role: "assistant", content: acc }, { role: "user", content: SUITE }]);
+      if (!r2.txt) break;
+      acc = jonction(acc, r2.txt); coupe = r2.coupe;
+    }
+    if (!acc) throw new Error(`${P.nom} ${P.model} : réponse vide`);
+    console.log(`  ${P.nom} : modèle utilisé = ${P.model}${n ? ", réponse complétée par la suite" : ""}`);
+    return acc;
+  };
+}
+export const callCerebras = callCompat("cerebras");
+export const callNvidia = callCompat("nvidia");
+
 /** Liste des fournisseurs configurés, dans l'ordre d'essai. */
 export function providers() {
   return [
     ["gemini", geminiKeys().length, callGemini],
     ["groq", groqKeys().length, callGroq],
+    ["cerebras", compatOk("cerebras") ? 1 : 0, callCerebras],
+    ["nvidia", compatOk("nvidia") ? 1 : 0, callNvidia],
     ["cloudflare", cfOk() ? 1 : 0, callCloudflare],
     ["openrouter", orOk() ? 1 : 0, callOpenRouter],
     ["claude", process.env.ANTHROPIC_API_KEY ? 1 : 0, callClaude],
