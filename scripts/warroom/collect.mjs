@@ -416,14 +416,15 @@ export async function telegram() {
       msgs.push({ post, texte, date, vues: vues((bloc.match(/tgme_widget_message_views">([^<]+)</) || [])[1]) });
     }
     if (!msgs.length) { morts.push(`${nom} (rien de récent)`); return; }
-    for (const m of msgs.sort((a, b) => b.vues - a.vues).slice(0, 3)) {
+    for (const [rang, m] of msgs.sort((a, b) => b.vues - a.vues).slice(0, 3).entries()) {
       const phrase = (m.texte.match(/^(.{40,220}?[.!?…])\s/) || [])[1] || m.texte.slice(0, 220);
       out.push({ titre: phrase, url: `https://t.me/${m.post}`, source: `chaîne Telegram ${label}`, date: new Date(m.date).toISOString(),
-        resume: m.texte.slice(0, 700), origine: "telegram", telegram: label, vues: m.vues });
+        resume: m.texte.slice(0, 700), origine: "telegram", telegram: label, vues: m.vues, rang });
     }
   }));
-  // plafond global : les messages les plus vus d'abord (le tri par l'IA reste raisonnable, tes quotas aussi)
-  out.sort((a, b) => b.vues - a.vues).splice(Number(process.env.WARROOM_TELEGRAM_MAX || 70));
+  // plafond global (le tri par l'IA reste raisonnable, tes quotas aussi) : chaque chaîne place d'abord son message le plus vu,
+  // puis son 2e… — les grosses chaînes russes, très vues, n'écrasent pas les autres
+  out.sort((a, b) => a.rang - b.rang || b.vues - a.vues).splice(Number(process.env.WARROOM_TELEGRAM_MAX || 70));
   etat.telegram = out.length;
   console.log(`  Telegram : ${out.length} message(s) de ${liste.length - morts.length}/${liste.length} chaînes` + (morts.length ? ` — ignorées : ${morts.join(", ")}` : ""));
   return out;
