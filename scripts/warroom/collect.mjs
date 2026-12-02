@@ -383,19 +383,17 @@ const TELEGRAM = [
   ["militarysummary", "Military Summary (lecture pro-russe)"], ["intelslava", "Intel Slava Z (pro-russe)"],
   ["southfronteng", "SouthFront (pro-russe)"], ["rybar", "Rybar (pro-russe, en russe)"],
   ["nexta_live", "NEXTA (opposition biélorusse, anti-Kremlin)"], ["kyivindependent_official", "Kyiv Independent (ukrainien)"],
-  ["warmonitors", "War Monitor"], ["sentdefender", "OSINTdefender"], ["osintdefender", "OSINTdefender"],
+  ["warmonitors", "War Monitor"], ["osintdefender", "OSINTdefender"],
   ["BellumActaNews", "Bellum Acta (lecture de droite)"], ["rnintel", "RNintel (nationaliste)"],
   // Proche et Moyen-Orient, Iran, Golfe
   ["middle_east_spectator", "Middle East Spectator"], ["QudsNen", "Quds News Network (palestinien)"],
   ["englishabuali", "Abu Ali Express (israélien)"], ["manniefabian", "Emanuel Fabian (Times of Israel)"],
   ["iranintltv", "Iran International (opposition iranienne)"], ["presstv", "Press TV (média d'État iranien)"],
-  ["ajanews", "Al Jazeera (arabe)"], ["AlArabiya_Brk", "Al Arabiya (urgent)"],
+  ["ajanews", "Al Jazeera (arabe)"],
   // scandales, corruption, affaires d'État, enquêtes
   ["theinsider", "The Insider (enquêtes, opposition russe)"], ["istories_media", "iStories (enquêtes, opposition russe)"],
-  ["meduzalive", "Meduza (opposition russe)"], ["wikileaks", "WikiLeaks"], ["disclosetv", "Disclose.tv (buzz, à prendre avec pincettes)"],
+  ["meduzalive", "Meduza (opposition russe)"], ["disclosetv", "Disclose.tv (buzz, à prendre avec pincettes)"],
   ["insiderpaper", "Insider Paper (dépêches)"], ["geopolitics_live", "Geopolitics Live"],
-  // en français
-  ["infodefenseFRANCE", "InfoDefense (pro-russe, en français)"], ["lemediaen442", "Le Média en 4-4-2"],
 ];
 const vues = (s) => { const m = String(s || "").trim().match(/^([\d.,]+)\s*([KM]?)/i); if (!m) return 0;
   return parseFloat(m[1].replace(",", ".")) * ({ k: 1e3, m: 1e6 }[m[2].toLowerCase()] || 1); };
