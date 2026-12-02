@@ -591,8 +591,9 @@ function callCompat(k) {
       catch (e) {
         derniere = e;
         const retire = /HTTP (404|410)|not found|Gone|does not exist/i.test(e.message);
-        if (!retire && !/réponse vide/.test(e.message)) throw e;   // modèle retiré ou muet → le suivant
-        console.log(`  ${P0.nom} : ${model} ${retire ? "n'est plus proposé" : "a rendu une réponse vide"} → modèle suivant`);
+        const sature = /HTTP (500|502|503|504)|overload|temporarily|HTTP 0 /i.test(e.message);
+        if (!retire && !sature && !/réponse vide/.test(e.message)) throw e;   // modèle retiré, saturé ou muet → le suivant
+        console.log(`  ${P0.nom} : ${model} ${retire ? "n'est plus proposé" : sature ? "est saturé" : "a rendu une réponse vide"} → modèle suivant`);
         if (retire && dispo) dispo = dispo.filter((m) => m !== model);
       }
     }
