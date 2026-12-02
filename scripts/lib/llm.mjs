@@ -3,8 +3,8 @@
 // Clés acceptées (secrets GitHub) — une ou plusieurs, séparées par virgule, espace ou retour à la ligne :
 //   GEMINI_API_KEYS ou GEMINI_API_KEY   (Google AI Studio, gratuit ; 1 clé = 1 projet Google pour avoir 1 quota par clé)
 //   GROQ_API_KEYS   ou GROQ_API_KEY     (console.groq.com, gratuit)
-//   CEREBRAS_API_KEY                    (cloud.cerebras.ai, gratuit : gpt-oss-120b, ~1 M jetons/jour) — facultatif
-//   NVIDIA_API_KEY                      (build.nvidia.com, gratuit : gpt-oss-120b, 40 requêtes/min) — facultatif
+//   CEREBRAS_API_KEY                    (cloud.cerebras.ai : ESSAI seulement, ~5 $ de crédit pour 30 jours, sans carte) — facultatif
+//   NVIDIA_API_KEY                      (build.nvidia.com, gratuit : gpt-oss-120b, 40 requêtes/min ; clé valable 12 mois) — facultatif
 //   ANTHROPIC_API_KEY                   (payant, optionnel)
 // Stratégie : pour chaque modèle Gemini (du meilleur au plus léger), on essaie chaque clé ; une clé saturée (429)
 // ou refusée (400/403, et confirmée invalide par une vérification chez Google) est mise de côté et on passe à la suivante, sans longues pauses inutiles.
@@ -570,6 +570,8 @@ function callCompat(k) {
       if (r.ok) { const c = (await r.json().catch(() => ({}))).choices?.[0]; return { txt: c?.message?.content || "", coupe: c?.finish_reason === "length" }; }
       const t = (await r.text().catch(() => "")).slice(0, 300);
       if (r.status === 429 && /day|daily|jour|tokens per day|TPD|quota/i.test(t)) return { jour: true, err: t };
+      // clé expirée / révoquée (NVIDIA : 12 mois) ou crédit d'essai épuisé (Cerebras) : mis de côté pour tout le run, message clair
+      if ([401, 402, 403].includes(r.status) || /expired|invalid api key|insufficient|credit|billing|payment/i.test(t)) return { morte: true, err: `HTTP ${r.status} ${t.slice(0, 120)}` };
       if (r.status === 429 && essai === 0) {
         const ra = Math.min(65, Number(r.headers.get("retry-after")) || 30);
         if (left() > (ra + 60) * 1000) { console.log(`  ${P.nom} : limite à la minute → pause ${ra} s`); await jitter(ra * 1000); return une(msgs, 1); }
@@ -579,6 +581,7 @@ function callCompat(k) {
     const msgs = [{ role: "system", content: sys }, { role: "user", content: user }];
     const r = await une(msgs);
     if (r.jour) { compatFini[k] = Date.now() + 12 * 3600e3; console.log(`  ${P.nom} : quota gratuit du jour épuisé → mis de côté pour ce run`); throw new Error(`${P.nom} : quota du jour épuisé`); }
+    if (r.morte) { compatFini[k] = Date.now() + 24 * 3600e3; console.log(`::warning::${P.nom} : clé expirée, refusée ou crédit épuisé (${r.err}) → fournisseur sauté ; renouvelle la clé (secret ${P.cle}) si tu veux le garder`); throw new Error(`${P.nom} : clé expirée ou crédit épuisé`); }
     if (r.err) throw new Error(`${P.nom} ${P.model} : ${r.err}`);
     let acc = r.txt, coupe = r.coupe, n = 0;
     while (coupe && acc && n++ < MAX_SUITES && left() > 30000) {
