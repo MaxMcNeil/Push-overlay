@@ -536,7 +536,7 @@ export async function callOpenRouter(sys, user, ctx = {}) {
   const une = async (model, msgs) => {
     const r = await fetch("https://openrouter.ai/api/v1/chat/completions", { method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`, "x-title": "Push-overlay" },
-      body: JSON.stringify({ model, messages: msgs, max_tokens: Math.min(ctx.maxTokens || 4096, 8192), temperature: ctx.temperature ?? 0.6 }),
+      body: JSON.stringify({ model, messages: msgs, max_tokens: Math.min(Math.max(ctx.maxTokens || 4096, 3000), 8192), temperature: ctx.temperature ?? 0.6 }),
       signal: AbortSignal.timeout(Math.max(15000, Math.min(ctx.timeoutMs || 3 * 60 * 1000, left() - 5000))) }).catch((e) => ({ ok: false, status: 0, text: async () => e.message }));
     if (!r.ok) return { status: r.status, err: (await r.text().catch(() => "")).slice(0, 200) };
     const c = (await r.json()).choices?.[0];
@@ -590,9 +590,10 @@ function callCompat(k) {
       try { return await uneFois({ ...P0, model }, sys, user, ctx); }
       catch (e) {
         derniere = e;
-        if (!/HTTP (404|410)|not found|Gone|does not exist/i.test(e.message)) throw e;   // modèle retiré → le suivant
-        console.log(`  ${P0.nom} : ${model} n'est plus proposé → modèle suivant`);
-        if (dispo) dispo = dispo.filter((m) => m !== model);
+        const retire = /HTTP (404|410)|not found|Gone|does not exist/i.test(e.message);
+        if (!retire && !/réponse vide/.test(e.message)) throw e;   // modèle retiré ou muet → le suivant
+        console.log(`  ${P0.nom} : ${model} ${retire ? "n'est plus proposé" : "a rendu une réponse vide"} → modèle suivant`);
+        if (retire && dispo) dispo = dispo.filter((m) => m !== model);
       }
     }
     throw derniere;
@@ -604,7 +605,7 @@ function callCompat(k) {
     const une = async (msgs, essai = 0) => {
       const r = await fetch(`${P.base}/chat/completions`, { method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${process.env[P.cle]}` },
-        body: JSON.stringify({ model: P.model, messages: msgs, max_tokens: Math.min(ctx.maxTokens || 4096, 8192), temperature: ctx.temperature ?? 0.6 }),
+        body: JSON.stringify({ model: P.model, messages: msgs, max_tokens: Math.min(Math.max(ctx.maxTokens || 4096, 3000), 8192), temperature: ctx.temperature ?? 0.6 }),
         signal: AbortSignal.timeout(Math.max(15000, Math.min(ctx.timeoutMs || 3 * 60 * 1000, left() - 5000))) })
         .catch((e) => ({ ok: false, status: 0, text: async () => e.message, headers: new Headers() }));
       if (r.ok) { const c = (await r.json().catch(() => ({}))).choices?.[0]; return { txt: c?.message?.content || "", coupe: c?.finish_reason === "length" }; }

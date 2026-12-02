@@ -13,4 +13,4 @@ jobs:
       - env:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
         run: |
-          node -e 'import("./scripts/lib/llm.mjs").then(async m=>{const t=await m.callNvidia("Tu réponds en français.","Écris une phrase choc de 15 mots sur la dette publique française.",{fort:true,maxTokens:400});console.log("REPONSE: "+t.slice(0,300))}).catch(e=>console.log("ECHEC: "+e.message))'
+          node -e 'import("./scripts/lib/llm.mjs").then(async m=>{const t=await m.callNvidia("Tu réponds en français.","Écris une phrase choc de 15 mots sur la dette publique française.",{fort:true,maxTokens:3000});console.log("REPONSE: "+t.slice(0,300))}).catch(e=>console.log("ECHEC: "+e.message))'
