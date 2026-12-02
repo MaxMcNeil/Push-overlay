@@ -95,7 +95,8 @@ function regrouper(items) {
     else G.push({ items: [x], mots: m });
   }
   return G.map((g, i) => {
-    const sources = new Set(g.items.map((x) => (x.source || "").toLowerCase().replace(/^www\./, "")).filter(Boolean));
+    // les chaînes Telegram se recopient entre elles : TOUTES ensemble ne comptent que pour UNE source (jamais une « confirmation »)
+    const sources = new Set(g.items.map((x) => x.origine === "telegram" ? "telegram" : (x.source || "").toLowerCase().replace(/^www\./, "")).filter(Boolean));
     return { id: i + 1, items: g.items, nb_sources: sources.size, officiel: g.items.some((x) => x.officiel), revendication: g.items.every((x) => x.revendication) };
   });
 }
@@ -108,7 +109,7 @@ async function trier(groupes) {
   for (let k = 0; k < groupes.length; k += 60) file.push(groupes.slice(k, k + 60));
   while (file.length) {
     const lot = file.shift();
-    const liste = lot.map((g) => `#${g.id} [${g.nb_sources} source(s)${g.officiel ? ", officiel" : ""}${g.revendication ? ", REVENDICATION non confirmée" : ""}] ${g.items.slice(0, 3).map((x) => x.origine === "radio" && x.episode ? `[extrait de l'émission « ${String(x.episode).slice(0, 90)} »] ${x.titre}` : x.titre).join(" | ").slice(0, 380)}`).join("\n");
+    const liste = lot.map((g) => `#${g.id} [${g.nb_sources} source(s)${g.officiel ? ", officiel" : ""}${g.revendication ? ", REVENDICATION non confirmée" : ""}] ${g.items.slice(0, 3).map((x) => x.origine === "radio" && x.episode ? `[extrait de l'émission « ${String(x.episode).slice(0, 90)} »] ${x.titre}` : x.origine === "telegram" ? `[Telegram ${String(x.telegram || "").slice(0, 40)}] ${x.titre}` : x.titre).join(" | ").slice(0, 380)}`).join("\n");
     try {
       const j = await ia(`Tu es rédacteur en chef d'une émission d'actualité choc ${ED.public}. Réponds en JSON valide.`,
         `Pour chaque sujet ci-dessous (actualité des dernières 24 h), donne :
@@ -118,6 +119,11 @@ async function trier(groupes) {
 - "categorie" : CATASTROPHE, ACCIDENT, SCANDALE, CORRUPTION, POLITIQUE, GÉOPOLITIQUE, GUERRE, RÉVÉLATION, CYBER, FAIT DIVERS, INSOLITE ou RUMEUR.
   Échelle MONDIALE : un accident ou un fait divers local avec une seule victime vaut 4 au plus (sauf circonstances inouïes) ;
   une guerre qui s'étend, une catastrophe meurtrière, un scandale d'État, une fuite massive valent 8 à 10.
+  CYBER (piratage, rançongiciel, fuite) : 7 à 10 SEULEMENT pour une très grosse affaire (un État, un ministère, une armée, un
+  hôpital ou un service public paralysé, des millions de personnes touchées, une infrastructure vitale, une marque que tout le monde
+  connaît) ; une revendication contre une petite entreprise inconnue vaut 2 au plus.
+  [Telegram …] = message d'une chaîne Telegram, NON VÉRIFIÉ : note le choc réel de l'événement s'il est grave et précis, mais un
+  message vague, militant ou sans fait précis vaut 3 au plus.
 ${ED.interet || `- "interet_fr" : 0 à 10 = à quel point un Français moyen s'y intéresse et en parlerait. Tout ce qui se passe EN FRANCE ou touche
   directement les Français (victimes françaises, argent, prix, énergie, sécurité, Europe, guerre aux portes de l'Europe, grandes
   puissances, menace mondiale, buzz mondial) = 7 à 10. Un événement lointain sans lien avec la France (petit pays, politique locale
@@ -657,6 +663,7 @@ async function ecrireDossier(g, rang = 0, depart = 0) {
 }
 async function ecrireDossier0(g, rang = 0, depart = 0) {
   const n = g.note, rev = g.revendication, rumeur = n.categorie === "RUMEUR", seule = seuleSource(g);
+  const tg = [...new Set(g.items.filter((x) => x.origine === "telegram").map((x) => x.telegram || x.source))];
   const contre = CONTRE_CATS.includes(n.categorie);
   const mots_cible = Math.round(Math.max(300, Math.min(650, 200 + g.texte.length / 25)));   // un récit avec contexte, pas une brève
   const j = await ia(`Tu écris pour un live YouTube d'actualité choc (chaîne « ${ED.chaine} »). Réponds en JSON valide.`,
@@ -704,7 +711,10 @@ punchline dessus, JAMAIS présenté comme une issue ou un geste héroïque.
 Une personne non condamnée n'est JAMAIS « meurtrier », « coupable », « violeur » : « accusé », « poursuivi », « soupçonné ».
 Si les sources désignent la même affaire ou la même personne de plusieurs façons, c'est UNE seule affaire (ne la dédouble pas). Une
 accusation reste une accusation (« selon… », « soupçonné », « présumé »).${rev ? ` C'est une REVENDICATION de cybercriminels sur leur site de
-fuite, NON CONFIRMÉE : dis-le clairement (« revendique », « affirme », « rien ne confirme pour l'instant »).` : ""}${rumeur ? ` C'est une RUMEUR /
+fuite, NON CONFIRMÉE : dis-le clairement (« revendique », « affirme », « rien ne confirme pour l'instant »).` : ""}${tg.length ? `
+TELEGRAM : une partie des sources sont des chaînes Telegram (${tg.join(" ; ")}). Ce qui vient d'elles est NON VÉRIFIÉ : attribue-le
+TOUJOURS (« selon la chaîne Telegram X, d'orientation … », « d'après des images qui circulent sur Telegram, que personne n'a pu
+vérifier »), au conditionnel, en disant l'orientation de la chaîne indiquée entre parenthèses ; jamais présenté comme un fait établi.` : ""}${rumeur ? ` C'est une RUMEUR /
 théorie qui circule : raconte ce qui circule et pourquoi ça prend, puis ce qu'on sait vraiment d'après les vérifications.` : ""}${seule ? `
 SOURCE UNIQUE : aucun grand média ne rapporte ce sujet, seulement ${listeNoms(seule)}. Attribue CHAQUE fait à cette source (« selon
 ${seule[0]} », « d'après ${seule[0]} »), au conditionnel, et dis clairement qu'aucune autre rédaction ne le confirme à ce stade.` : ""}
@@ -1183,8 +1193,10 @@ async function main() {
   const radioSeule = (g) => g.items.length > 0 && g.items.every((x) => x.origine === "radio");
   // QUALITÉ : une SEULE source ne fait un dossier que si c'est un média (ou une émission) ; jamais un site sans rapport avec l'info
   // (ex. le 29/11 : un site d'horticulture, seule source de deux dossiers)
-  const credibleSeule = (g) => radioSeule(g) || sourceCredible(g.items[0]?.source || "", estReconnu);
-  const chaudeUnique = (g) => g.nb_sources === 1 && Number(g.note?.choc) >= Number(radioSeule(g) ? (process.env.WARROOM_SEUIL_RADIO || 7) : (process.env.WARROOM_SEUIL_UNIQUE || 8)) && credibleSeule(g);
+  // Telegram seul : gardé seulement si c'est vraiment lourd (choc ≥ 8 par défaut), et toujours annoncé « non vérifié »
+  const telegramSeul = (g) => g.items.length > 0 && g.items.every((x) => x.origine === "telegram");
+  const credibleSeule = (g) => radioSeule(g) || telegramSeul(g) || sourceCredible(g.items[0]?.source || "", estReconnu);
+  const chaudeUnique = (g) => g.nb_sources === 1 && Number(g.note?.choc) >= Number(radioSeule(g) ? (process.env.WARROOM_SEUIL_RADIO || 7) : telegramSeul(g) ? (process.env.WARROOM_SEUIL_TELEGRAM || 8) : (process.env.WARROOM_SEUIL_UNIQUE || 8)) && credibleSeule(g);
   for (const g of notes.filter((g) => g.nb_sources === 1 && !g.officiel && !g.revendication && !credibleSeule(g) && Number(g.note?.choc) >= 7).slice(0, 8))
     log(`  ✗ « ${String(g.items[0]?.titre || "").slice(0, 80)} » : seule source « ${nomLisible(g.items[0]?.source)} », pas un média → écarté`);
   const solides = notes.filter((g) => !(GOLFE && g.note?.tabou_golfe === true) && (g.nb_sources >= 2 || g.officiel || g.revendication || chaudeUnique(g)) && !FOURRE_TOUT.test(g.items[0]?.titre || ""));

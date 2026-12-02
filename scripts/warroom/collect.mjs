@@ -5,6 +5,7 @@
 //            HaveIBeenPwned (nouvelles fuites de données), CISA (failles exploitées en ce moment)
 //   catastrophes : USGS (séismes), GDACS (catastrophes, alertes orange/rouge)
 //   rumeurs : vérifications des fact-checkeurs (ce qui circule, et ce qui est vrai)
+//   telegram : chaînes PUBLIQUES de guerre / géopolitique / scandales (page web publique t.me/s, sans compte ni clé) — NON VÉRIFIÉ
 // Sortie : output/warroom/brut.json = [{ titre, url, source, date, resume, origine, officiel, revendication? }]
 import { mkdirSync, writeFileSync, existsSync } from "fs";
 
@@ -371,6 +372,63 @@ async function cyber() {
   return out;
 }
 
+// ---------------------------------------------------------------- TELEGRAM (chaînes publiques, sans compte, sans clé, sans IA)
+// Lu par la page web publique de chaque chaîne (t.me/s/<nom>). Chaîne disparue, privée ou bloquée = simplement ignorée.
+// Ce qui vient de Telegram est NON VÉRIFIÉ et souvent militant : l'écriture l'attribue toujours (« selon la chaîne Telegram X,
+// orientation …, information non vérifiée »). Par chaîne, seuls les messages les PLUS VUS des dernières 24 h (pas de déluge).
+// Liste modifiable sans toucher au code : variable WARROOM_TELEGRAM (noms séparés par des virgules) qui REMPLACE celle-ci.
+const TELEGRAM = [
+  // guerres et terrain (tous camps, l'orientation est dite à l'antenne)
+  ["ClashReport", "Clash Report (conflits, en direct)"], ["AMK_Mapping", "AMK Mapping (cartes des conflits)"],
+  ["militarysummary", "Military Summary (lecture pro-russe)"], ["intelslava", "Intel Slava Z (pro-russe)"],
+  ["southfronteng", "SouthFront (pro-russe)"], ["rybar", "Rybar (pro-russe, en russe)"],
+  ["nexta_live", "NEXTA (opposition biélorusse, anti-Kremlin)"], ["kyivindependent_official", "Kyiv Independent (ukrainien)"],
+  ["warmonitors", "War Monitor"], ["sentdefender", "OSINTdefender"], ["osintdefender", "OSINTdefender"],
+  ["BellumActaNews", "Bellum Acta (lecture de droite)"], ["rnintel", "RNintel (nationaliste)"],
+  // Proche et Moyen-Orient, Iran, Golfe
+  ["middle_east_spectator", "Middle East Spectator"], ["QudsNen", "Quds News Network (palestinien)"],
+  ["englishabuali", "Abu Ali Express (israélien)"], ["manniefabian", "Emanuel Fabian (Times of Israel)"],
+  ["iranintltv", "Iran International (opposition iranienne)"], ["presstv", "Press TV (média d'État iranien)"],
+  ["ajanews", "Al Jazeera (arabe)"], ["AlArabiya_Brk", "Al Arabiya (urgent)"],
+  // scandales, corruption, affaires d'État, enquêtes
+  ["theinsider", "The Insider (enquêtes, opposition russe)"], ["istories_media", "iStories (enquêtes, opposition russe)"],
+  ["meduzalive", "Meduza (opposition russe)"], ["wikileaks", "WikiLeaks"], ["disclosetv", "Disclose.tv (buzz, à prendre avec pincettes)"],
+  ["insiderpaper", "Insider Paper (dépêches)"], ["geopolitics_live", "Geopolitics Live"],
+  // en français
+  ["infodefenseFRANCE", "InfoDefense (pro-russe, en français)"], ["lemediaen442", "Le Média en 4-4-2"],
+];
+const vues = (s) => { const m = String(s || "").trim().match(/^([\d.,]+)\s*([KM]?)/i); if (!m) return 0;
+  return parseFloat(m[1].replace(",", ".")) * ({ k: 1e3, m: 1e6 }[m[2].toLowerCase()] || 1); };
+export async function telegram() {
+  const env = (process.env.WARROOM_TELEGRAM || "").split(/[\s,]+/).map((x) => x.replace(/^@|^https?:\/\/t\.me\/(s\/)?/i, "")).filter(Boolean);
+  const liste = env.length ? env.map((n) => [n, n]) : TELEGRAM;
+  const out = [], morts = [];
+  await Promise.all(liste.map(async ([nom, label]) => {
+    const html = await get(`https://t.me/s/${encodeURIComponent(nom)}`, { timeout: 20000 });
+    if (!html || !html.includes("tgme_widget_message")) { morts.push(nom); return; }
+    const msgs = [];
+    for (const bloc of html.split('data-post="').slice(1)) {
+      const post = bloc.slice(0, bloc.indexOf('"'));
+      const corps = (bloc.match(/tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/) || [])[1] || "";
+      const texte = txt(corps.replace(/<br\s*\/?>/gi, " "));
+      const date = (bloc.match(/<time[^>]*datetime="([^"]+)"/) || [])[1] || "";
+      if (texte.length < 80 || !recent(date, 26) || /#?(sponsor|promo|advert|publicit|giveaway|subscribe to)/i.test(texte)) continue;
+      msgs.push({ post, texte, date, vues: vues((bloc.match(/tgme_widget_message_views">([^<]+)</) || [])[1]) });
+    }
+    if (!msgs.length) { morts.push(`${nom} (rien de récent)`); return; }
+    for (const m of msgs.sort((a, b) => b.vues - a.vues).slice(0, 3)) {
+      const phrase = (m.texte.match(/^(.{40,220}?[.!?…])\s/) || [])[1] || m.texte.slice(0, 220);
+      out.push({ titre: phrase, url: `https://t.me/${m.post}`, source: `chaîne Telegram ${label}`, date: new Date(m.date).toISOString(),
+        resume: m.texte.slice(0, 700), origine: "telegram", telegram: label, vues: m.vues });
+    }
+  }));
+  // plafond global : les messages les plus vus d'abord (le tri par l'IA reste raisonnable, tes quotas aussi)
+  out.sort((a, b) => b.vues - a.vues).splice(Number(process.env.WARROOM_TELEGRAM_MAX || 70));
+  etat.telegram = out.length;
+  console.log(`  Telegram : ${out.length} message(s) de ${liste.length - morts.length}/${liste.length} chaînes` + (morts.length ? ` — ignorées : ${morts.join(", ")}` : ""));
+  return out;
+}
+
 // ---------------------------------------------------------------- catastrophes : USGS + GDACS
 async function catastrophes() {
   const out = [];
@@ -415,7 +473,7 @@ export async function collecter() {
   // les émissions indépendantes servent aussi de contre-lectures (toujours citées avec leur nom)
   try { contre.push(...(await radios()).map((x) => ({ source: x.source, titre: x.titre, resume: x.resume.slice(0, 400), url: x.url }))); } catch {}
   writeFileSync(`${OUT}/autres.json`, JSON.stringify(contre, null, 1));
-  const parts = await Promise.all([presseFr(), googleNews(), gdelt(), cyber(), catastrophes(), declarations(), radios()].map((p) => p.catch((e) => { console.log(`  source en panne : ${e.message}`); return []; })));
+  const parts = await Promise.all([presseFr(), googleNews(), gdelt(), cyber(), catastrophes(), declarations(), radios(), process.env.WARROOM_TELEGRAM_OFF === "1" ? Promise.resolve([]) : telegram()].map((p) => p.catch((e) => { console.log(`  source en panne : ${e.message}`); return []; })));
   const tout = parts.flat();
   // doublons exacts (même lien ou même titre)
   const vus = new Set(), uniq = [];
