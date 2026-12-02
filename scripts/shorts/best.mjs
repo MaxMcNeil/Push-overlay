@@ -25,6 +25,11 @@ const leftMs = () => DEADLINE - Date.now();
 const tr = JSON.parse(readFileSync("content/transcript.json", "utf8"));
 const lang = tr.lang || "fr";
 const LANG_NAME = { fr: "français", ar: "arabe", en: "anglais", it: "italien" }[lang] || "français";
+// Hashtags : seulement le pays et le sujet RÉELS. Les tendances sans rapport (#تيك_توك, #دويتو, #شعب_الصيني_ماله_حل…) attirent un public
+// qui ne cherche pas ce contenu (désabonnements mesurés sur Gulf Think-Tank) et YouTube sanctionne les métadonnées trompeuses.
+const HASHTAG_REGLE = "- hashtags : seulement le(s) pays et le sujet RÉELS du short, jamais de hashtag de tendance sans rapport (TikTok, duo, défis, « explore », blagues virales)"
+  + (lang === "ar" ? " ; public du Golfe : pays dans l'ordre Arabie saoudite (#السعودية), Oman (#سلطنة_عمان), Koweït (#الكويت), Émirats (#الإمارات), seulement s'ils sont concernés." : ".");
+const HASHTAGS_HORS_SUJET = /^#(تيك_?توك|دويتو|اكسبلور|explore|explorepage|ترند|trend|fyp|foryou|viral|شعب_?الصيني_?ماله_?حل|الشعب_?الصيني_?ماله_?حل|مالي_?خلق|ضحك|مقاطع_?مضحكة|tiktok)$/i;
 const DUR = tr.duration || tr.words.at(-1)?.t1 || 0;
 const FOCUS = String(process.env.SHORTS_FOCUS || "").trim().slice(0, 400);
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -314,6 +319,7 @@ function editorSys() {
     "- titre : PROVOCATEUR et ORIGINAL, 40 à 70 caractères, fidèle à ce qui est dit (accusations attribuées : « il accuse… ») ; tout chiffre est recopié EXACTEMENT du texte (jamais « des centaines » pour 862 000) ;",
     "- hook : 3 à 6 mots en surimpression à la 1re seconde ; description : 1 à 2 phrases qui donnent envie de voir la vidéo complète ;",
     "- hashtags : 3 à 5 ; tags : 8 à 15 mots-clés de recherche (sans #).",
+    HASHTAG_REGLE,
     'Réponds UNIQUEMENT en JSON : {"shorts":[{"id":"01","retirer":[],"title":"...","hook":"...","description":"...","hashtags":["#..."],"tags":["..."]}]}',
   ].join("\n");
 }
@@ -388,7 +394,7 @@ if (edFn && leftMs() > 45000) {
         console.log(`  short ${s.id} : ${drop.size} moment(s) retiré(s) par le rédacteur en chef`);
       }
       return { ...s, moments: mm, title: str(e.title, 100), hook: str(e.hook, 60), description: str(e.description, 400) || s.description || "",
-        hashtags: (Array.isArray(e.hashtags) ? e.hashtags : []).map((h) => "#" + String(h).replace(/^#+/, "").replace(/\s+/g, "")).filter((h) => h.length > 2).slice(0, 5),
+        hashtags: (Array.isArray(e.hashtags) ? e.hashtags : []).map((h) => "#" + String(h).replace(/^#+/, "").replace(/\s+/g, "")).filter((h) => !HASHTAGS_HORS_SUJET.test(h)).filter((h) => h.length > 2).slice(0, 5),
         tags: (Array.isArray(e.tags) ? e.tags : []).map((t) => str(String(t).replace(/^#+/, ""), 40)).filter(Boolean).slice(0, 15) };
     });
   } catch (e) { console.log(`rédacteur en chef indisponible (${e.message}) : montages gardés tels quels.`); ERRORS.push(`rédacteur : ${e.message}`.slice(0, 300)); }

@@ -79,7 +79,8 @@ const ytRules = (lang) => `RÈGLES DE LA FICHE YOUTUBE (langue : ${pick(L.langNa
 - "title" : 45 à 70 caractères, provocateur et original : il crée une tension ou une question à laquelle on veut la réponse, avec le nom ou le pays clé dans les premiers mots. Fidèle à ce qui est DIT : aucune promesse que la vidéo ne tient pas, aucun fait inventé. Pas d'emoji, pas de MAJUSCULES en bloc, pas de guillemets.
 - "description" : 120 à 200 mots. Les deux premières phrases reprennent les mots-clés principaux (elles s'affichent dans la recherche). Puis 3 à 5 points clés de la vidéo, un par ligne commençant par « - ». Puis une phrase qui invite à s'abonner et à commenter. Aucun emoji, aucun lien, aucun hashtag ni liste de mots-clés dans ce champ.
 - "tags" : 15 à 20 mots-clés de recherche (1 à 4 mots chacun) : sujets, pays, villes, personnes et organisations CITÉS, plus leurs écritures en anglais quand la voix est en arabe. Sans # et sans virgule à l'intérieur.
-- "hashtags" : 5 à 8 hashtags sans espace, du plus précis au plus général.`;
+- "hashtags" : 5 à 8 hashtags sans espace, du plus précis au plus général : seulement les pays et le sujet RÉELS (public du Golfe : Arabie
+  saoudite, Oman, Koweït, Émirats en premier s'ils sont concernés), jamais de hashtag de tendance sans rapport (TikTok, duo, « explore », défis).`;
 const cleanMulti = (s, max) => String(s ?? "").replace(EMOJI, "").replace(/<[^>\n]{0,40}>/g, "").replace(/[<>`]/g, "").replace(/\r/g, "").split("\n").map((l) => l.replace(/[\u0000-\u001F\u007F]/g, " ").replace(/[ \t]+/g, " ").trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, max);
 const cutChars = (s, n) => { const t = clean(s, 400).replace(/["«»“”]/g, "").trim(); if (t.length <= n) return t; const c = t.slice(0, n + 1); return c.slice(0, Math.max(c.lastIndexOf(" "), Math.floor(n * 0.6))).replace(/[\s,،;:.\-–]+$/, "") + "…"; };
 /** Fiche finale, toujours valide pour YouTube (titre ≤ 100 caractères, description ≤ 5000) — avec ou sans IA. */
@@ -99,7 +100,7 @@ export function youtubeMeta(raw, { sents, scenes, lang, countries, channel }) {
   const baseTags = [...names, ...(countries.length ? [lang === "ar" ? "الخليج العربي" : "Golfe", "GCC", "Gulf"] : []), channel].filter(Boolean);
   const tags = [...new Set([...(Array.isArray(r.tags) ? r.tags : []).map((x) => clean(x, 40).replace(/[#,،]/g, " ").replace(/\s+/g, " ").trim()), ...baseTags].filter((x) => x && x.length >= 2))].slice(0, 22);
   const tagify = (x) => "#" + clean(x, 40).replace(/^#+/, "").replace(/[^\p{L}\p{N}_ ]/gu, "").trim().replace(/\s+/g, "_");
-  const hashtags = [...new Set([...(Array.isArray(r.hashtags) ? r.hashtags : []), ...names.slice(0, 4), channel.replace(/[- ]+/g, "")].filter(Boolean).map(tagify).filter((x) => x.length >= 3 && x.length <= 40))]
+  const hashtags = [...new Set([...(Array.isArray(r.hashtags) ? r.hashtags : []), ...names.slice(0, 4), channel.replace(/[- ]+/g, "")].filter(Boolean).map(tagify).filter((x) => !/^#?(تيك_?توك|دويتو|اكسبلور|explore|ترند|trend|fyp|foryou|viral|tiktok|ال?شعب_?الصيني_?ماله_?حل)$/i.test(x)).filter((x) => x.length >= 3 && x.length <= 40))]
     .filter((x, i, a) => a.findIndex((y) => y.toLowerCase().replace(/_/g, "") === x.toLowerCase().replace(/_/g, "")) === i).slice(0, 8);
   const description = [body, tags.join(", "), hashtags.join(" ")].filter(Boolean).join("\n\n").slice(0, 4800);
   return { title, description, tags, hashtags, ai: !!(r.title && r.description) };

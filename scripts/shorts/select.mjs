@@ -45,6 +45,11 @@ const TARGET = Math.round(Math.min(MAX, Math.max(MIN, (MIN + MAX) / 2)));
 const FOCUS = String(process.env.SHORTS_FOCUS || "").trim().slice(0, 400);
 const lang = tr.lang || "fr";
 const LANG_NAME = { fr: "français", ar: "arabe", en: "anglais", it: "italien" }[lang] || "français";
+// Hashtags : seulement le pays et le sujet RÉELS. Les tendances sans rapport (#تيك_توك, #دويتو, #شعب_الصيني_ماله_حل…) attirent un public
+// qui ne cherche pas ce contenu (désabonnements mesurés sur Gulf Think-Tank) et YouTube sanctionne les métadonnées trompeuses.
+const HASHTAG_REGLE = "- hashtags : seulement le(s) pays et le sujet RÉELS du short, jamais de hashtag de tendance sans rapport (TikTok, duo, défis, « explore », blagues virales)"
+  + (lang === "ar" ? " ; public du Golfe : pays dans l'ordre Arabie saoudite (#السعودية), Oman (#سلطنة_عمان), Koweït (#الكويت), Émirats (#الإمارات), seulement s'ils sont concernés." : ".");
+const HASHTAGS_HORS_SUJET = /^#(تيك_?توك|دويتو|اكسبلور|explore|explorepage|ترند|trend|fyp|foryou|viral|شعب_?الصيني_?ماله_?حل|الشعب_?الصيني_?ماله_?حل|مالي_?خلق|ضحك|مقاطع_?مضحكة|tiktok)$/i;
 const DUR = tr.duration || tr.words.at(-1)?.t1 || 0;
 
 function clampInt(v, d, lo, hi) {
@@ -131,6 +136,7 @@ function proposeSys(n) {
     "  3) CHUTE : une conclusion nette (verdict, révélation, punchline, question finale). Jamais coupé au milieu d'un raisonnement.",
     "INTERDIT : commencer par « et / mais / donc / alors / du coup / parce que », ou par un pronom sans antécédent (« il », « ça », « cette affaire ») dont on ne sait pas de qui/quoi il parle ; renvoyer à « comme je disais / tout à l'heure ».",
     "Les passages ne se chevauchent pas. Varie les sujets.",
+    HASHTAG_REGLE,
     "N'invente rien : titre, hook et description reflètent exactement ce qui est dit. Toute accusation visant une personne ou une institution est attribuée au locuteur (« selon lui », « il accuse »), jamais affirmée comme un fait.",
     FOCUS ? `Consigne de l'utilisateur pour le choix : ${FOCUS}` : "",
     `Réponds UNIQUEMENT en JSON : {"shorts":[{"start":<n° 1re phrase>,"end":<n° dernière phrase>,"duration_s":<durée calculée>,"hook_sentence":<n°>,"payoff_sentence":<n°>,"score":<1-100>,"title":"titre YouTube 40-70 caractères","hook":"accroche 4-7 mots","description":"1-2 phrases","hashtags":["#...","#..."],"why":"en une phrase : l'idée racontée et sa chute"}]} — tout en ${LANG_NAME}.`,
@@ -198,7 +204,7 @@ function toCandidates(raw, source) {
     const d = r.t1 - r.t0;
     if (d < Math.min(MIN, DUR) - 2 || d > MAX + 2) return;
     out.push({ ...r, key: `c${k + 1}`, title: str(c.title, 100), hook: str(c.hook, 80), description: str(c.description, 400), why: str(c.why, 300),
-      hashtags: (Array.isArray(c.hashtags) ? c.hashtags : []).map((h) => "#" + String(h).replace(/^#+/, "").replace(/\s+/g, "")).filter((h) => h.length > 2).slice(0, 6),
+      hashtags: (Array.isArray(c.hashtags) ? c.hashtags : []).map((h) => "#" + String(h).replace(/^#+/, "").replace(/\s+/g, "")).filter((h) => !HASHTAGS_HORS_SUJET.test(h)).filter((h) => h.length > 2).slice(0, 6),
       score: Math.round(Number(c.score) || 0), source });
   });
   return out;
