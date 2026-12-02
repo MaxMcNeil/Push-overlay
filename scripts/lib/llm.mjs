@@ -177,7 +177,7 @@ async function callGemini0(sys, user, ctx = {}) {
             if (saturated >= keys.length - dead.size) { coolDown(m, perDay ? 12 * 3600 * 1000 : (retry + 5) * 1000); continue modelLoop; }
             continue;
           }
-          if (res.status === 404) { lastErr = new Error(`${tag} : modèle introuvable`); geminiMort.add(m); console.log(`  ${tag} : modèle introuvable → écarté pour ce run`); continue modelLoop; }
+          if (res.status === 404 || res.status === 410) { lastErr = new Error(`${tag} : modèle introuvable ou retiré`); geminiMort.add(m); console.log(`  ${tag} : modèle introuvable → écarté pour ce run`); continue modelLoop; }
           if (!res.ok) {
             const body = (await res.text()).replace(/\s+/g, " ").slice(0, 300);
             if (res.status === 400 && /thinking/i.test(body) && thinking !== undefined) { // modèle sans réglage de réflexion
@@ -392,10 +392,10 @@ export async function callGroq(sys, user, ctx = {}) {
         lastErr = new Error(`Groq ${model} : HTTP ${res.status} ${body}`); console.log(`  ${lastErr.message}`);
         if (res.status === 400 && /reasoning_effort/i.test(body) && !noEffort) { noEffort = true; ki--; continue; }
         // modèle réservé (conditions à accepter), retiré ou qui ne fait pas de texte : écarté pour TOUT le run (plus jamais réessayé)
-        if ((res.status === 404 || res.status === 400 || res.status === 403) && /terms acceptance|decommission|not exist|not found|does not support|not supported/i.test(full)) { groqMort.add(model); console.log(`  Groq : ${model} écarté pour ce run`); break; }
+        if ((res.status === 404 || res.status === 410 || res.status === 400 || res.status === 403) && /terms acceptance|decommission|gone|not exist|not found|does not support|not supported/i.test(full)) { groqMort.add(model); console.log(`  Groq : ${model} écarté pour ce run`); break; }
         // fenêtre de texte trop petite pour cette demande : sa vraie capacité est retenue (il reste utilisable pour les petites demandes)
         if (res.status === 400 && /reduce the length|context_length|context length|maximum context/i.test(full)) { groqCap.set(model, Math.max(1000, besoin - 500)); exclus.add(model); break; }
-        if ((res.status === 404 || res.status === 400) && /model/i.test(body)) { exclus.add(model); break; }
+        if (res.status === 410 || ((res.status === 404 || res.status === 400) && /model/i.test(body))) { exclus.add(model); break; }
         continue;
       }
       const d = await res.json();
@@ -460,6 +460,7 @@ export async function callClaude(sys, user, ctx = {}) {
 const CF_MODELS = (process.env.CLOUDFLARE_AI_MODELS || "@cf/openai/gpt-oss-120b,@cf/meta/llama-3.3-70b-instruct-fp8-fast").split(",").map((x) => x.trim()).filter(Boolean);
 let cfFini = 0;                                   // horodatage jusqu'auquel Cloudflare est hors service (quota du jour)
 const cfBad = new Set();                          // modèles refusés par l'API (introuvables, format) pour ce run
+let cfDecouverts = null;
 export async function callCloudflare(sys, user, ctx = {}) {
   if (!cfOk()) throw new Error("aucune clé Cloudflare");
   if (cfFini > Date.now()) throw new Error("Cloudflare : allocation gratuite du jour épuisée");
@@ -489,9 +490,17 @@ export async function callCloudflare(sys, user, ctx = {}) {
       t = await r.text().catch(() => "");
       if (quota(r.status, t)) return { quota: true, err: t };
     }
-    return { err: `HTTP ${r.status} ${t.slice(0, 160)}`, mauvais: r.status === 400 || r.status === 404 };
+    return { err: `HTTP ${r.status} ${t.slice(0, 160)}`, mauvais: r.status === 400 || r.status === 404 || r.status === 410 };
   };
-  for (const model of CF_MODELS.filter((m) => !cfBad.has(m) && (!ctx.fort || modeleFort(m)))) {
+  // Cloudflare retire aussi des modèles : en plus de la liste, les GRANDS modèles de texte qu'il propose (lus une fois par run)
+  if (!cfDecouverts) {
+    cfDecouverts = [];
+    const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/ai/models/search?task=Text%20Generation&per_page=200`,
+      { headers: H, signal: AbortSignal.timeout(20000) }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+    cfDecouverts = (r?.result || []).map((m) => m.name).filter((n) => n && !CF_MODELS.includes(n) && modeleFort(n)
+      && /gpt-oss-120b|llama-3\.3-70b|llama-4|qwen.*(235|72)b|deepseek|kimi|mistral-large|nemotron/i.test(n));
+  }
+  for (const model of [...CF_MODELS, ...cfDecouverts].filter((m) => !cfBad.has(m) && (!ctx.fort || modeleFort(m)))) {
     const msgs = [{ role: "system", content: sys }, { role: "user", content: user }];
     const r = await une(model, msgs, ctx.json !== false);
     if (r.quota) { cfFini = Date.now() + 12 * 3600e3; console.log("  Cloudflare : allocation gratuite du jour épuisée → mis de côté pour ce run"); throw new Error("Cloudflare : allocation du jour épuisée"); }
@@ -547,7 +556,7 @@ export async function callOpenRouter(sys, user, ctx = {}) {
     const r = await une(model, msgs);
     if (r.status === 429 && /per.day|daily|free-models-per-day/i.test(r.err)) { orFini = Date.now() + 12 * 3600e3; console.log("  OpenRouter : quota gratuit du jour épuisé → mis de côté pour ce run"); throw new Error("OpenRouter : quota du jour épuisé"); }
     if (r.err !== undefined) { lastErr = new Error(`OpenRouter ${model} : HTTP ${r.status} ${r.err}`); console.log(`  ${lastErr.message.slice(0, 200)}`);
-      if ([400, 403, 404].includes(r.status) && !/rate|limit/i.test(r.err)) orMort.add(model);
+      if ([400, 403, 404, 410].includes(r.status) && !/rate|limit/i.test(r.err)) orMort.add(model);
       continue; }
     let acc = r.txt, coupe = r.coupe, n = 0;
     while (coupe && acc && n++ < MAX_SUITES && left() > 30000) {

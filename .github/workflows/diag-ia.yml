@@ -1,0 +1,29 @@
+name: diag-ia (essai, jamais sur main)
+on:
+  push:
+    branches: [nvidia-modeles]
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GEMINI_API_KEY: ${{ secrets.WARROOM_GEMINI_API_KEY || secrets.GEMINI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.WARROOM_GROQ_API_KEY || secrets.GROQ_API_KEY }}
+      CLOUDFLARE_AI_TOKEN: ${{ secrets.CLOUDFLARE_AI_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: |
+          cat > t.mjs <<'JS'
+          const m = await import("./scripts/lib/llm.mjs");
+          for (const [n, f] of [["Gemini", m.callGemini], ["Groq", m.callGroq], ["Cloudflare", m.callCloudflare], ["OpenRouter", m.callOpenRouter], ["NVIDIA", m.callNvidia]]) {
+            try { const t = await f("Tu réponds en français, une seule phrase.", "Dis en 10 mots pourquoi la dette publique inquiète.", { fort: true, json: false, maxTokens: 3000, deadline: Date.now() + 150000 });
+                  console.log(`RESULTAT ${n} : OK — ${String(t).replace(/\s+/g, " ").slice(0, 120)}`); }
+            catch (e) { console.log(`RESULTAT ${n} : ECHEC — ${e.message.slice(0, 200)}`); }
+          }
+          JS
+          node t.mjs
