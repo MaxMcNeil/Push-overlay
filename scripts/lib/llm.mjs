@@ -4,7 +4,7 @@
 //   GEMINI_API_KEYS ou GEMINI_API_KEY   (Google AI Studio, gratuit ; 1 clé = 1 projet Google pour avoir 1 quota par clé)
 //   GROQ_API_KEYS   ou GROQ_API_KEY     (console.groq.com, gratuit)
 //   CEREBRAS_API_KEY                    (cloud.cerebras.ai : ESSAI seulement, ~5 $ de crédit pour 30 jours, sans carte) — facultatif
-//   NVIDIA_API_KEY                      (build.nvidia.com, gratuit : gpt-oss-120b, 40 requêtes/min ; clé valable 12 mois) — facultatif
+//   NVIDIA_API_KEY                      (build.nvidia.com, gratuit : grands modèles — Kimi Pro, Nemotron Ultra… — 40 req/min ; clé valable 12 mois)
 //   ANTHROPIC_API_KEY                   (payant, optionnel)
 // Stratégie : pour chaque modèle Gemini (du meilleur au plus léger), on essaie chaque clé ; une clé saturée (429)
 // ou refusée (400/403, et confirmée invalide par une vérification chez Google) est mise de côté et on passe à la suivante, sans longues pauses inutiles.
@@ -39,7 +39,12 @@ const orOk = () => !!process.env.OPENROUTER_API_KEY;
 // vers un modèle plus faible ici. Absent / épuisé / en panne → simplement sauté (le relais passe au suivant).
 const COMPAT = {
   cerebras: { cle: "CEREBRAS_API_KEY", base: "https://api.cerebras.ai/v1", model: process.env.CEREBRAS_MODEL || "gpt-oss-120b", nom: "Cerebras" },
-  nvidia: { cle: "NVIDIA_API_KEY", base: "https://integrate.api.nvidia.com/v1", model: process.env.NVIDIA_MODEL || "openai/gpt-oss-120b", nom: "NVIDIA" },
+  // NVIDIA retire / ajoute des modèles souvent (gpt-oss-120b retiré fin 2026) : la liste de GRANDS modèles est essayée dans l'ordre,
+  // seuls ceux que NVIDIA propose encore sont gardés (lu une fois par run sur /v1/models)
+  nvidia: { cle: "NVIDIA_API_KEY", base: "https://integrate.api.nvidia.com/v1", nom: "NVIDIA",
+    models: (process.env.NVIDIA_MODEL ? [process.env.NVIDIA_MODEL] : []).concat(["openai/gpt-oss-120b", "moonshotai/kimi-k3.1-pro",
+      "nvidia/nemotron-3-ultra-550b-a55b", "mistralai/mistral-large-4-1t-a52b"]),
+    famille: /gpt-oss-120b|kimi-k\d.*pro|nemotron-\d+(\.\d+)?-ultra|mistral-large|deepseek-v\d|qwen3.*235b/i },
 };
 const compatOk = (k) => !!process.env[COMPAT[k].cle];
 // QUALITÉ : ctx.fort = true (écriture des scripts) → seulement des GRANDS modèles. Jamais de petit modèle de repli (lite, 7-30 B…) :
@@ -562,8 +567,37 @@ export async function callOpenRouter(sys, user, ctx = {}) {
 // limite à la minute → une seule courte attente ; requête trop grosse ou refusée → on passe au fournisseur suivant.
 const compatFini = {};
 function callCompat(k) {
+  let dispo = null;   // modèles réellement proposés par l'hébergeur (lu une fois)
+  const modeles = async (P) => {
+    if (!P.models) return [P.model];
+    if (!dispo) {
+      const r = await fetch(`${P.base}/models`, { headers: { authorization: `Bearer ${process.env[P.cle]}` }, signal: AbortSignal.timeout(20000) })
+        .then((x) => (x.ok ? x.json() : null)).catch(() => null);
+      const ids = (r?.data || []).map((m) => m.id);
+      const voulus = P.models.filter((m) => ids.includes(m));
+      // nouveaux grands modèles de la même famille (ex. kimi-k3.2-pro) : ajoutés après la liste, jamais un petit modèle
+      dispo = ids.length ? [...new Set([...voulus, ...ids.filter((m) => P.famille.test(m) && modeleFort(m))])] : P.models;
+    }
+    return dispo;
+  };
   return async (sys, user, ctx = {}) => {
-    const P = COMPAT[k];
+    const P0 = COMPAT[k];
+    if (!compatOk(k)) throw new Error(`aucune clé ${P0.nom}`);
+    const liste = await modeles(P0);
+    if (!liste.length) throw new Error(`${P0.nom} : aucun grand modèle disponible`);
+    let derniere;
+    for (const model of liste) {
+      try { return await uneFois({ ...P0, model }, sys, user, ctx); }
+      catch (e) {
+        derniere = e;
+        if (!/HTTP (404|410)|not found|Gone|does not exist/i.test(e.message)) throw e;   // modèle retiré → le suivant
+        console.log(`  ${P0.nom} : ${model} n'est plus proposé → modèle suivant`);
+        if (dispo) dispo = dispo.filter((m) => m !== model);
+      }
+    }
+    throw derniere;
+  };
+  async function uneFois(P, sys, user, ctx) {
     if (!compatOk(k)) throw new Error(`aucune clé ${P.nom}`);
     if ((compatFini[k] || 0) > Date.now()) throw new Error(`${P.nom} : quota gratuit du jour épuisé`);
     const left = () => (ctx.deadline ? ctx.deadline - Date.now() : Infinity);
@@ -599,7 +633,7 @@ function callCompat(k) {
     if (!acc) throw new Error(`${P.nom} ${P.model} : réponse vide`);
     console.log(`  ${P.nom} : modèle utilisé = ${P.model}${n ? ", réponse complétée par la suite" : ""}`);
     return acc;
-  };
+  }
 }
 export const callCerebras = callCompat("cerebras");
 export const callNvidia = callCompat("nvidia");
