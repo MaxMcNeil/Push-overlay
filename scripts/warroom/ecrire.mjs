@@ -682,6 +682,10 @@ RÈGLE DE RÉTENTION (mesurée sur les vrais lives : la moitié du public part e
 explication, et le spectateur qui arrive en plein milieu part en 20 s s'il tombe sur une explication) : LE CHOC D'ABORD, LE
 CONTEXTE APRÈS, et JAMAIS plus de 2 phrases d'explication d'affilée — après 2 phrases de contexte vient toujours une révélation,
 un chiffre ou une question.
+RELANCE POUR CEUX QUI ARRIVENT (mesuré : la plupart des spectateurs arrivent du flux Shorts EN PLEIN MILIEU et partent en ~30 s) :
+toutes les 150 à 220 mots, UNE phrase de 25 mots au plus qui redit à celui qui arrive de quoi parle CE dossier, en un choc
+(« Vous arrivez ? X vient de … ») — chaque fois formulée autrement, jamais « nous », jamais « likez / abonnez-vous ».
+PHRASES D'ORAL : une idée par phrase ; dans les 2 premières minutes du dossier, 20 mots au plus par phrase.
 1) ACCROCHE (1 à 2 phrases) : le fait le plus fort, tout de suite (qui, quoi, combien) — jamais une définition, jamais un rappel
    historique, jamais « pour comprendre… » en ouverture ;
 2) LE CONTEXTE, PAR PETITES TOUCHES : qui sont les acteurs, ce qui s'est passé AVANT, depuis quand, l'enjeu — tiré des sources (y
@@ -807,6 +811,7 @@ ${g.texte}`, { maxTokens: 3000, depart, temperature: 0.3 });
   texte = recoller(texte, g.items.map((x) => x.titre));
   // phrases recollées sans point (« …pédopornographiques L'accusé a… » / « …Il a… ») : point remis avant un début de phrase évident
   texte = texte.replace(/([a-zà-ÿ0-9»”)%])\s+(?=(?:Il|Elle|Ils|Elles|Mais|Pourtant|Cette|Ces|Selon|L['’]accusé|L['’]enquête|Le parquet)\s+[a-zà-ÿ])/g, "$1. ");
+  texte = phrasesCourtes(texte);
   if (texte.split(/\s+/).length < 110) throw new Error("dossier trop court après contrôle (moins de 110 mots : une brève, pas un récit)");
   return {
     aVerifier: !v.ok, _src: g.texte, _victimes: victimes, _seule: seule,
@@ -911,12 +916,36 @@ ${corps}`, { maxTokens: 5000 });
   log(`  relecture d'ensemble : ${n} phrase(s) corrigée(s)`);
 }
 
+// PHRASES D'ORAL (mesuré : public qui arrive en plein milieu) : dans les ~300 premiers mots d'un dossier, une phrase de plus de 30 mots
+// est coupée à une conjonction sûre (« , et » / « , mais » / « ; ») la plus proche du milieu. Aucun mot n'est changé ni retiré.
+export function phrasesCourtes(texte, limite = 300) {
+  let vus = 0;
+  return String(texte || "").split(/(?<=[.!?…])\s+/).map((p) => {
+    const n = p.split(/\s+/).length, avant = vus;
+    vus += n;
+    if (avant > limite || n <= 30 || /«|"/.test(p) || /\?\s*$/.test(p)) return p;   // jamais une citation ni une question
+    const cands = [...p.matchAll(/(, (et|mais) |\s?; )/g)].map((m) => ({ i: m.index, l: m[0].length, mot: m[2] }));
+    if (!cands.length) return p;
+    const mil = p.length / 2;
+    const c = cands.sort((x, y) => Math.abs(x.i - mil) - Math.abs(y.i - mil))[0];
+    const g = p.slice(0, c.i), d = p.slice(c.i + c.l);
+    if (g.split(/\s+/).length < 8 || d.split(/\s+/).length < 8 || /^\S+ant\b/i.test(d)) return p;   // « , et endommageant… » : on laisse
+    const suite = c.mot ? `${c.mot[0].toUpperCase()}${c.mot.slice(1)} ${d}` : `${d[0].toUpperCase()}${d.slice(1)}`;
+    return `${g}. ${suite}`;
+  }).join(" ");
+}
+
 // ---------------------------------------------------------------- 4) ordre, ouverture, transitions, clôture
 async function habiller(dossiers) {
   // RÉTENTION (mesurée sur les vrais lives) : la plateforme pousse le plus de spectateurs dans la 1re moitié du live ; les dossiers
   // les plus forts y sont donc placés : le 2e plus explosif en ouverture, la bombe juste après, puis les autres, et le 3e plus fort
   // pour finir encore fort.
-  const tri = [...dossiers].sort((a, b) => b.choc - a.choc || b.gravite - a.gravite);
+  // MESURÉ (tableau de bord) : un dossier qui demande de l'explication (budget, impôts, santé, réforme, procédure…) ne garde que
+  // ~6 % du public quand il passe tôt — sauf s'il s'ouvre sur un fait chiffré ou humain qui choque à lui seul. Il recule donc.
+  const TECH = /\b(budget|fiscal|imp[ôo]ts?|taxe|cotisation|retraites?|s[ée]curit[ée] sociale|ALD|m[ée]dicament|sant[ée]|r[ée]forme|projet de loi|amendement|d[ée]cret|proc[ée]dure|PLFS?S?|d[ée]ficit|dette)\b/i;
+  const accrocheForte = (d) => /\d/.test(String(d.texte || "").split(/(?<=[.!?…])\s+/)[0] || "");
+  const force = (d) => d.choc - (TECH.test(`${d.titre} ${String(d.texte || "").slice(0, 300)}`) && !accrocheForte(d) ? 2 : 0);
+  const tri = [...dossiers].sort((a, b) => force(b) - force(a) || b.gravite - a.gravite);
   const ordre = tri.length > 3 ? [tri[1], tri[0], ...tri.slice(3), tri[2]] : tri.length > 1 ? [tri[1], tri[0], ...tri.slice(2)] : tri;
   let hab = { ouverture: "", transitions: [], cloture: "" };
   try {
