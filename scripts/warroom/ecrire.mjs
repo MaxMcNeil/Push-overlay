@@ -59,7 +59,9 @@ const alerte = (x) => { if (!ALERTES.includes(x)) ALERTES.push(x); };
 let TR_RATES = 0;
 
 // ---------------------------------------------------------------- IA patiente (surcharge = attendre, jamais abandonner tôt)
-async function ia(sys, user, { tours = 4, maxTokens = 6000, depart = 0, temperature = 0.6 } = {}) {
+// fort = true (par défaut) : SEULEMENT de grands modèles (jamais un petit modèle de repli qui écrirait un dossier médiocre) ;
+// fort = false : tâches de tri / classement, où un modèle léger suffit.
+async function ia(sys, user, { tours = 4, maxTokens = 6000, depart = 0, temperature = 0.6, fort = true } = {}) {
   const p0 = providers();
   const prov = p0.map((_, i) => p0[(i + depart) % p0.length]);      // « voies » parallèles : chacune commence par un fournisseur différent
   if (!prov.length) throw new Error("aucune clé IA (GEMINI_API_KEY / GROQ_API_KEY)");
@@ -69,7 +71,7 @@ async function ia(sys, user, { tours = 4, maxTokens = 6000, depart = 0, temperat
     for (const [nom, fn] of prov) {
       if (reste() < 90e3) break;
       try {
-        const j = parseJson(await fn(sys, user, { json: true, temperature, maxTokens, deadline: Date.now() + Math.min(7 * 60e3, reste() - 60e3) }));
+        const j = parseJson(await fn(sys, user, { json: true, temperature, maxTokens, fort, deadline: Date.now() + Math.min(7 * 60e3, reste() - 60e3) }));
         if (j) return j;
         last = new Error(`${nom} : réponse illisible`);
       } catch (e) { last = e; log(`  ${nom} : ${String(e.message).slice(0, 140)}`); }
@@ -138,7 +140,7 @@ ${ED.interet || `- "interet_fr" : 0 à 10 = à quel point un Français moyen s'y
 - "pays" : pays principal concerné (en français), "ville" si connue.
 Réponds : {"sujets": [{"id": 12, "choc": 8, "interet_fr": 9, "actuel": true, "categorie": "SCANDALE", "evenement": "…", "doublon_de": 0, "pays": "France", "ville": ""}, …]}
 
-${liste}`, { maxTokens: 6000 });
+${liste}`, { maxTokens: 6000, fort: false });
       for (const s of j.sujets || []) if (s && isFinite(s.id)) notes.set(Number(s.id), s);
       // réponse incomplète (coupée ou sujets sautés par l'IA) : seuls les sujets OUBLIÉS sont renvoyés, une fois, jamais tout le paquet
       const oublies = lot.filter((g) => !notes.has(g.id) && !g._renvoye);
@@ -181,7 +183,7 @@ catastrophe, et pour une guerre ou une crise : même pays visé / même front (e
 Restent séparés : des sujets vraiment distincts (ex. une attaque houthie sur Riyad et le dossier Iran-États-Unis).
 Réponds : {"groupes": [[0, 7], [3, 12, 15]]} (seulement les groupes de 2 sujets ou plus ; [] s'il n'y a aucun doublon).
 
-${liste}`, { maxTokens: 1500 });
+${liste}`, { maxTokens: 1500, fort: false });
     groupes = Array.isArray(j.groupes) ? j.groupes : null;
   } catch (e) { log(`  regroupement par l'IA impossible (${e.message}) : regroupement par mots-clés`); }
   if (!groupes) {        // repli : même pays et événement formulé presque pareil
@@ -803,6 +805,8 @@ ${g.texte}`, { maxTokens: 3000, depart, temperature: 0.3 });
     return s.replace(/^["«»“”\s]+|["«»“”\s]+$/g, "");
   };
   texte = recoller(texte, g.items.map((x) => x.titre));
+  // phrases recollées sans point (« …pédopornographiques L'accusé a… » / « …Il a… ») : point remis avant un début de phrase évident
+  texte = texte.replace(/([a-zà-ÿ0-9»”)%])\s+(?=(?:Il|Elle|Ils|Elles|Mais|Pourtant|Cette|Ces|Selon|L['’]accusé|L['’]enquête|Le parquet)\s+[a-zà-ÿ])/g, "$1. ");
   if (texte.split(/\s+/).length < 110) throw new Error("dossier trop court après contrôle (moins de 110 mots : une brève, pas un récit)");
   return {
     aVerifier: !v.ok, _src: g.texte, _victimes: victimes, _seule: seule,
@@ -1289,7 +1293,11 @@ async function main() {
         if (ok >= MAX_DOSSIERS) break;
         if (d.unique) nUnique++;
         ok++; ecrits.set(i, d); log(`  ✓ [${d.categorie}] ${d.titre} (${d.texte.split(/\s+/).length} mots, ${g.nb_sources} sources)`);
-      } catch (e) { log(`  ✗ ${g.items[0].titre.slice(0, 80)} : ${e.message}`); }
+      } catch (e) {
+        log(`  ✗ ${g.items[0].titre.slice(0, 80)} : ${e.message}`);
+        // pas de petit modèle de repli : un dossier non écrit faute de GRAND modèle disponible est signalé (relance plus tard)
+        if (/grand modèle|IA indisponible|surcharg|quota|épuis|503|429|aucun .*modèle/i.test(String(e.message))) alerte("IA de qualité saturée ou quotas épuisés : des dossiers n'ont pas pu être écrits — relance plus tard (pas de texte médiocre livré)");
+      }
     }
   }
   await Promise.all(Array.from({ length: VOIES }, (_, v) => voie(v)));
@@ -1358,6 +1366,13 @@ async function main() {
   let t = 0;
   const P = [`WAR ROOM${GOLFE ? " GOLFE" : ""} — ${new Date().toLocaleDateString(GOLFE ? "ar" : "fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}`, "", "▶ OUVERTURE", "", ouverture, ""];
   const segs = [{ type: "ouverture", t0: 0, t1: (t += duree(ouverture)) }];
+  // l'ouverture reprend souvent MOT POUR MOT la 1re phrase du dossier 1 : elle n'est pas lue deux fois d'affilée
+  if (ordre[0]?.texte) {
+    const mts = (x) => plat(x).split(" ").filter((w) => w.length > 3);
+    const [p1, ...rest] = ordre[0].texte.split(/(?<=[.!?…])\s+/);
+    const o = new Set(mts(ouverture)), m1 = mts(p1);
+    if (rest.length >= 3 && m1.length >= 6 && m1.filter((w) => o.has(w)).length >= m1.length * 0.75) { ordre[0].texte = rest.join(" "); log("  ouverture : 1re phrase du dossier 1 identique → pas lue deux fois"); }
+  }
   // RÉTENTION : plusieurs écrans par dossier (un changement toutes les 60 à 90 s) — voir ecrans-dossier.mjs
   let ecranLibre = 1;
   ordre.forEach((d, i) => {

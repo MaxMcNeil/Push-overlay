@@ -42,6 +42,10 @@ const COMPAT = {
   nvidia: { cle: "NVIDIA_API_KEY", base: "https://integrate.api.nvidia.com/v1", model: process.env.NVIDIA_MODEL || "openai/gpt-oss-120b", nom: "NVIDIA" },
 };
 const compatOk = (k) => !!process.env[COMPAT[k].cle];
+// QUALITÉ : ctx.fort = true (écriture des scripts) → seulement des GRANDS modèles. Jamais de petit modèle de repli (lite, 7-30 B…) :
+// s'ils sont tous saturés, l'appel échoue et le workflow le DIT (relance plus tard) au lieu de livrer un texte médiocre.
+const FAIBLE = /lite|nano|gemma|flash-8b|allam|-[1-9]b\b|-[1-3]\db\b|gpt-oss-20b|scout|instant|(?:^|[-/_])mini\b|small|tiny|guard/i;
+export const modeleFort = (m) => !FAIBLE.test(String(m));
 export const hasAnyLLM = () => geminiKeys().length + groqKeys().length + (cfOk() ? 1 : 0) + (orOk() ? 1 : 0) + (compatOk("cerebras") ? 1 : 0) + (compatOk("nvidia") ? 1 : 0) + (process.env.ANTHROPIC_API_KEY ? 1 : 0) > 0;
 
 // départ décalé (jobs parallèles : chaque job commence par une clé différente)
@@ -117,7 +121,8 @@ export async function callGemini(sys, user, ctx = {}) {
 async function callGemini0(sys, user, ctx = {}) {
   const keys = rotate(geminiKeys());
   if (!keys.length) throw new Error("aucune clé Gemini");
-  const models = await geminiModels(keys[0]);
+  const models = (await geminiModels(keys[0])).filter((m) => !ctx.fort || modeleFort(m));
+  if (!models.length) throw new Error("aucun grand modèle Gemini disponible");
   const dead = new Set(); // clés refusées (400/403) : inutile de les réessayer
   let lastErr = new Error("aucun modèle Gemini disponible");
   let timeouts = 0;
@@ -310,7 +315,8 @@ const groqAttente = (m, need) => {           // ms avant que ce modèle puisse a
 export async function callGroq(sys, user, ctx = {}) {
   const keys = rotate(groqKeys());
   if (!keys.length) throw new Error("aucune clé Groq");
-  const models = await groqModels(rotate(groqKeys())[0] || "");
+  const models = (await groqModels(rotate(groqKeys())[0] || "")).filter((m) => !ctx.fort || modeleFort(m));
+  if (!models.length) throw new Error("Groq : aucun grand modèle disponible");
   let noEffort = false, jsonOff = ctx.json === false;
   const besoin = jetons(sys) + jetons(user) + 300;
   const veut = Math.min(ctx.maxTokens || 4096, Number(process.env.GROQ_MAX_TOKENS || 4096));
@@ -480,7 +486,7 @@ export async function callCloudflare(sys, user, ctx = {}) {
     }
     return { err: `HTTP ${r.status} ${t.slice(0, 160)}`, mauvais: r.status === 400 || r.status === 404 };
   };
-  for (const model of CF_MODELS.filter((m) => !cfBad.has(m))) {
+  for (const model of CF_MODELS.filter((m) => !cfBad.has(m) && (!ctx.fort || modeleFort(m)))) {
     const msgs = [{ role: "system", content: sys }, { role: "user", content: user }];
     const r = await une(model, msgs, ctx.json !== false);
     if (r.quota) { cfFini = Date.now() + 12 * 3600e3; console.log("  Cloudflare : allocation gratuite du jour épuisée → mis de côté pour ce run"); throw new Error("Cloudflare : allocation du jour épuisée"); }
@@ -518,8 +524,8 @@ const orModels = () => (orModelsP ||= (async () => {
 export async function callOpenRouter(sys, user, ctx = {}) {
   if (!orOk()) throw new Error("aucune clé OpenRouter");
   if (orFini > Date.now()) throw new Error("OpenRouter : quota gratuit du jour épuisé");
-  const models = await orModels();
-  if (!models.length) throw new Error("OpenRouter : aucun modèle gratuit disponible");
+  const models = (await orModels()).filter((m) => !ctx.fort || (modeleFort(m) && (Number((m.match(/(\d+)b\b/i) || [])[1]) >= 70 || /gpt-oss-120b|deepseek|kimi|nemotron.*ultra|qwen3-235|maverick/i.test(m))));
+  if (!models.length) throw new Error(`OpenRouter : aucun ${ctx.fort ? "grand " : ""}modèle gratuit disponible`);
   const left = () => (ctx.deadline ? ctx.deadline - Date.now() : Infinity);
   let lastErr = new Error("OpenRouter indisponible");
   const une = async (model, msgs) => {
