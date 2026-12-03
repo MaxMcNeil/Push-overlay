@@ -45,13 +45,23 @@ const COMPAT = {
     models: (process.env.NVIDIA_MODEL ? [process.env.NVIDIA_MODEL] : []).concat(["openai/gpt-oss-120b", "moonshotai/kimi-k3.1-pro",
       "nvidia/nemotron-3-ultra-550b-a55b", "mistralai/mistral-large-4-1t-a52b"]),
     famille: /gpt-oss-120b|kimi-k\d.*pro|nemotron-\d+(\.\d+)?-ultra|mistral-large|deepseek-v\d|qwen3.*235b/i },
+  // MISTRAL (offre gratuite « Experiment », sans carte) : Large puis Medium, très bons en français
+  mistral: { cle: "MISTRAL_API_KEY", base: "https://api.mistral.ai/v1", nom: "Mistral",
+    models: ["mistral-large-latest", "mistral-medium-latest"], famille: /^mistral-(large|medium)-(latest|\d{4})$/ },
+  // COHERE (clé gratuite « Trial », ~1000 appels / mois) : Command A, très bon en arabe
+  cohere: { cle: "COHERE_API_KEY", base: "https://api.cohere.ai/compatibility/v1", nom: "Cohere",
+    models: ["command-a-plus-05-2026", "command-a-03-2025"], famille: /^command-a(-plus)?-\d{2}-\d{4}$/ },
+  // OVHCLOUD AI Endpoints : SANS AUCUN COMPTE (2 requêtes / min par modèle) → roue de secours ; clé facultative OVH_AI_TOKEN
+  ovh: { cle: "OVH_AI_TOKEN", anonyme: true, base: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1", nom: "OVHcloud",
+    models: ["gpt-oss-120b", "Qwen3.5-397B-A17B", "Meta-Llama-3_3-70B-Instruct"], famille: /gpt-oss-120b|qwen3.*(235|397)b|llama-3_3-70b/i },
 };
-const compatOk = (k) => !!process.env[COMPAT[k].cle];
+const compatOk = (k) => !!(process.env[COMPAT[k].cle] || COMPAT[k].anonyme);
+const authCompat = (P) => (process.env[P.cle] ? { authorization: `Bearer ${process.env[P.cle]}` } : {});
 // QUALITÉ : ctx.fort = true (écriture des scripts) → seulement des GRANDS modèles. Jamais de petit modèle de repli (lite, 7-30 B…) :
 // s'ils sont tous saturés, l'appel échoue et le workflow le DIT (relance plus tard) au lieu de livrer un texte médiocre.
 const FAIBLE = /lite|nano|gemma|flash-8b|allam|-[1-9]b\b|-[1-3]\db\b|gpt-oss-20b|scout|instant|(?:^|[-/_])mini\b|small|tiny|guard/i;
 export const modeleFort = (m) => !FAIBLE.test(String(m));
-export const hasAnyLLM = () => geminiKeys().length + groqKeys().length + (cfOk() ? 1 : 0) + (orOk() ? 1 : 0) + (compatOk("cerebras") ? 1 : 0) + (compatOk("nvidia") ? 1 : 0) + (process.env.ANTHROPIC_API_KEY ? 1 : 0) > 0;
+export const hasAnyLLM = () => geminiKeys().length + groqKeys().length + (cfOk() ? 1 : 0) + (orOk() ? 1 : 0) + ["cerebras", "nvidia", "mistral", "cohere", "ovh"].filter(compatOk).length + (process.env.ANTHROPIC_API_KEY ? 1 : 0) > 0;
 
 // départ décalé (jobs parallèles : chaque job commence par une clé différente)
 function rotate(arr, offset = Number(process.env.KEY_OFFSET || 0)) {
@@ -580,7 +590,7 @@ function callCompat(k) {
   const modeles = async (P) => {
     if (!P.models) return [P.model];
     if (!dispo) {
-      const r = await fetch(`${P.base}/models`, { headers: { authorization: `Bearer ${process.env[P.cle]}` }, signal: AbortSignal.timeout(20000) })
+      const r = await fetch(`${P.base}/models`, { headers: authCompat(P), signal: AbortSignal.timeout(20000) })
         .then((x) => (x.ok ? x.json() : null)).catch(() => null);
       const ids = (r?.data || []).map((m) => m.id);
       const voulus = P.models.filter((m) => ids.includes(m));
@@ -614,13 +624,13 @@ function callCompat(k) {
     const left = () => (ctx.deadline ? ctx.deadline - Date.now() : Infinity);
     const une = async (msgs, essai = 0) => {
       const r = await fetch(`${P.base}/chat/completions`, { method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${process.env[P.cle]}` },
+        headers: { "content-type": "application/json", ...authCompat(P) },
         body: JSON.stringify({ model: P.model, messages: msgs, max_tokens: Math.min(Math.max(ctx.maxTokens || 4096, 3000), 8192), temperature: ctx.temperature ?? 0.6 }),
         signal: AbortSignal.timeout(Math.max(15000, Math.min(ctx.timeoutMs || 3 * 60 * 1000, left() - 5000))) })
         .catch((e) => ({ ok: false, status: 0, text: async () => e.message, headers: new Headers() }));
       if (r.ok) { const c = (await r.json().catch(() => ({}))).choices?.[0]; return { txt: c?.message?.content || "", coupe: c?.finish_reason === "length" }; }
       const t = (await r.text().catch(() => "")).slice(0, 300);
-      if (r.status === 429 && /day|daily|jour|tokens per day|TPD|quota/i.test(t)) return { jour: true, err: t };
+      if (r.status === 429 && /day|daily|jour|tokens per day|TPD|quota|month|trial/i.test(t)) return { jour: true, err: t };
       // clé expirée / révoquée (NVIDIA : 12 mois) ou crédit d'essai épuisé (Cerebras) : mis de côté pour tout le run, message clair
       if ([401, 402, 403].includes(r.status) || /expired|invalid api key|insufficient|credit|billing|payment/i.test(t)) return { morte: true, err: `HTTP ${r.status} ${t.slice(0, 120)}` };
       if (r.status === 429 && essai === 0) {
@@ -648,16 +658,22 @@ function callCompat(k) {
 }
 export const callCerebras = callCompat("cerebras");
 export const callNvidia = callCompat("nvidia");
+export const callMistral = callCompat("mistral");
+export const callCohere = callCompat("cohere");
+export const callOvh = callCompat("ovh");
 
 /** Liste des fournisseurs configurés, dans l'ordre d'essai. */
 export function providers() {
   return [
     ["gemini", geminiKeys().length, callGemini],
     ["groq", groqKeys().length, callGroq],
+    ["mistral", compatOk("mistral") ? 1 : 0, callMistral],
     ["cerebras", compatOk("cerebras") ? 1 : 0, callCerebras],
     ["nvidia", compatOk("nvidia") ? 1 : 0, callNvidia],
+    ["cohere", compatOk("cohere") ? 1 : 0, callCohere],
     ["cloudflare", cfOk() ? 1 : 0, callCloudflare],
     ["openrouter", orOk() ? 1 : 0, callOpenRouter],
+    ["ovh", process.env.OVH_DESACTIVE === "1" ? 0 : 1, callOvh],      // sans compte : toujours en dernière réserve
     ["claude", process.env.ANTHROPIC_API_KEY ? 1 : 0, callClaude],
   ].filter((x) => x[1]).map(([name, , fn]) => [name, fn]);
 }
