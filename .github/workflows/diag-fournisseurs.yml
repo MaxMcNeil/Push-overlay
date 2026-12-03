@@ -6,7 +6,7 @@ on:
 jobs:
   d:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 11
     env:
       MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
       COHERE_API_KEY: ${{ secrets.COHERE_API_KEY }}
