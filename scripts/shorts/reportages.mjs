@@ -1,0 +1,70 @@
+// scripts/shorts/reportages.mjs — coupe les REPORTAGES (📼) retrouvés par depuis-script.mjs dans l'enregistrement du live.
+// Pour chacun : out-reportages/reportage-<id>-<titre>.mp4 (format d'origine, coupe précise), une miniature 1280×720 SANS
+// photo (titre choc sur fond sombre, aux couleurs de la chaîne) et un .txt prêt à coller : titre, description, hashtags, tags.
+// Un reportage qui échoue n'empêche jamais les autres ni les Shorts.
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from "fs";
+import { execFileSync } from "child_process";
+import path from "path";
+import { findVideo } from "../lib/util.mjs";
+
+const R = existsSync("shorts/reportages.json") ? JSON.parse(readFileSync("shorts/reportages.json", "utf8")) : { reportages: [] };
+const src = findVideo();
+const OUT = "out-reportages";
+mkdirSync(OUT, { recursive: true });
+if (!R.reportages.length || !src) { console.log("Aucun reportage à couper."); process.exit(0); }
+const ar = R.lang === "ar";
+const slug = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50) || "reportage";
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+async function miniature(titre, fichier) {
+  const { Chrome } = await import("../explainer/render.mjs");
+  const F = path.resolve("templates/explainer/fonts");
+  const marque = R.chaine || (ar ? "" : "Le Journal du NON");
+  const html = `<!doctype html><html dir="${ar ? "rtl" : "ltr"}"><head><meta charset="utf-8"><style>
+@font-face{font-family:T;font-weight:900;src:url(file://${F}/${ar ? "cairo-arabic-900-normal.woff2" : "inter-tight-latin-900-normal.woff2"}),url(file://${F}/inter-tight-latin-ext-900-normal.woff2)}
+html,body{margin:0;width:1280px;height:720px;overflow:hidden;background:#07080b}
+.f{position:absolute;inset:0;background:radial-gradient(ellipse at ${ar ? "80%" : "20%"} 30%,#5a0a0a 0%,#1a0405 45%,#07080b 80%)}
+.b{position:absolute;top:0;${ar ? "right" : "left"}:0;width:22px;height:100%;background:#e10600}
+.k{position:absolute;top:48px;${ar ? "right" : "left"}:70px;font:900 34px T,sans-serif;color:#fff;background:#e10600;padding:6px 20px;letter-spacing:${ar ? 0 : 2}px}
+.t{position:absolute;${ar ? "right" : "left"}:70px;${ar ? "left" : "right"}:60px;top:140px;bottom:90px;display:flex;align-items:center;
+  font:900 ${ar ? 92 : 86}px/1.12 T,sans-serif;color:#fff;text-transform:${ar ? "none" : "uppercase"};text-shadow:0 6px 30px #000}
+.t span{display:block}
+.m{position:absolute;bottom:34px;${ar ? "right" : "left"}:70px;font:900 28px T,sans-serif;color:#ff4b3e}
+</style></head><body><div class="f"></div><div class="b"></div><div class="k">${ar ? "عاجل · تقرير" : "ENQUÊTE"}</div>
+<div class="t"><span id="t">${esc(titre)}</span></div><div class="m">${esc(marque)}</div>
+<script>const t=document.getElementById("t"),b=t.parentElement;let s=parseFloat(getComputedStyle(t).fontSize);
+while((t.scrollHeight>b.clientHeight||t.scrollWidth>b.clientWidth)&&s>40){s-=4;t.style.fontSize=s+"px"}</script></body></html>`;
+  const f = path.resolve(`${OUT}/_mini.html`);
+  writeFileSync(f, html);
+  const ch = new Chrome();
+  try {
+    await ch.start(1280, 720);
+    await ch.send("Page.navigate", { url: "file://" + f });
+    for (let i = 0; i < 100; i++) { if (await ch.eval("document.readyState==='complete'&&document.fonts.status==='loaded'")) break; await new Promise((r) => setTimeout(r, 50)); }
+    await new Promise((r) => setTimeout(r, 300));
+    const r = await ch.send("Page.captureScreenshot", { format: "jpeg", quality: 92, clip: { x: 0, y: 0, width: 1280, height: 720, scale: 1 } });
+    writeFileSync(fichier, Buffer.from(r.data, "base64"));
+  } finally { ch.stop(); }
+}
+
+const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+let ok = 0;
+for (const x of R.reportages) {
+  const base = `${OUT}/reportage-${x.id}-${slug(x.titre)}`;
+  try {
+    // -ss avant -i + ré-encodage : coupe précise et rapide même dans un live de plusieurs heures ; fondus son 0,3 s
+    const d = x.end - x.start;
+    execFileSync("ffmpeg", ["-y", "-v", "error", "-ss", x.start.toFixed(3), "-i", src, "-t", d.toFixed(3), "-map", "0:v:0", "-map", "0:a:0?",
+      "-af", `afade=t=in:d=0.3,afade=t=out:st=${Math.max(0, d - 0.4).toFixed(3)}:d=0.4`,
+      "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", `${base}.mp4`], { stdio: "inherit" });
+    try { await miniature(x.titre, `${base}.jpg`); } catch (e) { console.log(`::warning::Miniature du reportage ${x.id} impossible (${String(e.message).slice(0, 100)}) : la vidéo reste publiée.`); }
+    writeFileSync(`${base}.txt`, [
+      `TITRE : ${x.titre}`, "", "DESCRIPTION :", x.description, "", (x.hashtags || []).join(" "), "",
+      `TAGS : ${(x.tags || []).join(", ")}`, "", `(coupé de ${fmt(x.start)} à ${fmt(x.end)} dans l'enregistrement du live — ${fmt(d)})`,
+      ar ? "Miniature : sans photo (règle de la chaîne du Golfe)." : "",
+    ].join("\n") + "\n");
+    console.log(`  ✓ reportage ${x.id} « ${x.titre} » — ${fmt(d)}`);
+    ok++;
+  } catch (e) { console.log(`::warning::Reportage ${x.id} non coupé (${String(e.message).slice(0, 160)})`); }
+}
+console.log(`${ok}/${R.reportages.length} reportage(s) prêt(s).`);

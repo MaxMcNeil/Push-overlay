@@ -23,9 +23,9 @@ on:
         required: false
         default: ""
       formule:
-        description: "🔥 best = 1 ou 2 shorts PAR SUJET (35-55 s) : accroche choc, contexte, moments forts de CE sujet dans l'ordre, chute — un 2e short seulement si un autre sujet est aussi fort ; best-of mélangé = ancien best (moments forts de toute la vidéo enchaînés) ; classique = un short par passage (réglages ci-dessous)"
+        description: "📜 depuis le script = enregistrement d'un live lu depuis un script War Room / OSINT : les passages 🎬 (Shorts) et 📼 (reportages) écrits pour ça sont retrouvés et coupés, titres/descriptions/hashtags déjà prêts (aucune IA pour choisir) ; 🔥 best = 1 ou 2 shorts PAR SUJET (35-55 s) : accroche choc, contexte, moments forts de CE sujet dans l'ordre, chute — un 2e short seulement si un autre sujet est aussi fort ; best-of mélangé = ancien best (moments forts de toute la vidéo enchaînés) ; classique = un short par passage (réglages ci-dessous)"
         type: choice
-        options: [best, "best-of mélangé", classique]
+        options: [best, "depuis le script", "best-of mélangé", classique]
         default: best
       nombre:
         description: "Nombre de shorts (formule classique)"
@@ -50,7 +50,7 @@ on:
         options: [center, left, right]
         default: center
       consigne:
-        description: "Consigne pour le choix des passages (facultatif, ex. « les moments sur l'économie »)"
+        description: "Consigne pour le choix des passages (facultatif, ex. « les moments sur l'économie ») ; formule « depuis le script » : vide = script trouvé tout seul, ou tag de la release du War Room voulu"
         required: false
         default: ""
       protection_juridique:
@@ -155,6 +155,34 @@ jobs:
           node scripts/transcribe.mjs
         timeout-minutes: 240
 
+      # 📜 « depuis le script » : les decoupe.json des derniers scripts (releases War Room FR / Golfe + Drive decoupe-lives/ pour
+      # OSINT) ; le bon est reconnu tout seul en comparant ses passages à ce que tu as dit (aucune règle de nom)
+      - name: Scripts récents (passages 🎬 / 📼 écrits pour être recoupés)
+        if: inputs.formule == 'depuis le script'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          FORCE_TAG: ${{ inputs.consigne }}
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+        run: |
+          D=shorts/decoupe-candidats; mkdir -p "$D"
+          if [ -n "$FORCE_TAG" ] && gh release view "$FORCE_TAG" --repo "$REPO" >/dev/null 2>&1; then TAGS="$FORCE_TAG"
+          else
+            # War Room de moins de 10 jours qui ont un decoupe.json
+            TAGS=$(gh api "repos/$REPO/releases?per_page=60" -q '[.[]|select((.tag_name|startswith("out-warroom")) and ((now - (.created_at|fromdateiso8601)) < 864000) and ([.assets[].name]|index("decoupe.json")))]|sort_by(.created_at)|reverse|.[0:8]|.[].tag_name' || true)
+          fi
+          for t in $TAGS; do gh release download "$t" --repo "$REPO" -p decoupe.json -O "$D/$t.json" --clobber 2>/dev/null || true; done
+          if [ -z "$FORCE_TAG" ] && [ -n "$RCLONE_CONF" ]; then
+            command -v rclone >/dev/null || { curl -sSf --retry 3 https://rclone.org/install.sh | sudo bash >/dev/null 2>&1 || true; }
+            mkdir -p ~/.config/rclone && printf '%s\n' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
+            R=$(grep -m1 -oE '^\[[^]]+\]' ~/.config/rclone/rclone.conf | tr -d '[]')
+            # scripts OSINT (déposés par OSINT-teleprompter) : les 8 plus récents
+            for f in $(timeout 120 rclone lsf "$R:decoupe-lives" --files-only --include "*.json" 2>/dev/null | sort | tail -8); do
+              timeout 120 rclone copyto "$R:decoupe-lives/$f" "$D/drive-$f" -q 2>/dev/null || true
+            done
+          fi
+          ls -la "$D"
+
       - name: Choisir les meilleurs passages
         env:
           SHORTS_COUNT: ${{ inputs.nombre || '5' }}
@@ -165,6 +193,7 @@ jobs:
           FORMULE: ${{ inputs.formule || github.event.client_payload.formule || 'best' }}
         run: |
           if [ "$FORMULE" = classique ]; then node scripts/shorts/select.mjs
+          elif [ "$FORMULE" = "depuis le script" ]; then echo "Formule DEPUIS LE SCRIPT : passages 🎬 / 📼 écrits pour être recoupés"; node scripts/shorts/depuis-script.mjs; cat shorts/decoupe-rapport.md >> "$GITHUB_STEP_SUMMARY"
           elif [ "$FORMULE" = "best-of mélangé" ]; then echo "Formule BEST-OF MÉLANGÉ : 2 shorts des moments les plus intenses de toute la vidéo"; BEST_MODE=melange node scripts/shorts/best.mjs
           else echo "Formule BEST : 1 ou 2 shorts, chacun sur UN sujet (accroche, contexte, moments forts dans l'ordre, chute)"; node scripts/shorts/best.mjs; fi
         timeout-minutes: 30
@@ -181,6 +210,23 @@ jobs:
           echo "matrix=$(cat shorts/matrix.json)" >> "$GITHUB_OUTPUT"
           echo "lang=$(node -p "require('./shorts/selection.json').lang")" >> "$GITHUB_OUTPUT"
           cp content/transcript.json shorts/source-transcript.json
+
+      # 📼 reportages (formule « depuis le script ») : coupés ici, dans le format d'origine, + miniature sans photo + texte prêt à coller
+      - name: Reportages 📼 (début → fin écrits dans le script)
+        if: inputs.formule == 'depuis le script'
+        continue-on-error: true
+        timeout-minutes: 60
+        run: node scripts/shorts/reportages.mjs
+
+      - name: Envoyer les reportages au dépôt
+        if: inputs.formule == 'depuis le script'
+        uses: actions/upload-artifact@v6
+        with:
+          name: reportages
+          path: out-reportages/reportage-*
+          if-no-files-found: ignore
+          retention-days: 3
+          compression-level: 0
 
       - name: Garder la sélection et la transcription
         uses: actions/upload-artifact@v6
@@ -366,6 +412,31 @@ jobs:
           CHAINE_ID: ${{ github.event.client_payload.chaine_id }}
           CHAINE_ORIGINE: ${{ github.event.client_payload.origine }}
         run: bash scripts/shorts/publish.sh
+
+      - uses: actions/download-artifact@v7
+        if: inputs.formule == 'depuis le script'
+        continue-on-error: true
+        with:
+          name: reportages
+          path: out-reportages
+
+      - name: Déposer les reportages 📼 (même release que les Shorts)
+        if: inputs.formule == 'depuis le script'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          shopt -s nullglob
+          F=(out-reportages/reportage-*)
+          [ ${#F[@]} -gt 0 ] || { echo "Aucun reportage."; exit 0; }
+          for f in "${F[@]}"; do
+            mb=$(( $(stat -c %s "$f") / 1048576 ))
+            if [ "$mb" -ge 1900 ]; then echo "::warning::$f trop lourd pour une release ($mb Mo) : il reste dans les Artifacts du run (3 jours)."; continue; fi
+            for i in 1 2 3; do gh release upload out-shorts "$f" --repo "$REPO" --clobber && break; sleep 5; done
+          done
+          echo "### 📼 Reportages : release « out-shorts » (vidéo + miniature + texte à coller)" >> "$GITHUB_STEP_SUMMARY"
+          for t in out-reportages/*.txt; do echo; echo '```'; cat "$t"; echo '```'; done >> "$GITHUB_STEP_SUMMARY"
 
       - name: Mémoriser les thèmes utilisés
         continue-on-error: true
