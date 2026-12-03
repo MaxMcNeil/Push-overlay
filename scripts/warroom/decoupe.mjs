@@ -43,12 +43,12 @@ ${liste}
    "fin" : 1 ou 2 phrases ${langue} qui referment le sujet comme une fin de reportage (bilan + question ouverte au public), SANS fait
    nouveau, sans « likez / abonnez-vous », sans « ce live », sans « nous ».
 3) Pour chaque Short et chaque vidéo : "titre" (provocateur et original, 70 caractères max, ${langue}), "description" (2 phrases,
-   ${langue}), "hashtags" (3 à 6 : pays et sujet RÉELS seulement, jamais de tendance hors sujet${golfe ? " ; pays dans l'ordre Arabie saoudite, Oman, Koweït, Émirats" : ""}),
+   ${langue}), "hashtags" (3 à 6 : pays et sujet RÉELS DU PASSAGE seulement, jamais de tendance hors sujet${golfe ? " ; un pays du Golfe UNIQUEMENT s'il est concerné par ce passage (jamais pour un sujet européen, ukrainien…), et alors dans l'ordre Arabie saoudite, Oman, Koweït, Émirats" : ""}),
    "tags" (8 à 12 mots-clés de recherche, sans #).
 Réponds : {"shorts": [{"dossier": n, "de": k, "a": k, "debut_autonome": "" , "titre": "…", "description": "…", "hashtags": ["#…"], "tags": ["…"]}],
            "videos": [{"dossier": n, "fin": "…", "titre": "…", "description": "…", "hashtags": ["#…"], "tags": ["…"]}]}`;
   let j;
-  try { j = await ia(sys, user, { maxTokens: 6000, temperature: 0.5 }); }
+  try { j = await ia(sys, user, { maxTokens: 6000, temperature: 0.5, tours: 1 }); }   // un seul tour : jamais de longue attente
   catch (e) { log(`  découpage Shorts/vidéos : IA indisponible (${String(e.message).slice(0, 80)}) → live sans passages marqués`); return null; }
   return valider(j, dossiers, log);
 }
@@ -63,20 +63,29 @@ export function valider(j, dossiers, log = () => {}) {
     const n = mots(ph.slice(de, a + 1).join(" "));
     if (n < 45 || n > 190) { log(`  short écarté (dossier ${d + 1}) : ${n} mots`); continue; }
     pris.add(d);
-    shorts.push({ d, de, a, debut: String(s.debut_autonome || "").trim(), meta: meta(s) });
+    let debut = String(s.debut_autonome || "").trim();
+    if (debut && (/[\u0600-\u06FF]/.test(debut) !== /[\u0600-\u06FF]/.test(ph[de]) || mots(debut) > mots(ph[de]) * 2 + 8)) debut = "";   // autre langue / délire
+    shorts.push({ d, de, a, debut, meta: meta(s, dossiers[d]) });
   }
   for (const v of Array.isArray(j?.videos) ? j.videos : []) {
     const d = Number(v.dossier) - 1;
     if (!dossiers[d] || videos.some((x) => x.d === d) || videos.length >= 2) continue;
     if (phrasesDe(dossiers[d].texte).length < 6) continue;            // trop court pour un reportage
-    videos.push({ d, fin: String(v.fin || "").trim(), meta: meta(v) });
+    let fin = String(v.fin || "").trim();
+    if (fin && /[\u0600-\u06FF]/.test(fin) !== /[\u0600-\u06FF]/.test(dossiers[d].texte)) fin = "";                  // autre langue que le live
+    videos.push({ d, fin, meta: meta(v, dossiers[d]) });
   }
   return shorts.length || videos.length ? { shorts, videos } : null;
 }
-const meta = (x) => ({
+// hashtag d'un pays du Golfe sur un sujet qui ne le concerne pas = désabonnements (mesuré) → retiré
+const PAYS = [[/^#(السعودية|السعوديه|المملكة|saudi|arabiesaoudite)/i, /سعود|الرياض|جدة|المملكة|saoudi|saudi|riyad/i],
+  [/^#(عمان|سلطنة_?عمان|oman)$/i, /عُ?مان|مسقط|oman|mascate/i], [/^#(الكويت|koweit|kuwait)$/i, /كويت|koweït|koweit|kuwait/i],
+  [/^#(الإمارات|الامارات|emirats|uae)/i, /إمارات|امارات|دبي|أبو ?ظبي|émirats|emirats|dubai|dubaï|abou ?dhabi/i]];
+const pertinent = (h, d) => { const t = d ? `${d.titre} ${d.texte}` : ""; const p = PAYS.find(([r]) => r.test(h)); return !p || !d || p[1].test(t); };
+const meta = (x, d) => ({
   titre: String(x.titre || "").trim().slice(0, 100), description: String(x.description || "").trim(),
   hashtags: (Array.isArray(x.hashtags) ? x.hashtags : []).map((h) => "#" + String(h).replace(/^#+/, "").replace(/\s+/g, "_")).filter((h) => h.length > 2)
-    .filter((h) => !/^#(تيك_?توك|دويتو|اكسبلور|explore|ترند|trend|fyp|foryou|viral|tiktok|ال?شعب_?الصيني_?ماله_?حل)$/i.test(h)).slice(0, 6),
+    .filter((h) => pertinent(h, d)).filter((h) => !/^#(تيك_?توك|دويتو|اكسبلور|explore|ترند|trend|fyp|foryou|viral|tiktok|ال?شعب_?الصيني_?ماله_?حل)$/i.test(h)).slice(0, 6),
   tags: (Array.isArray(x.tags) ? x.tags : []).map((t) => String(t).replace(/^#/, "").trim()).filter(Boolean).slice(0, 12),
 });
 
