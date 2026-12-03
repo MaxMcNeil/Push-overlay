@@ -2,7 +2,7 @@
 // Pour chacun : out-reportages/reportage-<id>-<titre>.mp4 (HORIZONTAL 1920×1080, coupe précise), une miniature 1280×720 SANS
 // photo (titre choc sur fond sombre, aux couleurs de la chaîne) et un .txt prêt à coller : titre, description, hashtags, tags.
 // Un reportage qui échoue n'empêche jamais les autres ni les Shorts.
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from "fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from "fs";
 import { execFileSync } from "child_process";
 import path from "path";
 import { findVideo } from "../lib/util.mjs";
@@ -16,7 +16,7 @@ const ar = R.lang === "ar";
 const slug = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50) || "reportage";
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
-async function miniature(titre, fichier) {
+async function miniature(titre, fichier, portrait) {
   const { Chrome } = await import("../explainer/render.mjs");
   const F = path.resolve("templates/explainer/fonts");
   const marque = R.chaine || (ar ? "" : "Le Journal du NON");
@@ -30,7 +30,10 @@ html,body{margin:0;width:1280px;height:720px;overflow:hidden;background:#07080b}
   font:900 ${ar ? 92 : 86}px/1.12 T,sans-serif;color:#fff;text-transform:${ar ? "none" : "uppercase"};text-shadow:0 6px 30px #000}
 .t span{display:block}
 .m{position:absolute;bottom:34px;${ar ? "right" : "left"}:70px;font:900 28px T,sans-serif;color:#ff4b3e}
-</style></head><body><div class="f"></div><div class="b"></div><div class="k">${ar ? "عاجل · تقرير" : "ENQUÊTE"}</div>
+.p{position:absolute;top:0;right:0;height:720px;width:560px;background:url(file://${portrait || ""}) center 30%/cover no-repeat;
+  -webkit-mask-image:linear-gradient(to right,transparent 0,#000 110px)}
+${portrait ? ".t{right:540px!important;font-size:104px}" : ""}
+</style></head><body><div class="f"></div><div class="b"></div>${portrait ? '<div class="p"></div>' : ""}<div class="k">${ar ? "عاجل · تقرير" : "ENQUÊTE"}</div>
 <div class="t"><span id="t">${esc(titre)}</span></div><div class="m">${esc(marque)}</div>
 <script>const t=document.getElementById("t"),b=t.parentElement;let s=parseFloat(getComputedStyle(t).fontSize);
 while((t.scrollHeight>b.clientHeight||t.scrollWidth>b.clientWidth)&&s>40){s-=4;t.style.fontSize=s+"px"}</script></body></html>`;
@@ -60,14 +63,24 @@ for (const x of R.reportages) {
     execFileSync("ffmpeg", ["-y", "-v", "error", "-ss", x.start.toFixed(3), "-i", src, "-t", d.toFixed(3), "-filter_complex", fc, "-map", "[v]", "-map", "0:a:0?",
       "-af", `afade=t=in:d=0.3,afade=t=out:st=${Math.max(0, d - 0.4).toFixed(3)}:d=0.4`,
       "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", `${base}.mp4`], { stdio: "inherit" });
-    try { await miniature(x.titre, `${base}.jpg`); } catch (e) { console.log(`::warning::Miniature du reportage ${x.id} impossible (${String(e.message).slice(0, 100)}) : la vidéo reste publiée.`); }
+    // fr : TON portrait (pris pendant un silence, de face, regard caméra) ; ar : jamais ta photo
+    let portrait = null;
+    if (!ar && existsSync("content/transcript.json")) {
+      try {
+        execFileSync("python3", ["scripts/shorts/portrait.py", src, String(x.start), String(x.end), "content/transcript.json", `${base}.portrait.jpg`], { stdio: "inherit" });
+        portrait = path.resolve(`${base}.portrait.jpg`);
+      } catch { console.log(`  (reportage ${x.id} : aucun portrait net de face trouvé → miniature sans photo)`); }
+    }
+    x.fichier = path.basename(`${base}.mp4`);
+    try { await miniature(x.miniature || x.titre, `${base}.jpg`, portrait); x.miniature_fichier = path.basename(`${base}.jpg`); if (portrait) rmSync(portrait, { force: true }); } catch (e) { console.log(`::warning::Miniature du reportage ${x.id} impossible (${String(e.message).slice(0, 100)}) : la vidéo reste publiée.`); }
     writeFileSync(`${base}.txt`, [
       `TITRE : ${x.titre}`, "", "DESCRIPTION :", x.description, "", (x.hashtags || []).join(" "), "",
-      `TAGS : ${(x.tags || []).join(", ")}`, "", `(coupé de ${fmt(x.start)} à ${fmt(x.end)} dans l'enregistrement du live — ${fmt(d)})`,
+      (x.tags || []).join(", "), "", `(coupé de ${fmt(x.start)} à ${fmt(x.end)} dans l'enregistrement du live — ${fmt(d)})`,
       ar ? "Miniature : sans photo (règle de la chaîne du Golfe)." : "",
     ].join("\n") + "\n");
     console.log(`  ✓ reportage ${x.id} « ${x.titre} » — ${fmt(d)}`);
     ok++;
   } catch (e) { console.log(`::warning::Reportage ${x.id} non coupé (${String(e.message).slice(0, 160)})`); }
 }
+writeFileSync(`${OUT}/reportages.json`, JSON.stringify(R, null, 2));      // noms des fichiers pour la publication
 console.log(`${ok}/${R.reportages.length} reportage(s) prêt(s).`);

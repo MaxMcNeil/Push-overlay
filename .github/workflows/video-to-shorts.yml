@@ -15,7 +15,7 @@ name: Video to Shorts
 on:
   # 🔗 CHAÎNE : lancé automatiquement par Montage LV final (après un fond vert avec « enchainer »), jamais par un cron
   repository_dispatch:
-    types: [chaine-shorts]
+    types: [chaine-shorts, decoupe-live]   # decoupe-live : envoyé par liveYOUTUBE-AUTO « Après le live » (replay de ton direct)
   workflow_dispatch:
     inputs:
       source:
@@ -125,6 +125,7 @@ jobs:
           SOURCE: ${{ inputs.source || github.event.client_payload.video_url || github.event.client_payload.video_id }}
           EVENT_TAG: ${{ github.event.release.tag_name }}
           RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+          YT_COOKIES: ${{ secrets.YT_COOKIES }}   # replay YouTube de ton direct (facultatif : aide contre le blocage de GitHub)
         run: |
           bash scripts/shorts/fetch-source.sh
           T=$(grep -E '^tag=' "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2-)
@@ -158,7 +159,7 @@ jobs:
       # 📜 « depuis le script » : les decoupe.json des derniers scripts (releases War Room FR / Golfe + Drive decoupe-lives/ pour
       # OSINT) ; le bon est reconnu tout seul en comparant ses passages à ce que tu as dit (aucune règle de nom)
       - name: Scripts récents (passages 🎬 / 📼 écrits pour être recoupés)
-        if: inputs.formule == 'depuis le script'
+        if: inputs.formule == 'depuis le script' || github.event.client_payload.formule == 'depuis le script'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -198,6 +199,15 @@ jobs:
           else echo "Formule BEST : 1 ou 2 shorts, chacun sur UN sujet (accroche, contexte, moments forts dans l'ordre, chute)"; node scripts/shorts/best.mjs; fi
         timeout-minutes: 30
 
+      # titres / descriptions / mots-clés / texte de miniature optimisés d'après ton tableau de bord (un appel IA, jamais bloquant)
+      - name: Optimiser titres, descriptions et miniatures (statistiques de la chaîne)
+        if: inputs.formule == 'depuis le script' || github.event.client_payload.formule == 'depuis le script'
+        continue-on-error: true
+        env:
+          STATS: ${{ toJSON(github.event.client_payload.stats) }}
+        run: node scripts/shorts/optimiser.mjs
+        timeout-minutes: 15
+
       - name: Découper les passages
         id: cut
         env:
@@ -213,17 +223,19 @@ jobs:
 
       # 📼 reportages (formule « depuis le script ») : coupés ici, dans le format d'origine, + miniature sans photo + texte prêt à coller
       - name: Reportages 📼 (début → fin écrits dans le script)
-        if: inputs.formule == 'depuis le script'
+        if: inputs.formule == 'depuis le script' || github.event.client_payload.formule == 'depuis le script'
         continue-on-error: true
         timeout-minutes: 60
         run: node scripts/shorts/reportages.mjs
 
       - name: Envoyer les reportages au dépôt
-        if: inputs.formule == 'depuis le script'
+        if: inputs.formule == 'depuis le script' || github.event.client_payload.formule == 'depuis le script'
         uses: actions/upload-artifact@v6
         with:
           name: reportages
-          path: out-reportages/reportage-*
+          path: |
+            out-reportages/reportage-*
+            out-reportages/reportages.json
           if-no-files-found: ignore
           retention-days: 3
           compression-level: 0
@@ -414,29 +426,53 @@ jobs:
         run: bash scripts/shorts/publish.sh
 
       - uses: actions/download-artifact@v7
-        if: inputs.formule == 'depuis le script'
+        if: inputs.formule == 'depuis le script' || github.event.client_payload.formule == 'depuis le script'
         continue-on-error: true
         with:
           name: reportages
           path: out-reportages
 
       - name: Déposer les reportages 📼 (même release que les Shorts)
-        if: inputs.formule == 'depuis le script'
+        if: inputs.formule == 'depuis le script' || github.event.client_payload.formule == 'depuis le script'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          CHAINE_ID: ${{ github.event.client_payload.chaine_id }}
         run: |
           shopt -s nullglob
+          TAG=out-shorts; [ -n "$CHAINE_ID" ] && TAG="out-chaine-$CHAINE_ID"
           F=(out-reportages/reportage-*)
           [ ${#F[@]} -gt 0 ] || { echo "Aucun reportage."; exit 0; }
           for f in "${F[@]}"; do
             mb=$(( $(stat -c %s "$f") / 1048576 ))
             if [ "$mb" -ge 1900 ]; then echo "::warning::$f trop lourd pour une release ($mb Mo) : il reste dans les Artifacts du run (3 jours)."; continue; fi
-            for i in 1 2 3; do gh release upload out-shorts "$f" --repo "$REPO" --clobber && break; sleep 5; done
+            for i in 1 2 3; do gh release upload "$TAG" "$f" --repo "$REPO" --clobber && break; sleep 5; done
           done
-          echo "### 📼 Reportages : release « out-shorts » (vidéo + miniature + texte à coller)" >> "$GITHUB_STEP_SUMMARY"
+          echo "### 📼 Reportages : release « $TAG » (vidéo + miniature + texte à coller)" >> "$GITHUB_STEP_SUMMARY"
           for t in out-reportages/*.txt; do echo; echo '```'; cat "$t"; echo '```'; done >> "$GITHUB_STEP_SUMMARY"
+
+      # 📅 « Après le live » : tout part sur YouTube en privé programmé (liveYOUTUBE-AUTO, où sont tes autorisations Google)
+      - name: Programmer sur YouTube (Après le live → programmer)
+        if: github.event.action == 'decoupe-live'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          CHAINE_ID: ${{ github.event.client_payload.chaine_id }}
+          CHAINE: ${{ github.event.client_payload.chaine }}
+          STATS: ${{ toJSON(github.event.client_payload.stats) }}
+          REPLAY: ${{ github.event.client_payload.video_url }}
+          PUBLI_TOKEN: ${{ secrets.PUBLI_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="out-chaine-$CHAINE_ID"
+          node scripts/shorts/publication.mjs
+          gh release upload "$TAG" out/publication.json --repo "$REPO" --clobber
+          [ -n "$PUBLI_TOKEN" ] || { echo "::error::Secret PUBLI_TOKEN absent : rien n'est programmé (les vidéos sont dans la release $TAG)."; exit 1; }
+          curl -fsS -X POST -H "Authorization: Bearer $PUBLI_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ vars.DEPOT_PUBLICATION || 'MaxMcNeil/liveYOUTUBE-AUTO' }}/dispatches" \
+            -d "$(jq -nc --arg t "$TAG" --arg c "$CHAINE" --arg d "$REPO" '{event_type:"programmer-decoupe",client_payload:{tag:$t,chaine:$c,depot:$d}}')" \
+            && echo "### 📅 Programmation YouTube demandée (liveYOUTUBE-AUTO → « Après le live »)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Mémoriser les thèmes utilisés
         continue-on-error: true

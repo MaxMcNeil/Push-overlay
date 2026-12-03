@@ -61,6 +61,13 @@ SRC="$(echo "${SOURCE:-}" | xargs || true)"
 NAME=""
 if [ -n "$SRC" ]; then
   if [[ "$SRC" =~ (drive|docs)\.google\.com ]] || [[ "$SRC" =~ ^[A-Za-z0-9_-]{25,}$ ]]; then from_drive "$SRC"
+  elif [[ "$SRC" =~ youtube\.com/|youtu\.be/ ]]; then
+    # replay YouTube (direct terminé) : 3 secours contre le blocage des serveurs GitHub ; le replay peut mettre
+    # quelques minutes à être disponible juste après la fin du direct → 4 essais espacés
+    echo "YouTube : $SRC"; mkdir -p input/dl; OKYT=""
+    for i in 1 2 3 4; do bash scripts/shorts/youtube-dl.sh "$SRC" input/dl && { OKYT=1; break; }; echo "replay pas encore disponible : nouvel essai dans $((i*3)) min"; sleep $((i*180)); done
+    [ -n "$OKYT" ] || die "YouTube a refusé le téléchargement du replay depuis GitHub (malgré cookies / jeton PO / WARP). Ton téléphone n'est pas bloqué : dans Termux → yt-dlp -f \"bv*[height<=1920]+ba/b\" --merge-output-format mp4 -o live.mp4 \"$SRC\" && rclone copy live.mp4 gdrive: && rm live.mp4 — puis relance Video to Shorts (formule « depuis le script ») avec le lien Drive du fichier."
+    f=$(ls -S input/dl/*.mp4 | head -n1); NAME=$(basename "$f"); mv "$f" "input/$NAME"; rm -rf input/dl
   elif [[ "$SRC" =~ ^https?:// ]]; then
     NAME=$(basename "${SRC%%\?*}"); [[ "$NAME" =~ $VIDEO_RE ]] || NAME="video.mp4"
     echo "Lien direct : $SRC"; curl -fL --retry 3 -o "input/$NAME" "$SRC" || die "Téléchargement impossible : $SRC"
