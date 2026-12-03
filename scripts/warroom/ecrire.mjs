@@ -820,7 +820,7 @@ ${g.texte}`, { maxTokens: 3000, depart, temperature: 0.3 });
   texte = recoller(texte, g.items.map((x) => x.titre));
   // phrases recollées sans point (« …pédopornographiques L'accusé a… » / « …Il a… ») : point remis avant un début de phrase évident
   texte = texte.replace(/([a-zà-ÿ0-9»”)%])\s+(?=(?:Il|Elle|Ils|Elles|Mais|Pourtant|Cette|Ces|Selon|L['’]accusé|L['’]enquête|Le parquet)\s+[a-zà-ÿ])/g, "$1. ");
-  texte = phrasesCourtes(texte);
+  texte = relancesEspacees(phrasesCourtes(texte));
   if (texte.split(/\s+/).length < 110) throw new Error("dossier trop court après contrôle (moins de 110 mots : une brève, pas un récit)");
   return {
     aVerifier: !v.ok, _src: g.texte, _victimes: victimes, _seule: seule,
@@ -944,6 +944,51 @@ export function phrasesCourtes(texte, limite = 300) {
   }).join(" ");
 }
 
+// RELANCES « Vous arrivez ? » : certaines IA en mettent toutes les 2 phrases, ou dès l'ouverture (vu le 03/12). Gardées seulement
+// après les 120 premiers mots du dossier et à 140 mots au moins de la précédente ; une relance réduite à la question seule
+// (« Vous arrivez ? ») trop tôt ou trop près est retirée, sinon seul son début est retiré et la phrase reste.
+const RELANCE = /^(vous arrivez( en plein milieu| à l['’]instant)?|vous venez d['’]arriver|pour ceux qui (arrivent|viennent d['’]arriver|nous rejoignent)|je le redis pour ceux qui arrivent)\b[^.?!:]*[?:!.]?\s*/i;
+export function relancesEspacees(texte) {
+  let mots = 0, derniere = -1e9;
+  return String(texte || "").split(/(?<=[.!?…])\s+/).map((p) => {
+    const n = p.split(/\s+/).filter(Boolean).length, ici = mots;
+    mots += n;
+    if (!RELANCE.test(p)) return p;
+    if (ici >= 120 && ici - derniere >= 140) { derniere = ici; return p; }
+    const reste = p.replace(RELANCE, "").trim();
+    return reste.split(/\s+/).length >= 4 ? reste[0].toUpperCase() + reste.slice(1) : "";
+  }).filter(Boolean).join(" ");
+}
+
+// PRÉCÉDENTS : le même rappel historique (« Souvenez-vous de Przewodów… ») recopié dans plusieurs dossiers (vu le 03/12 : 3 fois)
+// → gardé dans le premier dossier seulement. Un « rappel » = phrase avec une année passée ou « souvenez-vous / parallèle /
+// précédent… » ; il est reconnu par un nom propre rare (absent du reste des textes). Jamais un dossier rendu trop court.
+export function precedentsUniques(dossiers, an = new Date().getFullYear()) {
+  const ph = (t) => String(t || "").split(/(?<=[.!?…])\s+/);
+  const rappel = (p) => /souvenez|rappelez|parall[èe]le|pr[ée]c[ée]dent|d[ée]j[àa] vu|comme en \d{4}|jamais eu lieu|a d['’]abord [ée]t[ée]/i.test(p)
+    || [...p.matchAll(/\b(1[89]\d\d|20\d\d)\b/g)].some((m) => Number(m[1]) < an);
+  const noms = (p) => [...p.matchAll(/(?<=\s)\p{Lu}[\p{L}’'-]{3,}/gu)].map((m) => m[0].toLowerCase());
+  // nom COMMUN = présent hors rappels dans au moins 3 dossiers (Russie, France…) : jamais pris pour la marque d'un précédent
+  const freq = new Map();
+  for (const d of dossiers) for (const w of new Set(ph(d.texte).filter((p) => !rappel(p)).flatMap(noms))) freq.set(w, (freq.get(w) || 0) + 1);
+  const commun = (w) => (freq.get(w) || 0) >= 3;
+  const vus = new Set();
+  for (const d of dossiers) {
+    const P = ph(d.texte), garde = [], ajout = new Set();
+    let total = P.join(" ").split(/\s+/).length;
+    for (const p of P) {
+      const cles = noms(p).filter((w) => !commun(w));
+      // précédent déjà raconté dans un dossier précédent (rappel ou simple allusion « comme à X ») → retiré ici
+      if (cles.some((w) => vus.has(w)) && total - p.split(/\s+/).length >= 100) { total -= p.split(/\s+/).length; continue; }
+      if (rappel(p)) cles.forEach((w) => ajout.add(w));
+      garde.push(p);
+    }
+    ajout.forEach((w) => vus.add(w));
+    d.texte = garde.join(" ");
+  }
+  return dossiers;
+}
+
 // ---------------------------------------------------------------- 4) ordre, ouverture, transitions, clôture
 async function habiller(dossiers) {
   // RÉTENTION (mesurée sur les vrais lives) : la plateforme pousse le plus de spectateurs dans la 1re moitié du live ; les dossiers
@@ -1003,7 +1048,7 @@ ${ordre.map((d, i) => `${i + 1}. [${d.categorie}] ${d.titre} — ${phrases(d.tex
     ordre,
     // ouverture amputée par la vérification : reconstruite sur les titres vérifiés (le 1er dossier, puis l'annonce de la fin)
     ouverture: ouverture.split(/\s+/).length >= 40 ? ouverture
-      : `Au programme ce soir : ${ordre.slice(0, 4).map((d) => d.titre.replace(/[.…]+$/, "")).join(" ; ")}. Et un dernier dossier, gardé pour la fin. ${ouverture}`.replace(/\s{2,}/g, " ").trim(),
+      : `Au programme ce soir : ${[...new Set(ordre.map((d) => d.titre.replace(/[.…]+$/, "")))].slice(0, 4).join(" ; ")}. Et un dernier dossier, gardé pour la fin. ${ouverture}`.replace(/\s{2,}/g, " ").trim(),
     transitions: ordre.map((_, i) => (i ? recoller(parts[1 + i]) : "")),
     cloture: recoller(parts[parts.length - 1]) || "Voilà pour ce tour de la War Room. Et vous, quel dossier vous inquiète le plus ce soir ?",
   };
@@ -1361,7 +1406,7 @@ async function main() {
   { let vu = false; hab.cloture = phrases(hab.cloture || "").filter((p) => { if (!SIGN.test(p)) return true; if (vu) return false; vu = true; return true; }).join(" "); }
   // la relecture peut avoir vidé ou raccourci l'ouverture / la clôture : jamais de partie vide au prompteur
   if (!hab.ouverture.includes(ED.accueil.split(/[,.]/)[0])) hab.ouverture = `${hab.ouverture} ${ED.accueil}`.trim();
-  if (hab.ouverture.split(/\s+/).length < 40) hab.ouverture = `Au programme ce soir : ${hab.ordre.slice(0, 4).map((d) => d.titre.replace(/[.…]+$/, "")).join(" ; ")}. Et un dernier dossier, gardé pour la fin. ${hab.ouverture}`.replace(/\s{2,}/g, " ").trim();
+  if (hab.ouverture.split(/\s+/).length < 40) hab.ouverture = `Au programme ce soir : ${[...new Set(hab.ordre.map((d) => d.titre.replace(/[.…]+$/, "")))].slice(0, 4).join(" ; ")}. Et un dernier dossier, gardé pour la fin. ${hab.ouverture}`.replace(/\s{2,}/g, " ").trim();
   if (String(hab.cloture || "").split(/\s+/).filter(Boolean).length < 12) hab.cloture = `${hab.cloture || ""} Voilà pour ce tour de la War Room. Les faits sont sourcés, les avis sont assumés : à vous de juger. Et vous, quel dossier de ce soir vous a le plus révolté ? À très vite pour le prochain live.`.replace(/\s{2,}/g, " ").trim();
   // la vérification (IA surchargée) peut avoir retiré la phrase signature : jamais de clôture sans elle
   if (!phrases(hab.cloture || "").some((p) => SIGN.test(p))) {
@@ -1413,6 +1458,7 @@ async function main() {
   }
   // le choc d'abord, l'avertissement « source unique » juste après, jamais deux fois le même fait (voir qualite.mjs) ;
   // la transition est mise à part : le texte du dossier seul sert aux Shorts et aux reportages (decoupe.mjs)
+  try { precedentsUniques(ordre); } catch (e) { console.log(`   ! précédents : ${String(e.message).slice(0, 80)}`); }
   const transIntro = ordre.map((d, i) => {
     const base = assemblerDossier("", d.texte), full = assemblerDossier(transitions[i], d.texte);
     d.texte = base;
