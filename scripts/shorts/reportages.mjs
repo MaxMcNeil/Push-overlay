@@ -1,5 +1,5 @@
 // scripts/shorts/reportages.mjs — coupe les REPORTAGES (📼) retrouvés par depuis-script.mjs dans l'enregistrement du live.
-// Pour chacun : out-reportages/reportage-<id>-<titre>.mp4 (format d'origine, coupe précise), une miniature 1280×720 SANS
+// Pour chacun : out-reportages/reportage-<id>-<titre>.mp4 (HORIZONTAL 1920×1080, coupe précise), une miniature 1280×720 SANS
 // photo (titre choc sur fond sombre, aux couleurs de la chaîne) et un .txt prêt à coller : titre, description, hashtags, tags.
 // Un reportage qui échoue n'empêche jamais les autres ni les Shorts.
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "fs";
@@ -54,7 +54,10 @@ for (const x of R.reportages) {
   try {
     // -ss avant -i + ré-encodage : coupe précise et rapide même dans un live de plusieurs heures ; fondus son 0,3 s
     const d = x.end - x.start;
-    execFileSync("ffmpeg", ["-y", "-v", "error", "-ss", x.start.toFixed(3), "-i", src, "-t", d.toFixed(3), "-map", "0:v:0", "-map", "0:a:0?",
+    // reportage toujours HORIZONTAL 1920×1080 : live vertical → image entière au centre, côtés remplis par la même image floutée
+    const fc = `[0:v]split[a][b];[a]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,boxblur=40:6,eq=brightness=-0.18:saturation=0.8[bg];` +
+      `[b]scale=1920:1080:force_original_aspect_ratio=decrease,scale=trunc(iw/2)*2:trunc(ih/2)*2[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1,format=yuv420p[v]`;
+    execFileSync("ffmpeg", ["-y", "-v", "error", "-ss", x.start.toFixed(3), "-i", src, "-t", d.toFixed(3), "-filter_complex", fc, "-map", "[v]", "-map", "0:a:0?",
       "-af", `afade=t=in:d=0.3,afade=t=out:st=${Math.max(0, d - 0.4).toFixed(3)}:d=0.4`,
       "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", `${base}.mp4`], { stdio: "inherit" });
     try { await miniature(x.titre, `${base}.jpg`); } catch (e) { console.log(`::warning::Miniature du reportage ${x.id} impossible (${String(e.message).slice(0, 100)}) : la vidéo reste publiée.`); }
