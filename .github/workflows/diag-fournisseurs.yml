@@ -1,0 +1,27 @@
+name: diag fournisseurs (TEMPORAIRE, branche)
+on:
+  push:
+    branches: [fournisseurs-gratuits]
+    paths: [".github/workflows/diag-fournisseurs.yml"]
+jobs:
+  d:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+      COHERE_API_KEY: ${{ secrets.COHERE_API_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: "22" }
+      - run: |
+          cat > t.mjs <<'JS'
+          import { callMistral, callCohere, callOvh } from "./scripts/lib/llm.mjs";
+          for (const [n, f, k] of [["Mistral", callMistral, "MISTRAL_API_KEY"], ["Cohere", callCohere, "COHERE_API_KEY"], ["OVHcloud (sans compte)", callOvh, ""]]) {
+            if (k && !process.env[k]) { console.log(`${n} : pas encore de clé`); continue; }
+            const t0 = Date.now();
+            try { const r = await f("Tu réponds en français.", "Donne en une phrase la capitale de l'Oman, puis écris-la en arabe.", { fort: true, maxTokens: 300 }); console.log(`${n} OK (${Date.now() - t0} ms) : ${String(r).slice(0, 160)}`); }
+            catch (e) { console.log(`${n} ÉCHEC : ${String(e.message).slice(0, 220)}`); }
+          }
+          JS
+          node t.mjs
