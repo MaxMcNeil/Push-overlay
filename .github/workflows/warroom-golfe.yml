@@ -165,6 +165,8 @@ jobs:
           cp "$D/sources.md" pub/sources.md
           cp "$D/warroom.json" pub/warroom.json
           [ -f "$D/youtube.txt" ] && cp "$D/youtube.txt" pub/youtube.txt || true
+          [ -f "$D/decoupe.json" ] && cp "$D/decoupe.json" pub/decoupe.json || true   # Shorts / reportages à découper (« Découpe du live »)
+          [ -f "$D/decoupe.md" ] && cp "$D/decoupe.md" pub/decoupe.md || true
           (cd "$D/ecrans" && zip -q -0 "$GITHUB_WORKSPACE/pub/WarRoom-ecrans.zip" *.mp4 *.webm)
           ls -la pub
 
@@ -192,5 +194,5 @@ jobs:
           N=$(grep -cE '^▶ DOSSIER [0-9]+/[0-9]+ ·|^▶ DOSSIER [0-9]+ · [0-9]+/[0-9]+ · ' pub/prompteur.txt || true)   # dossiers (anciens et nouveaux repères), jamais les écrans « (suite) »
           gh release create "$TAG" --repo "$REPO" --target "$GITHUB_SHA" --title "War Room GOLFE (arabe) — $(TZ=Europe/Rome date '+%d/%m/%Y %H:%M')" \
             --notes "$N dossiers. Télécharge **prompteur.txt** (à charger dans l'appli Prompteur) et **WarRoom-ecrans.zip** (à dézipper dans le dossier War Room du PC). Titre, description et tags YouTube : youtube.txt. Sources : sources.md." \
-            pub/prompteur.txt pub/sources.md pub/warroom.json pub/WarRoom-ecrans.zip $( [ -f pub/youtube.txt ] && echo pub/youtube.txt )
+            pub/prompteur.txt pub/sources.md pub/warroom.json pub/WarRoom-ecrans.zip $( [ -f pub/youtube.txt ] && echo pub/youtube.txt ) $( [ -f pub/decoupe.json ] && echo pub/decoupe.json ) $( [ -f pub/decoupe.md ] && echo pub/decoupe.md )
           echo "Publié : https://github.com/$REPO/releases/tag/$TAG"

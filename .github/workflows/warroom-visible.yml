@@ -89,7 +89,7 @@ jobs:
             # dernier War Room « normal » publié il y a moins de 18 h, avec son plan d'écrans (warroom.json)
             T=$(gh api "repos/$REPO/releases?per_page=50" -q '[.[]|select((.tag_name|startswith("out-warroom-")) and (.tag_name|test("visible|essai|golfe")|not) and ((now - (.created_at|fromdateiso8601)) < 64800) and ([.assets[].name]|index("warroom.json")))]|sort_by(.created_at)|last|.tag_name // ""')
             if [ -n "$T" ]; then
-              for f in prompteur.txt sources.md warroom.json youtube.txt; do
+              for f in prompteur.txt sources.md warroom.json youtube.txt decoupe.json decoupe.md; do
                 id=$(gh api "repos/$REPO/releases/tags/$T" -q ".assets[]|select(.name==\"$f\")|.id" || true)
                 if [ -n "$id" ]; then gh api -H "Accept: application/octet-stream" "repos/$REPO/releases/assets/$id" > "$D/$f" || true; fi
               done
@@ -119,6 +119,8 @@ jobs:
           cp "$D/prompteur.txt" pub/prompteur.txt
           cp "$D/sources.md" pub/sources.md 2>/dev/null || true
           [ -f "$D/youtube.txt" ] && cp "$D/youtube.txt" pub/youtube.txt || true
+          [ -f "$D/decoupe.json" ] && cp "$D/decoupe.json" pub/decoupe.json || true   # Shorts / reportages à découper
+          [ -f "$D/decoupe.md" ] && cp "$D/decoupe.md" pub/decoupe.md || true
           (cd "$D/ecrans" && zip -q -0 -r "$GITHUB_WORKSPACE/pub/WarRoom-visible-ecrans.zip" *.webm secours)
           ls -la pub
 
@@ -139,5 +141,5 @@ jobs:
           N=$(grep -cE '^▶ DOSSIER [0-9]+/[0-9]+ ·|^▶ DOSSIER [0-9]+ · [0-9]+/[0-9]+ · ' pub/prompteur.txt || true)   # dossiers (anciens et nouveaux repères), jamais les écrans « (suite) »
           gh release create "$TAG" --repo "$REPO" --target "$GITHUB_SHA" --title "War Room VISIBLE — $(TZ=Europe/Rome date '+%d/%m/%Y %H:%M')" \
             --notes "$N dossiers, écrans TRANSPARENTS (ta caméra plein écran derrière). Télécharge **prompteur.txt** (à charger dans l'appli Prompteur) et **WarRoom-visible-ecrans.zip** (à dézipper dans le dossier War Room du PC ; le sous-dossier secours/ contient une image fixe de chaque écran). Titre, description et tags YouTube : youtube.txt. Sources : sources.md." \
-            pub/prompteur.txt $( [ -f pub/sources.md ] && echo pub/sources.md ) pub/WarRoom-visible-ecrans.zip $( [ -f pub/youtube.txt ] && echo pub/youtube.txt )
+            pub/prompteur.txt $( [ -f pub/sources.md ] && echo pub/sources.md ) pub/WarRoom-visible-ecrans.zip $( [ -f pub/youtube.txt ] && echo pub/youtube.txt ) $( [ -f pub/decoupe.json ] && echo pub/decoupe.json ) $( [ -f pub/decoupe.md ] && echo pub/decoupe.md )
           echo "Publié : https://github.com/$REPO/releases/tag/$TAG"

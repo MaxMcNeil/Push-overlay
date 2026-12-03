@@ -10,6 +10,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, appendFileSync } fr
 import { providers, parseJson } from "../lib/llm.mjs";
 import { collecter, deshtml, GOLFE } from "./collect.mjs";
 import { blocDossier } from "./ecrans-dossier.mjs";
+import { choisir as choisirDecoupe, marquer as marquerDecoupe, lignesPrompteur, sansMarques } from "./decoupe.mjs";
 import { nomLisible, sourceCredible, plafonnerFaitsDivers, assemblerDossier, reparerSignature } from "./qualite.mjs";
 
 const OUT = "output/warroom";
@@ -1410,25 +1411,45 @@ async function main() {
     const o = new Set(mts(ouverture)), m1 = mts(p1);
     if (rest.length >= 3 && m1.length >= 6 && m1.filter((w) => o.has(w)).length >= m1.length * 0.75) { ordre[0].texte = rest.join(" "); log("  ouverture : 1re phrase du dossier 1 identique → pas lue deux fois"); }
   }
+  // le choc d'abord, l'avertissement « source unique » juste après, jamais deux fois le même fait (voir qualite.mjs) ;
+  // la transition est mise à part : le texte du dossier seul sert aux Shorts et aux reportages (decoupe.mjs)
+  const transIntro = ordre.map((d, i) => {
+    const base = assemblerDossier("", d.texte), full = assemblerDossier(transitions[i], d.texte);
+    d.texte = base;
+    return full.endsWith(base) ? full.slice(0, full.length - base.length).trim() : "";
+  });
+  // LE LIVE PENSÉ POUR ÊTRE RECOUPÉ : passages 🎬 SHORT et 📼 VIDÉO marqués au prompteur (à lire mot pour mot) + decoupe.json
+  let DECOUPE = { shorts: [], videos: [] };
+  try {
+    DECOUPE = marquerDecoupe(ordre, await choisirDecoupe(ordre.map((d) => ({ titre: d.titre, texte: d.texte })), { ia, golfe: GOLFE, chaine: ED.chaine, log }));
+    log(`Découpage préparé : ${DECOUPE.shorts.length} short(s), ${DECOUPE.videos.length} vidéo(s) marqués au prompteur`);
+  } catch (e) { log(`  découpage Shorts/vidéos impossible (${String(e.message).slice(0, 80)}) → live sans passages marqués`); }
   // RÉTENTION : plusieurs écrans par dossier (un changement toutes les 60 à 90 s) — voir ecrans-dossier.mjs
   let ecranLibre = 1;
   ordre.forEach((d, i) => {
-    // le choc d'abord, l'avertissement « source unique » juste après, jamais deux fois le même fait (voir qualite.mjs)
-    const tx = assemblerDossier(transitions[i], d.texte);
-    const t0 = t; t += duree(tx);
+    const tx = transIntro[i] ? `${transIntro[i]} ${d.texte}` : d.texte;
+    const t0 = t; t += duree(sansMarques(tx));
     const bloc = blocDossier({ i: i + 1, total: ordre.length, categorie: GOLFE ? d.categorie_ar : d.categorie, titre: d.titre, texte: tx,
       faits: d.faits, t0, wpm: WPM, ecran0: ecranLibre, golfe: GOLFE, mmss });
     ecranLibre = bloc.prochain;
-    t = t0 + duree(bloc.texteLu);                   // minutage avec les relances d'écran
+    t = t0 + duree(sansMarques(bloc.texteLu));                   // minutage avec les relances d'écran
     segs.push({ type: "dossier", n: i + 1, t0, t1: t, ...d, ecrans: bloc.ecrans, texte: undefined, _src: undefined, _victimes: undefined, _seule: undefined, aVerifier: undefined });
-    P.push(...bloc.lignes);
+    P.push(...bloc.lignes.map((l) => lignesPrompteur(l, GOLFE)));
   });
   segs.push({ type: "cloture", t0: t, t1: (t += duree(cloture)) });
   P.push(`▶ CLÔTURE · ${mmss(segs[segs.length - 1].t0)}`, "", cloture, "");
   const spec = { version: 1, lang: GOLFE ? "ar" : "fr", edition: GOLFE ? "golfe" : "france", date: new Date().toISOString(), wpm: WPM, duree: t, segments: segs, ticker: ordre.map((d) => d.titre) };
   const tete = () => ALERTES.length ? [`⚠ ÉDITION INCOMPLÈTE (IA surchargée ou temps épuisé) — relance conseillée plus tard :`, ...ALERTES.map((x) => `  • ${x}`), "(ces lignes ne sont pas à lire à l'antenne)", ""] : [];
   writeFileSync(`${OUT}/prompteur.txt`, [P[0], "", ...tete(), ...P.slice(2)].join("\n"));
-  { let yt = await youtube(GOLFE ? ordre.map((d) => ({ ...d, titre: d.titre_fr || d.titre, texte: d.texte_fr || d.texte })) : ordre);
+  writeFileSync(`${OUT}/decoupe.json`, JSON.stringify({ version: 1, edition: GOLFE ? "golfe" : "france", lang: GOLFE ? "ar" : "fr",
+    date: new Date().toISOString(), chaine: ED.chaine, ...DECOUPE }, null, 1));
+  if (DECOUPE.shorts.length || DECOUPE.videos.length) writeFileSync(`${OUT}/decoupe.md`, [
+    "# Ce qui sera découpé dans l'enregistrement du live", "",
+    "Les passages ci-dessous sont marqués 🎬 / 📼 au prompteur : les lire MOT POUR MOT pour que le découpage automatique les retrouve.", "",
+    ...DECOUPE.shorts.flatMap((x) => [`## 🎬 ${x.id} — ${x.titre}`, x.description, x.hashtags.join(" "), "", `> ${x.texte}`, ""]),
+    ...DECOUPE.videos.flatMap((x) => [`## 📼 ${x.id} — ${x.titre}`, x.description, x.hashtags.join(" "), "", `Début : ${x.debut}`, "", `Fin : ${x.fin}`, ""]),
+  ].join("\n"));
+  { let yt = await youtube((GOLFE ? ordre.map((d) => ({ ...d, titre: d.titre_fr || d.titre, texte: d.texte_fr || d.texte })) : ordre).map((d) => ({ ...d, texte: sansMarques(d.texte) })));
     if (GOLFE) {   // ligne par ligne : un seul gros texte revenait réduit au titre
       const L = yt.split("\n");
       const idx = L.map((x, i) => (x.trim() && !/^#/.test(x.trim()) ? i : -1)).filter((i) => i >= 0);
