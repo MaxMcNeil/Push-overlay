@@ -1,0 +1,92 @@
+// scripts/lib/cout-ia.mjs — COMPTEUR DE JETONS ET DE COÛT de chaque run (aucun appel en plus, rien ne change au fonctionnement).
+// Chaque réponse des IA (Gemini, Groq, Cerebras, NVIDIA, Cohere, OVHcloud, Cloudflare, OpenRouter, Claude) est comptée :
+// jetons lus / écrits par fournisseur et par modèle. À la fin du script, un tableau est ajouté au résumé du run :
+//   - ce que le run a COÛTÉ (0 € tant que tout est gratuit ; Gemini compté au tarif payant seulement si GEMINI_PAYANT=1) ;
+//   - ce qu'il AURAIT coûté si tout passait par Gemini payant (2.5 Flash et 3.5 Flash) → pour décider de la facturation.
+// Fichier facultatif : COUT_IA_JSON=chemin → le détail en JSON (pour le futur tableau de bord coûts / revenus).
+import { appendFileSync, writeFileSync, existsSync, readFileSync } from "fs";
+
+// tarifs Gemini payants, $ par million de jetons (ai.google.dev/gemini-api/docs/pricing, 04/12/2026) — sortie = réflexion comprise
+export const TARIFS = {
+  "gemini-3.5-flash": [1.5, 9], "gemini-3-flash": [0.5, 3], "gemini-3.1-flash-lite": [0.25, 1.5],
+  "gemini-2.5-flash-lite": [0.1, 0.4], "gemini-2.5-flash": [0.3, 2.5],
+};
+const tarif = (m) => { const k = Object.keys(TARIFS).sort((a, b) => b.length - a.length).find((k) => String(m).startsWith(k)); return k ? TARIFS[k] : TARIFS["gemini-3.5-flash"]; };
+const HOTES = [["generativelanguage.googleapis.com", "Gemini"], ["api.groq.com", "Groq"], ["api.cerebras.ai", "Cerebras"],
+  ["integrate.api.nvidia.com", "NVIDIA"], ["api.cohere.ai", "Cohere"], ["kepler.ai.cloud.ovh.net", "OVHcloud"], ["api.cloudflare.com", "Cloudflare"],
+  ["openrouter.ai", "OpenRouter"], ["api.anthropic.com", "Claude"], ["api.mistral.ai", "Mistral"], ["ollama.com", "Ollama"]];
+export const USAGE = new Map();          // "Fournisseur|modèle" → { appels, lus, ecrits }
+const enCours = new Set();
+
+function noter(fourn, modele, lus, ecrits) {
+  if (!lus && !ecrits) return;
+  const k = `${fourn}|${modele || "?"}`;
+  const u = USAGE.get(k) || { appels: 0, lus: 0, ecrits: 0 };
+  u.appels++; u.lus += Number(lus) || 0; u.ecrits += Number(ecrits) || 0;
+  USAGE.set(k, u);
+}
+
+function lire(fourn, url, corps, d) {
+  let modele = "";
+  try { modele = JSON.parse(corps || "{}").model || ""; } catch {}
+  if (fourn === "Gemini") {
+    modele = (String(url).match(/models\/([^:/?]+)/) || [])[1] || modele;
+    const m = d.usageMetadata || {};
+    return noter(fourn, modele, m.promptTokenCount, (m.candidatesTokenCount || 0) + (m.thoughtsTokenCount || 0));
+  }
+  if (fourn === "Cloudflare") modele = (String(url).match(/\/ai\/run\/(.+)$/) || [])[1] || modele;
+  const u = d.usage || d.result?.usage || {};
+  noter(fourn, modele, u.prompt_tokens ?? u.input_tokens, u.completion_tokens ?? u.output_tokens);
+}
+
+let installe = false;
+export function installerCompteur() {
+  if (installe || typeof globalThis.fetch !== "function") return;
+  installe = true;
+  const orig = globalThis.fetch;
+  globalThis.fetch = async (url, opts = {}) => {
+    const res = await orig(url, opts);
+    try {
+      const u = String(url?.url || url);
+      const h = HOTES.find(([x]) => u.includes(x));
+      if (h && res.ok && String(opts.method || "GET").toUpperCase() === "POST" && typeof opts.body === "string"
+          && /json/.test(res.headers.get("content-type") || "")) {
+        const p = res.clone().json().then((d) => lire(h[1], u, opts.body, d)).catch(() => {}).finally(() => enCours.delete(p));
+        enCours.add(p);
+      }
+    } catch {}
+    return res;
+  };
+  process.on("exit", rapport);
+}
+
+const usd = (x) => (x < 0.01 ? x.toFixed(4) : x.toFixed(2));
+export function bilan() {
+  const lignes = [...USAGE].map(([k, u]) => { const [fourn, modele] = k.split("|"); return { fourn, modele, ...u }; }).sort((a, b) => b.lus - a.lus);
+  const tot = lignes.reduce((s, x) => ({ appels: s.appels + x.appels, lus: s.lus + x.lus, ecrits: s.ecrits + x.ecrits }), { appels: 0, lus: 0, ecrits: 0 });
+  const payant = process.env.GEMINI_PAYANT === "1";
+  const reel = lignes.filter((x) => x.fourn === "Gemini" && payant).reduce((s, x) => { const [a, b] = tarif(x.modele); return s + (x.lus * a + x.ecrits * b) / 1e6; }, 0)
+    + lignes.filter((x) => x.fourn === "Claude").reduce((s, x) => s + (x.lus * 3 + x.ecrits * 15) / 1e6, 0);
+  const si = (m) => { const [a, b] = TARIFS[m]; return (tot.lus * a + tot.ecrits * b) / 1e6; };
+  return { lignes, tot, reel, si25: si("gemini-2.5-flash"), si35: si("gemini-3.5-flash"), payant };
+}
+
+function rapport() {
+  if (!USAGE.size) return;
+  const b = bilan(), script = (process.argv[1] || "").split("/").slice(-2).join("/");
+  const md = [`### 💶 Coût IA — ${script}`, "", "| Fournisseur | Modèle | Appels | Jetons lus | Jetons écrits |", "|---|---|---:|---:|---:|",
+    ...b.lignes.map((x) => `| ${x.fourn} | ${x.modele} | ${x.appels} | ${x.lus.toLocaleString("fr-FR")} | ${x.ecrits.toLocaleString("fr-FR")} |`),
+    `| **Total** | | **${b.tot.appels}** | **${b.tot.lus.toLocaleString("fr-FR")}** | **${b.tot.ecrits.toLocaleString("fr-FR")}** |`, "",
+    `- **Coût réel de ce run : ${usd(b.reel)} $**${b.payant ? " (Gemini au tarif payant)" : " (tout gratuit)"}`,
+    `- Si tout passait par Gemini payant : **${usd(b.si25)} $** en 2.5 Flash, ${usd(b.si35)} $ en 3.5 Flash`, ""].join("\n");
+  console.log(md.replace(/\*\*/g, ""));
+  try { if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + "\n"); } catch {}
+  try {
+    const f = process.env.COUT_IA_JSON;
+    if (f) {
+      const avant = existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : { runs: [] };
+      avant.runs.push({ script, date: new Date().toISOString(), ...b });
+      writeFileSync(f, JSON.stringify(avant, null, 1));
+    }
+  } catch {}
+}

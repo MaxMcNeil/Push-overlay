@@ -10,6 +10,8 @@
 // ou refusée (400/403, et confirmée invalide par une vérification chez Google) est mise de côté et on passe à la suivante, sans longues pauses inutiles.
 // Les clés n'apparaissent jamais dans les logs (seulement « clé 2/5 »).
 
+import { installerCompteur } from "./cout-ia.mjs";
+installerCompteur();     // jetons et coût de chaque run, dans le résumé (rien ne change au fonctionnement)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // pause « avec jitter » : +0 à 25 % au hasard, pour que des appels en parallèle ne réessaient pas tous à la même seconde
 const jitter = (ms) => sleep(ms + Math.random() * ms * 0.25);
