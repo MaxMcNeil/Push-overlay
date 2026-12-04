@@ -22,4 +22,7 @@ jobs:
           try { console.log("OLLAMA OK", Date.now() - t0, "ms :", String(await callOllama("Tu réponds en français.", "Capitale de l'Oman en une phrase, puis en arabe.", { fort: true, maxTokens: 300 })).slice(0, 200)); }
           catch (e) { console.log("OLLAMA ECHEC", String(e.message).slice(0, 300)); }
           JS
-          node t.mjs
+          for m in deepseek-v4-pro:0813 kimi-k3.1-pro gpt-oss:120b mistral-large-4 glm-5.4 glm-5.3 kimi-k3 nemotron-3-ultra; do
+            r=$(curl -s -w ' HTTP%{http_code}' -H "Authorization: Bearer $OLLAMA_API_KEY" -H 'content-type: application/json' https://ollama.com/v1/chat/completions -d "{\"model\":\"$m\",\"messages\":[{\"role\":\"user\",\"content\":\"Dis OK\"}],\"max_tokens\":20}")
+            echo "MODELE $m => $(echo "$r" | tail -c 260)"
+          done
