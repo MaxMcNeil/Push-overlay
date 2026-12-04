@@ -1,0 +1,25 @@
+name: diag ollama (TEMPORAIRE, branche)
+on:
+  push:
+    branches: [ollama]
+    paths: [".github/workflows/diag-ollama.yml"]
+jobs:
+  d:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: "22" }
+      - run: |
+          [ -n "$OLLAMA_API_KEY" ] || { echo "PAS DE CLE"; exit 0; }
+          curl -s -H "Authorization: Bearer $OLLAMA_API_KEY" https://ollama.com/v1/models | jq -r '[.data[].id]|join(" ")' | head -c 900; echo
+          cat > t.mjs <<'JS'
+          import { callOllama } from "./scripts/lib/llm.mjs";
+          const t0 = Date.now();
+          try { console.log("OLLAMA OK", Date.now() - t0, "ms :", String(await callOllama("Tu réponds en français.", "Capitale de l'Oman en une phrase, puis en arabe.", { fort: true, maxTokens: 300 })).slice(0, 200)); }
+          catch (e) { console.log("OLLAMA ECHEC", String(e.message).slice(0, 300)); }
+          JS
+          node t.mjs
