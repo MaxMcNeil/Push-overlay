@@ -1,6 +1,5 @@
 {
   "ar": [
-    "mono-gold",
     "royal",
     "ocean",
     "sunset",
@@ -11,7 +10,8 @@
     "neon-night",
     "emerald",
     "royal",
-    "candy"
+    "candy",
+    "mono-gold"
   ],
   "fr": [
     "royal",
