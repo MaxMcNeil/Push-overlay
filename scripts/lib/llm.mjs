@@ -51,6 +51,10 @@ const COMPAT = {
   // COHERE (clé gratuite « Trial », ~1000 appels / mois) : Command A, très bon en arabe
   cohere: { cle: "COHERE_API_KEY", base: "https://api.cohere.ai/compatibility/v1", nom: "Cohere",
     models: ["command-a-plus-05-2026", "command-a-03-2025"], famille: /^command-a(-plus)?-\d{2}-\d{4}$/ },
+  // OLLAMA CLOUD (inscription gratuite, sans carte ; limites par semaine, 1 requête à la fois) : DeepSeek V4 Pro, Kimi, gpt-oss-120b…
+  ollama: { cle: "OLLAMA_API_KEY", base: "https://ollama.com/v1", nom: "Ollama Cloud",
+    models: ["deepseek-v4-pro", "kimi-k3.1-pro", "gpt-oss:120b", "mistral-large-4", "glm-5.3"],
+    famille: /^(deepseek-v\d+(\.\d+)?-pro|kimi-k\d+(\.\d+)?-pro|gpt-oss:120b|mistral-large-\d|glm-\d+(\.\d+)?)(:[\w.-]+)?$/i },
   // OVHCLOUD AI Endpoints : SANS AUCUN COMPTE (2 requêtes / min par modèle) → roue de secours ; clé facultative OVH_AI_TOKEN
   ovh: { cle: "OVH_AI_TOKEN", anonyme: true, base: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1", nom: "OVHcloud",
     models: ["gpt-oss-120b", "Qwen3.5-397B-A17B", "Meta-Llama-3_3-70B-Instruct"], famille: /gpt-oss-120b|qwen3.*(235|397)b|llama-3_3-70b/i },
@@ -61,7 +65,7 @@ const authCompat = (P) => (process.env[P.cle] ? { authorization: `Bearer ${proce
 // s'ils sont tous saturés, l'appel échoue et le workflow le DIT (relance plus tard) au lieu de livrer un texte médiocre.
 const FAIBLE = /lite|nano|gemma|flash-8b|allam|-[1-9]b\b|-[1-3]\db\b|gpt-oss-20b|scout|instant|(?:^|[-/_])mini\b|small|tiny|guard/i;
 export const modeleFort = (m) => !FAIBLE.test(String(m));
-export const hasAnyLLM = () => geminiKeys().length + groqKeys().length + (cfOk() ? 1 : 0) + (orOk() ? 1 : 0) + ["cerebras", "nvidia", "mistral", "cohere", "ovh"].filter(compatOk).length + (process.env.ANTHROPIC_API_KEY ? 1 : 0) > 0;
+export const hasAnyLLM = () => geminiKeys().length + groqKeys().length + (cfOk() ? 1 : 0) + (orOk() ? 1 : 0) + ["cerebras", "nvidia", "mistral", "cohere", "ollama", "ovh"].filter(compatOk).length + (process.env.ANTHROPIC_API_KEY ? 1 : 0) > 0;
 
 // départ décalé (jobs parallèles : chaque job commence par une clé différente)
 function rotate(arr, offset = Number(process.env.KEY_OFFSET || 0)) {
@@ -661,6 +665,7 @@ export const callNvidia = callCompat("nvidia");
 export const callMistral = callCompat("mistral");
 export const callCohere = callCompat("cohere");
 export const callOvh = callCompat("ovh");
+export const callOllama = callCompat("ollama");
 
 /** Liste des fournisseurs configurés, dans l'ordre d'essai. */
 export function providers() {
@@ -671,6 +676,7 @@ export function providers() {
     ["cerebras", compatOk("cerebras") ? 1 : 0, callCerebras],
     ["nvidia", compatOk("nvidia") ? 1 : 0, callNvidia],
     ["cohere", compatOk("cohere") ? 1 : 0, callCohere],
+    ["ollama", compatOk("ollama") ? 1 : 0, callOllama],
     ["cloudflare", cfOk() ? 1 : 0, callCloudflare],
     ["openrouter", orOk() ? 1 : 0, callOpenRouter],
     ["ovh", process.env.OVH_DESACTIVE === "1" ? 0 : 1, callOvh],      // sans compte : toujours en dernière réserve
