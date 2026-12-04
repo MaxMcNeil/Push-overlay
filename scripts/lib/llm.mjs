@@ -52,7 +52,7 @@ const COMPAT = {
     models: ["mistral-large-latest", "mistral-medium-latest"], famille: /^mistral-(large|medium)-(latest|\d{4})$/ },
   // COHERE (clé gratuite « Trial », ~1000 appels / mois) : Command A, très bon en arabe
   cohere: { cle: "COHERE_API_KEY", base: "https://api.cohere.ai/compatibility/v1", nom: "Cohere",
-    models: ["command-a-plus-05-2026", "command-a-03-2025"], famille: /^command-a(-plus)?-\d{2}-\d{4}$/ },
+    models: ["command-a-plus-05-2026", "command-a-03-2025"], famille: /^command-a(-plus)?-\d{2}-\d{4}$/, sansJson: true },
   // OVHCLOUD AI Endpoints : SANS AUCUN COMPTE (2 requêtes / min par modèle) → roue de secours ; clé facultative OVH_AI_TOKEN
   ovh: { cle: "OVH_AI_TOKEN", anonyme: true, base: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1", nom: "OVHcloud",
     models: ["gpt-oss-120b", "Qwen3.5-397B-A17B", "Meta-Llama-3_3-70B-Instruct"], famille: /gpt-oss-120b|qwen3.*(235|397)b|llama-3_3-70b/i },
@@ -604,6 +604,8 @@ function callCompat(k) {
   return async (sys, user, ctx = {}) => {
     const P0 = COMPAT[k];
     if (!compatOk(k)) throw new Error(`aucune clé ${P0.nom}`);
+    // Command A (Cohere) part en boucle en JSON jusqu'à la limite (vu le 04/12) : utilisé seulement pour du texte
+    if (P0.sansJson && ctx.json !== false) throw new Error(`${P0.nom} : réservé aux réponses en texte`);
     const liste = await modeles(P0);
     if (!liste.length) throw new Error(`${P0.nom} : aucun grand modèle disponible`);
     let derniere;
