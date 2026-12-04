@@ -111,6 +111,8 @@ jobs:
       voice_name: ${{ steps.src.outputs.voice_name }}
       snapshot: ${{ steps.snap.outputs.snapshot }}
       matrix: ${{ steps.plan.outputs.matrix }}
+    env:
+      COUT_IA_JSON: /tmp/cout-ia.json
     steps:
       - uses: actions/checkout@v5
 
@@ -253,6 +255,15 @@ jobs:
             output/research/*.txt
           if-no-files-found: error
           retention-days: 2
+      - name: Garder le coût IA du run (tableau de bord YouTube → coûts vs revenus)
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v6
+        with:
+          name: cout-ia-${{ github.job }}-${{ strategy.job-index }}
+          path: /tmp/cout-ia.json
+          if-no-files-found: ignore
+          retention-days: 90
 
   # ------------------------------------------------------------------ 2) rendu des images : une machine par tranche de 4 min, en parallèle
   render:
@@ -265,6 +276,8 @@ jobs:
       max-parallel: 16
       matrix:
         part: ${{ fromJson(needs.plan.outputs.matrix) }}
+    env:
+      COUT_IA_JSON: /tmp/cout-ia.json
     steps:
       - uses: actions/checkout@v5
 
@@ -305,12 +318,23 @@ jobs:
           path: parts/*.mp4
           if-no-files-found: error
           retention-days: 2
+      - name: Garder le coût IA du run (tableau de bord YouTube → coûts vs revenus)
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v6
+        with:
+          name: cout-ia-${{ github.job }}-${{ strategy.job-index }}
+          path: /tmp/cout-ia.json
+          if-no-files-found: ignore
+          retention-days: 90
 
   # ------------------------------------------------------------------ 3) assemblage, voix + effets sonores, publication
   assemble:
     needs: [plan, render]
     runs-on: ubuntu-24.04
     timeout-minutes: 120
+    env:
+      COUT_IA_JSON: /tmp/cout-ia.json
     steps:
       - uses: actions/checkout@v5
 
@@ -394,6 +418,15 @@ jobs:
           done
           [ "$ok" = 1 ] || { echo "::error::Publication impossible après 3 essais."; exit 1; }
           bash scripts/release-status.sh "$SRC_TAG" ok "Vidéo prête : [🎙️ RÉSULTAT — Faceless live arabic](https://github.com/$REPO/releases/tag/out-explainer)" || true
+      - name: Garder le coût IA du run (tableau de bord YouTube → coûts vs revenus)
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v6
+        with:
+          name: cout-ia-${{ github.job }}
+          path: /tmp/cout-ia.json
+          if-no-files-found: ignore
+          retention-days: 90
 
   # ------------------------------------------------------------------ état « ❌ ÉCHEC » sur la release déposée
   signal-failure:

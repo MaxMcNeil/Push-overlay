@@ -100,6 +100,8 @@ jobs:
       base: ${{ steps.src.outputs.base }}
       src_tag: ${{ steps.src.outputs.tag }}
       lang: ${{ steps.cut.outputs.lang }}
+    env:
+      COUT_IA_JSON: /tmp/cout-ia.json
     steps:
       - uses: actions/checkout@v5
 
@@ -259,6 +261,15 @@ jobs:
           path: shorts/clip-*/
           retention-days: 1
           compression-level: 0
+      - name: Garder le coût IA du run (tableau de bord YouTube → coûts vs revenus)
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v6
+        with:
+          name: cout-ia-${{ github.job }}-${{ strategy.job-index }}
+          path: /tmp/cout-ia.json
+          if-no-files-found: ignore
+          retention-days: 90
 
   # ------------------------------------------------------------------ 2. un job de rendu par short (en parallèle)
   render:
@@ -270,6 +281,8 @@ jobs:
       max-parallel: 5
       matrix:
         id: ${{ fromJSON(needs.select.outputs.matrix) }}
+    env:
+      COUT_IA_JSON: /tmp/cout-ia.json
     steps:
       - uses: actions/checkout@v5
 
@@ -390,6 +403,15 @@ jobs:
           path: out/
           retention-days: 3
           compression-level: 0
+      - name: Garder le coût IA du run (tableau de bord YouTube → coûts vs revenus)
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v6
+        with:
+          name: cout-ia-${{ github.job }}-${{ strategy.job-index }}
+          path: /tmp/cout-ia.json
+          if-no-files-found: ignore
+          retention-days: 90
 
   # ------------------------------------------------------------------ 3. dépôt : Release ou Google Drive selon la taille
   publish:
@@ -397,6 +419,8 @@ jobs:
     if: always() && needs.select.result == 'success'
     runs-on: ubuntu-24.04   # figé : ubuntu-latest passe à Ubuntu 26 (oct. 2026), non testé
     timeout-minutes: 60
+    env:
+      COUT_IA_JSON: /tmp/cout-ia.json
     steps:
       - uses: actions/checkout@v5
 
@@ -499,6 +523,15 @@ jobs:
             sleep $((i * 4))
           done
           echo "⚠ historique non poussé (non bloquant)"
+      - name: Garder le coût IA du run (tableau de bord YouTube → coûts vs revenus)
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v6
+        with:
+          name: cout-ia-${{ github.job }}
+          path: /tmp/cout-ia.json
+          if-no-files-found: ignore
+          retention-days: 90
 
   # ------------------------------------------------------------------ état « ❌ ÉCHEC » sur la release déposée
   signal-failure:

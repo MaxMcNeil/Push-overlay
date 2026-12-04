@@ -93,6 +93,8 @@ jobs:
       max-parallel: 20
       matrix:
         lot: ${{ fromJSON(needs.ecoute-plan.outputs.matrice) }}
+    env:
+      COUT_IA_JSON: /tmp/cout-ia.json
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
@@ -110,12 +112,23 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: always()
         with: { name: "transcription-${{ matrix.lot }}", path: output/warroom/ecoute/transcriptions, retention-days: 1, if-no-files-found: ignore }
+      - name: Garder le coût IA du run (tableau de bord YouTube → coûts vs revenus)
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v6
+        with:
+          name: cout-ia-${{ github.job }}-${{ strategy.job-index }}
+          path: /tmp/cout-ia.json
+          if-no-files-found: ignore
+          retention-days: 90
 
   warroom:
     needs: [ecoute-plan, ecoute]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 150
+    env:
+      COUT_IA_JSON: /tmp/cout-ia.json
     steps:
       - uses: actions/checkout@v5
 
@@ -195,3 +208,12 @@ jobs:
             --notes "$N dossiers. Télécharge **prompteur.txt** (à charger dans l'appli Prompteur) et **WarRoom-ecrans.zip** (à dézipper dans le dossier War Room du PC). Titre, description et tags YouTube : youtube.txt. Sources : sources.md." \
             pub/prompteur.txt pub/sources.md pub/warroom.json pub/WarRoom-ecrans.zip $( [ -f pub/youtube.txt ] && echo pub/youtube.txt ) $( [ -f pub/decoupe.json ] && echo pub/decoupe.json ) $( [ -f pub/decoupe.md ] && echo pub/decoupe.md )
           echo "Publié : https://github.com/$REPO/releases/tag/$TAG"
+      - name: Garder le coût IA du run (tableau de bord YouTube → coûts vs revenus)
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v6
+        with:
+          name: cout-ia-${{ github.job }}
+          path: /tmp/cout-ia.json
+          if-no-files-found: ignore
+          retention-days: 90

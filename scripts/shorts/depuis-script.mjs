@@ -139,8 +139,8 @@ for (const { v, a, b } of choix.r.videos) {
 }
 mkdirSync("shorts", { recursive: true });
 const lang = choix.j.lang || tr.lang || "fr";
-writeFileSync("shorts/selection.json", JSON.stringify({ lang, source_duration: DUR, engine: "script", formule: "script", errors: [], clips }, null, 2));
-writeFileSync("shorts/reportages.json", JSON.stringify({ lang, chaine: choix.j.chaine || "", reportages: reps }, null, 2));
+writeFileSync("shorts/selection.json", JSON.stringify({ lang, source_duration: DUR, engine: "script", formule: "script", errors: [], clips, run_script: choix.j.run || null }, null, 2));
+writeFileSync("shorts/reportages.json", JSON.stringify({ lang, chaine: choix.j.chaine || "", run_script: choix.j.run || null, reportages: reps }, null, 2));
 writeFileSync("shorts/decoupe-rapport.md", rapport.join("\n") + "\n");
 console.log(rapport.join("\n"));
 if (!clips.length) { console.log("::error::Aucun passage 🎬 du script retrouvé dans la vidéo (voir le rapport ci-dessus)."); process.exit(1); }

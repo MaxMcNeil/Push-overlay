@@ -23,5 +23,8 @@ for (const c of sel.clips) {
   if (!f) continue;
   videos.push({ type: "short", fichier: f, titre: c.title || c.hook || "", description: desc(c.description, c.hashtags, c.tags, ar ? "الفيديو الكامل" : "Vidéo complète"), tags_yt: c.tags || [] });
 }
-writeFileSync("out/publication.json", JSON.stringify({ version: 1, lang: ar ? "ar" : "fr", replay, stats, videos }, null, 1));
+// COÛTS DE PRODUCTION (tableau de bord) : runs qui ont fabriqué ces vidéos — ce découpage + le script du live (War Room / OSINT)
+const runs = [{ depot: process.env.GITHUB_REPOSITORY || "", id: process.env.GITHUB_RUN_ID || "" }];
+const runScript = sel.run_script || R.run_script || null;
+writeFileSync("out/publication.json", JSON.stringify({ version: 1, lang: ar ? "ar" : "fr", replay, stats, runs, run_script: runScript, videos }, null, 1));
 console.log(`publication.json : ${videos.length} vidéo(s) (${videos.filter((v) => v.type === "reportage").length} reportage(s))`);

@@ -1493,6 +1493,7 @@ async function main() {
   const tete = () => ALERTES.length ? [`⚠ ÉDITION INCOMPLÈTE (IA surchargée ou temps épuisé) — relance conseillée plus tard :`, ...ALERTES.map((x) => `  • ${x}`), "(ces lignes ne sont pas à lire à l'antenne)", ""] : [];
   writeFileSync(`${OUT}/prompteur.txt`, [P[0], "", ...tete(), ...P.slice(2)].join("\n"));
   writeFileSync(`${OUT}/decoupe.json`, JSON.stringify({ version: 1, edition: GOLFE ? "golfe" : "france", lang: GOLFE ? "ar" : "fr",
+    run: { depot: process.env.GITHUB_REPOSITORY || "", id: process.env.GITHUB_RUN_ID || "" },      // coût du script → ce live
     date: new Date().toISOString(), chaine: ED.chaine, ...DECOUPE }, null, 1));
   if (DECOUPE.shorts.length || DECOUPE.videos.length) writeFileSync(`${OUT}/decoupe.md`, [
     "# Ce qui sera découpé dans l'enregistrement du live", "",

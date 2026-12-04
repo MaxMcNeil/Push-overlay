@@ -139,6 +139,7 @@ jobs:
       matrix:
         video: ${{ fromJSON(needs.lister.outputs.videos) }}
     env:
+      COUT_IA_JSON: /tmp/cout-ia.json
       SRC_TAG: ${{ needs.lister.outputs.tag }}
       LOT: ${{ needs.lister.outputs.lot }}
       N: ${{ needs.lister.outputs.n }}
@@ -329,6 +330,15 @@ jobs:
           DONE=$(gh release view renders --repo "$REPO" --json assets -q '.assets[].name' | grep -c "^$LOT-" || true)
           [ "$DONE" -lt "$N" ] && bash scripts/release-status.sh "$SRC_TAG" run "Montage en cours : $DONE/$N vidéo(s) terminée(s)… [suivre](https://github.com/$REPO/actions/runs/${{ github.run_id }})"
           echo "### ✅ Vidéo $VIDEO_I/$N prête : release « renders » → $NAME" >> "$GITHUB_STEP_SUMMARY"
+      - name: Garder le coût IA du run (tableau de bord YouTube → coûts vs revenus)
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v6
+        with:
+          name: cout-ia-${{ github.job }}-${{ strategy.job-index }}
+          path: /tmp/cout-ia.json
+          if-no-files-found: ignore
+          retention-days: 90
 
   # 3) bilan quand TOUTES les vidéos sont finies : état de ta release, notes de « renders », nettoyage, historique
   terminer:
