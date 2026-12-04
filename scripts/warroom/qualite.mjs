@@ -27,7 +27,8 @@ export function sourceCredible(nom, estReconnu = () => false) {
   if (estReconnu(nom)) return true;
   const n = ` ${plat(String(nom).replace(/^https?:\/\//i, "").replace(/^www\./i, ""))} `;
   if (/[؀-ۿ]/.test(n)) return true;            // médias arabophones : nom en arabe, jugé par la note de l'IA
-  return MEDIA.test(n);
+  // nom collé à un mot de presse (« abcnews », « 01net », « valeurs actuelles », « clubic »…) : un média aussi
+  return MEDIA.test(n) || /(news|actu|press|media|journal|times|tribune|gazette|post\b|01net|clubic|numerama|lesnumeriques|zdnet|national\b)/.test(n);
 }
 
 /** Catégories « faits divers » plafonnées (le public vient pour la politique, l'argent, le pouvoir). */

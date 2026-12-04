@@ -586,7 +586,9 @@ async function verifierFaits(texte, source, depart, victimes = false) {
   return { texte: st.sorties.filter(Boolean).join(" ").replace(/\s{2,}/g, " ").trim(), ok: true, faits: st.faits, avis: st.avis, retirees: st.retirees, refusees: st.refusees };
 }
 // un dossier « amputé » (faits retirés, opinions qui dominent) se lit mal : il est réécrit, ou retiré
-const maigre = (v) => v.ok && (v.faits < 2 || v.avis > v.faits);
+// « avis » = l'analyse indignée assumée (« à mon sens… ») : c'est le style de la chaîne, elle n'élimine plus un dossier tant que
+// les faits prouvés tiennent la route (vu le 03/12 : un dossier à 6 faits prouvés retiré pour 11 avis)
+const maigre = (v) => v.ok && (v.faits < 3 || v.avis > v.faits * 2 + 2);
 const ampute = (v) => v.ok && (maigre(v) || v.faits < 3 || v.retirees >= 2);
 
 // c) MÉDIAS RECONNUS : si aucun ne rapporte le sujet, il n'est pas écarté (journalisme citoyen), mais le texte dit clairement qui
@@ -1282,7 +1284,10 @@ async function main() {
   // (ex. le 29/11 : un site d'horticulture, seule source de deux dossiers)
   // Telegram seul : gardé seulement si c'est vraiment lourd (choc ≥ 8 par défaut), et toujours annoncé « non vérifié »
   const telegramSeul = (g) => g.items.length > 0 && g.items.every((x) => x.origine === "telegram");
-  const credibleSeule = (g) => radioSeule(g) || telegramSeul(g) || sourceCredible(g.items[0]?.source || "", estReconnu);
+  // flux de PRESSE choisis (presse fr / Golfe) et Google Actualités (qui ne référence que des éditeurs de presse) : un média par
+  // définition (vu le 03/12 : Valeurs actuelles, 01net, Clubic, ABC News, The National écartés à tort comme « pas un média »)
+  const fluxPresse = (g) => ["presse-fr", "presse-golfe", "googlenews"].includes(g.items[0]?.origine);
+  const credibleSeule = (g) => radioSeule(g) || telegramSeul(g) || fluxPresse(g) || sourceCredible(g.items[0]?.source || "", estReconnu);
   const chaudeUnique = (g) => g.nb_sources === 1 && Number(g.note?.choc) >= Number(radioSeule(g) ? (process.env.WARROOM_SEUIL_RADIO || 7) : telegramSeul(g) ? (process.env.WARROOM_SEUIL_TELEGRAM || 8) : (process.env.WARROOM_SEUIL_UNIQUE || 8)) && credibleSeule(g);
   for (const g of notes.filter((g) => g.nb_sources === 1 && !g.officiel && !g.revendication && !credibleSeule(g) && Number(g.note?.choc) >= 7).slice(0, 8))
     log(`  ✗ « ${String(g.items[0]?.titre || "").slice(0, 80)} » : seule source « ${nomLisible(g.items[0]?.source)} », pas un média → écarté`);
