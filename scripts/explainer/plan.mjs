@@ -415,19 +415,21 @@ export function pausePoints(words, duration, voice = null) {
     if (voice) {
       // fin de phrase : on cherche la respiration dans le son même si les horaires des mots se chevauchent (ils sont
       // approximatifs) ; ailleurs, seulement là où la transcription voit déjà une pause
-      if (!end && !(clause && gap >= 0.18) && !(gap >= 0.4)) continue;
+      // TES phrases ne sont jamais coupées (04/12) : un extrait ne s'insère qu'entre deux phrases — fin de phrase avec une
+      // vraie respiration, ou longue pause (≥ 0,9 s) quand la transcription n'a pas mis le point (tu adaptes ton texte)
+      if (!end && !(gap >= 0.9)) continue;
       const a = Math.max(1, Math.floor((Math.min(w.t1, nx.t0) - 0.15) * 100)), b = Math.min(voice.env.length - 2, Math.ceil((Math.max(w.t1, nx.t0) + 0.15) * 100));
       const lim = voice.speech * 0.15;
       // le plus long creux (énergie sous 15 % du niveau de parole) dans la fenêtre
       let best = null;
       for (let k = a; k <= b; k++) { if (voice.env[k] > lim) continue; let r = k; while (r + 1 <= b && voice.env[r + 1] <= lim) r++; if (!best || r - k > best[1] - best[0]) best = [k, r]; k = r; }
-      const need = end ? 6 : 12;                               // au moins 60 ms de vrai silence (120 ms hors fin de phrase)
+      const need = end ? 25 : 60;                              // au moins 250 ms de vrai silence (600 ms sans point final)
       if (!best || best[1] - best[0] + 1 < need) continue;
       const [l, r] = best, t = (l + r + 1) / 200;            // milieu du creux
       pts.push({ t: Number(t.toFixed(3)), fo: Math.max(0.01, Math.min(0.15, t - l / 100 - 0.015)), fi: Math.max(0.01, Math.min(0.08, (r + 1) / 100 - t - 0.015)), strong: end });
       continue;
     }
-    if (!(end && gap >= 0.08) && !(clause && gap >= 0.22) && !(gap >= 0.45)) continue;
+    if (!(end && gap >= 0.25) && !(gap >= 0.9)) continue;
     pts.push({ t: Number(((w.t1 + nx.t0) / 2).toFixed(3)), fo: Math.max(0.01, Math.min(0.15, gap / 2 - 0.01)), fi: Math.max(0.01, Math.min(0.08, gap / 2 - 0.01)), strong: end });
   }
   // deux mots voisins peuvent désigner le même creux : un seul point par creux
@@ -818,10 +820,19 @@ const letters = (x) => new Set(bare(x).replace(/\s/g, ""));
 export async function fixSpelling(words, lang, listIn) {
   const list = listIn || (process.env.EXPLAINER_NO_LLM === "1" || process.env.EXPLAINER_ORTHO === "non" ? [] : providers());
   if (!list.length) return;
-  const text = sentencesOf(words, 30).map((x) => x.text).join("\n").slice(0, 60000), have = new Set(words.map((w) => bare(w.w)));
-  const j = await askJson(list, `Tu es correcteur ${pick(L.langName, lang)} spécialiste de l'actualité du Golfe et du Moyen-Orient. Réponds UNIQUEMENT en JSON.`,
-    `Voici la transcription AUTOMATIQUE d'une voix (elle déforme souvent les noms propres). Liste UNIQUEMENT les mots mal transcrits de façon évidente — noms de personnes, de pays, de villes, de groupes, d'organisations, d'entreprises, termes techniques — avec leur orthographe correcte (ex. « الحثيبن » → « الحوثيين », « ارامكوا » → « أرامكو »). Ne touche pas au dialecte, au style ni à la grammaire ; dans le doute, ne propose rien.\n\n${text}\n\nJSON : {"fix":[{"faux": "mot tel qu'il est écrit", "juste": "orthographe correcte"}]}`, "orthographe", 3000);
-  for (const r of Array.isArray(j?.fix) ? j.fix.slice(0, 80) : []) {
+  // TOUTE la transcription (une longue voix = plusieurs morceaux ; avant, seuls les 60 000 premiers caractères étaient relus)
+  const have = new Set(words.map((w) => bare(w.w))), phr = sentencesOf(words, 30).map((x) => x.text), parts = [];
+  for (let k = 0, cur = ""; k <= phr.length; k++) {
+    if (k === phr.length || (cur.length + phr[k].length > 14000 && cur)) { if (cur) parts.push(cur); cur = ""; if (k === phr.length) break; }
+    cur += phr[k] + "\n";
+  }
+  const props = [];
+  for (const [n, text] of parts.slice(0, 10).entries()) {
+    const j = await askJson(list, `Tu es correcteur ${pick(L.langName, lang)} spécialiste de l'actualité du Golfe et du Moyen-Orient. Réponds UNIQUEMENT en JSON.`,
+      `Voici la transcription AUTOMATIQUE d'une voix (elle déforme les noms propres et fait des fautes d'orthographe). Liste les mots mal ÉCRITS de façon évidente, avec leur orthographe correcte : noms de personnes, de pays, de villes, de groupes, d'organisations, d'entreprises, termes techniques (ex. « الحثيبن » → « الحوثيين », « ارامكوا » → « أرامكو ») ET fautes d'orthographe évidentes d'un mot${lang === "ar" ? " (hamza : « اسرائيل » → « إسرائيل » ; tā' marbūṭa : « الحكومه » → « الحكومة » ; alif maqṣūra / yā' : « علي الحدود » → « على الحدود » ; lettres confondues)" : ""}. Ne change JAMAIS un mot par un autre (le texte est le sien, dit à sa manière), ni le dialecte, ni le style, ni la grammaire ; dans le doute, ne propose rien.\n\n${text}\n\nJSON : {"fix":[{"faux": "mot tel qu'il est écrit", "juste": "orthographe correcte"}]}`, `orthographe ${n + 1}/${Math.min(10, parts.length)}`, 3000).catch(() => null);
+    props.push(...(Array.isArray(j?.fix) ? j.fix.slice(0, 150) : []));
+  }
+  for (const r of props) {
     const f = bare(r?.faux), t = clean(r?.juste, 40);
     if (!f || !t || f === bare(t) || !have.has(f) || f.includes(" ") || wc(t) > 3 || (t.match(EMOJI) || []).length) continue;
     const A = letters(f), B = letters(t); let common = 0; for (const c of A) if (B.has(c)) common++;

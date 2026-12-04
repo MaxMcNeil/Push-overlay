@@ -71,9 +71,11 @@ function respirations(file) {
     const zone = (a, b2) => { a = Math.max(0, Math.ceil(a * 100)); b2 = Math.min(n - 1, Math.floor(b2 * 100));
       for (let k = a; k <= b2; k++) { if (prot[k]) continue; let r = k; while (r + 1 <= b2 && !prot[r + 1]) r++; if (r - k + 1 >= 8) cut.fill(1, k, r + 1); k = r; } };
     zone(0, words[0].t0 - 0.05);
-    for (let i = 0; i + 1 < words.length; i++) { const a = words[i].t1 + 0.04, b2 = words[i + 1].t0 - 0.03; if (b2 - a >= 0.08) zone(a, b2); }
+    // seulement les COURTS creux (respiration entre deux mots) : une vraie pause (≥ 0,7 s) garde son ambiance naturelle,
+    // sinon on entend le son « coupé » dès que tu t'arrêtes (vu le 04/12)
+    for (let i = 0; i + 1 < words.length; i++) { const a = words[i].t1 + 0.04, b2 = words[i + 1].t0 - 0.03; if (b2 - a >= 0.08 && words[i + 1].t0 - words[i].t1 < 0.7) zone(a, b2); }
     zone(words[words.length - 1].t1 + 0.06, n / 100);
-    const G = 0.15, step = 1 / (0.015 * SR);
+    const G = 0.35, step = 1 / (0.04 * SR);              // −9 dB (au lieu de −16), fondus de 40 ms : jamais de « trou » audible
     let g = 1, tot = 0;
     for (let k = 0; k < n; k++) { if (cut[k]) tot++; const tg = cut[k] ? G : 1;
       for (let q = k * F; q < (k + 1) * F; q++) { g = g < tg ? Math.min(tg, g + step) : Math.max(tg, g - step); if (g !== 1) x[q] = Math.round(x[q] * g); } }
@@ -81,7 +83,7 @@ function respirations(file) {
     const tmpR = `${file}.resp.wav`;
     execFileSync("ffmpeg", ["-y", "-v", "error", "-f", "s16le", "-ar", String(SR), "-ac", "1", "-i", raw, "-c:a", "pcm_s16le", tmpR]);
     renameSync(tmpR, file);
-    console.log(`  respirations : ${(tot / 100).toFixed(0)} s de creux entre les mots atténués (−16 dB), durée inchangée`);
+    console.log(`  respirations : ${(tot / 100).toFixed(0)} s de courts creux entre les mots atténués (−9 dB), pauses gardées, durée inchangée`);
   } catch (e) { console.log(`  respirations : traitement impossible (${String(e.message).slice(0, 120)}), voix laissée telle quelle`); }
   rmSync(raw, { force: true });
 }
