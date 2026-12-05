@@ -100,14 +100,17 @@ ${liste}`, { maxTokens: 1200, fort: false, temperature: 0.2 }).catch((e) => { lo
       `DOSSIER « CE QUI CIRCULE ». La source ci-dessous est un article de VÉRIFICATION (${art.source}) sur une théorie virale.
 TEXTE À LIRE (en français, 330 à 450 mots) : tu RACONTES LA THÉORIE TELLE QU'ELLE CIRCULE, comme un récit captivant : d'où elle part,
 qui la partage, ce qu'elle affirme, les « coïncidences » sur lesquelles elle s'appuie, pourquoi elle fascine, et les questions qu'elle
-pose. Chaque affirmation de la théorie est ATTRIBUÉE (« selon ce qui circule », « d'après ces publications », « les partisans de cette
-théorie affirment »), jamais présentée comme un fait. Tu ne démontes PAS la théorie phrase par phrase dans la voix (les vérifications
+pose. STYLE : la première phrase est le cœur choc de la théorie (qui, quoi) ; phrases courtes ; du CONCRET tiré de la source (dates,
+noms, plateformes, nombre de vues ou de partages, extraits de la publication virale) — jamais de remplissage (« une histoire surprenante
+se propage… ») ni de redite. Attribution : dis UNE fois par paragraphe d'où ça vient (« selon ce qui circule », « d'après cette
+publication virale », « ses partisans affirment »), puis raconte au conditionnel ; jamais présenté comme un fait. Tu ne démontes PAS la théorie phrase par phrase dans la voix (les vérifications
 sont à l'écran) ; tu ne dis jamais qu'elle est vraie. N'utilise QUE ce que contient la source : aucun nom, chiffre, date ou détail
 inventé. Une personne nommée n'est jamais dite coupable. Pas de « nous / notre / nos », pas de « likez / abonnez-vous », pas de
 « Bienvenue ». Termine par UNE question ouverte au public (« et vous, qu'est-ce qui vous dérange dans cette histoire ? »).
 ÉCRAN : "verifications" = 3 ou 4 lignes de 12 mots max, chacune commençant par « FAUX : », « VRAI : », « NON PROUVÉ : »,
-« TROMPEUR : » ou « SORTI DE SON CONTEXTE : », tirées de la vérification de la source ; "titre_ecran" = 3 à 7 mots, intrigant,
-sans accuser personne ; "origine" = où la théorie circule (réseaux, sites…), tel que le dit la source.
+« TROMPEUR : » ou « SORTI DE SON CONTEXTE : », tirées de la vérification de la source ; "titre_ecran" = 3 à 7 mots qui NOMMENT l'objet
+précis de la théorie (ex. « La transcription secrète Macron–Burnham », jamais un thème vague comme « Guerre en Ukraine »), sans accuser
+personne ; "origine" = 2 à 4 mots, où elle circule (ex. « X et Telegram », « Facebook »), tel que le dit la source.
 Réponds : {"titre_ecran": "…", "texte": "…", "verifications": ["FAUX : …", "…"], "origine": "…", "accroche_teaser": "12 mots max"}
 
 SOURCE :
@@ -122,7 +125,7 @@ ${source}`, { maxTokens: 3000, temperature: 0.55 }).catch((e) => { log(`  🕵 �
     if (!titreValide(titre) || titre.length > 70) titre = titreCourt(titre || c.theorie, 7);
     log(`  🕵 ✓ ce qui circule : ${titre} (vérifié par ${art.source})`);
     return {
-      categorie: "RUMEUR", choc: Number(c.choc) || 8, gravite: 3, titre, lieu: String(j.origine || "Réseaux sociaux").slice(0, 60), pays: "",
+      categorie: "RUMEUR", choc: Number(c.choc) || 8, gravite: 3, titre, lieu: (String(j.origine || "").split(/\s+/).length <= 5 && j.origine ? String(j.origine) : "Réseaux sociaux").slice(0, 40), pays: "",
       faits: verifs, chiffre: null, texte: `${ENCADREMENT} ${texte}`, teaser: String(j.accroche_teaser || "").slice(0, 120),
       revendication: false, rumeur: true, unique: 0, complot: true,
       sources: [{ nom: `${art.source} (vérification)`, url: art.url }],
