@@ -1,0 +1,365 @@
+{
+ "version": 1,
+ "lang": "fr",
+ "edition": "france",
+ "date": "2026-12-04T19:00:00.000Z",
+ "wpm": 145,
+ "duree": 1342.7586206896551,
+ "segments": [
+  {
+   "type": "ouverture",
+   "t0": 0,
+   "t1": 54.20689655172414
+  },
+  {
+   "type": "dossier",
+   "n": 1,
+   "t0": 54.20689655172414,
+   "t1": 276,
+   "titre": "Vannes : un banquet sous siège",
+   "categorie": "POLITIQUE",
+   "lieu": "Vannes (Morbihan)",
+   "chiffre": {
+    "valeur": "650",
+    "libelle": "policiers et gendarmes pour un repas"
+   },
+   "faits": [
+    "3 000 convives, 1 000 opposants selon la préfecture",
+    "Canons à eau contre des manifestants masqués",
+    "Hache, couteaux, bombes de peinture saisis",
+    "Biarritz : 7 policiers et 5 convives blessés"
+   ],
+   "sources": [
+    {
+     "nom": "ICI Bretagne",
+     "url": "https://www.ici.fr/bretagne/morbihan-56/vannes/banquet-du-canon-francais-a-vannes-des-violences-redoutees-un-dispositif-de-securite-extremement-important-deploye-9840958"
+    },
+    {
+     "nom": "Jean-Marc Morandini (direct)",
+     "url": "https://www.jeanmarcmorandini.com/article-659201-en-direct-banquet-du-canon-francais-a-vannes-incidents-et-interpellations-a-l-exterieur-fete-et-bon-humeur-a-l-interieur-quel-bilan-pour-cette-journee-sous-haute-tension-et-sous-haute-securite.html"
+    },
+    {
+     "nom": "Public Sénat",
+     "url": "https://www.publicsenat.fr/actualites/politique/banquets-du-canon-francais-il-ny-a-pas-de-risque-de-trouble-a-lordre-public-assure-laurent-nunez-qui-reste-toutefois-vigilant"
+    },
+    {
+     "nom": "franceinfo"
+    },
+    {
+     "nom": "Sud Radio (AFP)"
+    }
+   ],
+   "teaser": "3 000 convives, 1 000 opposants selon la préfecture",
+   "rumeur": false,
+   "revendication": false,
+   "unique": 0,
+   "ecrans": [
+    {
+     "ecran": 1,
+     "focus": null
+    },
+    {
+     "ecran": 2,
+     "focus": 0
+    },
+    {
+     "ecran": 3,
+     "focus": 1
+    }
+   ]
+  },
+  {
+   "type": "dossier",
+   "n": 2,
+   "t0": 276,
+   "t1": 467.1724137931035,
+   "titre": "Maternelle : viols présumés, alerte enterrée",
+   "categorie": "SCANDALE",
+   "lieu": "Paris 13e",
+   "chiffre": {
+    "valeur": "108",
+    "libelle": "suspensions pour soupçons de violences sexuelles en 2026"
+   },
+   "faits": [
+    "Maternelle Vandrezanne : deux animateurs accusés de viol",
+    "Un premier signalement en septembre jamais transmis",
+    "La Ville porte plainte contre leur responsable",
+    "281 suspensions à Paris depuis janvier"
+   ],
+   "sources": [
+    {
+     "nom": "Sud Radio",
+     "url": "https://www.sudradio.fr/sud-radio/periscolaire-a-paris-de-nouveaux-soupcons-de-violences-sexuelles"
+    },
+    {
+     "nom": "Le Média en 442",
+     "url": "https://lemediaen442.fr/paris-soupcons-de-viol-a-la-maternelle-vandrezanne-quatre-agents-suspendus-et-une-premiere-alerte-en-question/"
+    },
+    {
+     "nom": "Public Sénat",
+     "url": "https://www.publicsenat.fr/actualites/education/violences-dans-le-periscolaire-a-paris-deux-plaintes-deposees-contre-anne-hidalgo-et-emmanuel-gregoire"
+    },
+    {
+     "nom": "Brut (AFP)"
+    }
+   ],
+   "teaser": "Maternelle Vandrezanne : deux animateurs accusés de viol",
+   "rumeur": false,
+   "revendication": false,
+   "unique": 0,
+   "ecrans": [
+    {
+     "ecran": 4,
+     "focus": null
+    },
+    {
+     "ecran": 5,
+     "focus": 0
+    }
+   ]
+  },
+  {
+   "type": "dossier",
+   "n": 3,
+   "t0": 467.1724137931035,
+   "t1": 624.4137931034484,
+   "titre": "Tours : six jours entre deux agressions",
+   "categorie": "FAIT DIVERS",
+   "lieu": "Tours (Indre-et-Loire)",
+   "chiffre": {
+    "valeur": "6 jours",
+    "libelle": "entre deux agressions présumées"
+   },
+   "faits": [
+    "24/11 : une gendarme agressée pendant son jogging",
+    "Le suspect, 16 ans, déjà interpellé en avril",
+    "30/11 : nouvelle arrestation pour tentative de viol",
+    "Mis en examen et placé en détention provisoire"
+   ],
+   "sources": [
+    {
+     "nom": "ICI Touraine",
+     "url": "https://www.ici.fr/centre-val-de-loire/indre-et-loire-37/tours/agression-sexuelle-d-une-gendarme-a-tours-l-auteur-presume-de-16-ans-deja-interpelle-pour-les-memes-faits-au-printemps-1433858"
+    },
+    {
+     "nom": "Actu Tours"
+    },
+    {
+     "nom": "La Nouvelle République"
+    }
+   ],
+   "teaser": "24/11 : une gendarme agressée pendant son jogging",
+   "rumeur": false,
+   "revendication": false,
+   "unique": 0,
+   "ecrans": [
+    {
+     "ecran": 6,
+     "focus": null
+    },
+    {
+     "ecran": 7,
+     "focus": 0
+    }
+   ]
+  },
+  {
+   "type": "dossier",
+   "n": 4,
+   "t0": 624.4137931034484,
+   "t1": 779.1724137931035,
+   "titre": "Viols d'enfants en direct : 12 arrestations",
+   "categorie": "RÉVÉLATION",
+   "lieu": "France · Asie du Sud-Est",
+   "chiffre": {
+    "valeur": "20 ans",
+    "libelle": "de réclusion encourus"
+   },
+   "faits": [
+    "12 hommes de 30 à 72 ans arrêtés le 1er décembre",
+    "Ils payaient des viols d'enfants filmés en direct",
+    "Opération OFMIN et parquet de Paris, avec le FBI",
+    "Jusqu'à plusieurs milliers d'euros par viol"
+   ],
+   "sources": [
+    {
+     "nom": "Police & Réalités"
+    },
+    {
+     "nom": "Imaz Press"
+    }
+   ],
+   "teaser": "12 hommes de 30 à 72 ans arrêtés le 1er décembre",
+   "rumeur": false,
+   "revendication": false,
+   "unique": 0,
+   "ecrans": [
+    {
+     "ecran": 8,
+     "focus": null
+    },
+    {
+     "ecran": 9,
+     "focus": 0
+    }
+   ]
+  },
+  {
+   "type": "dossier",
+   "n": 5,
+   "t0": 779.1724137931035,
+   "t1": 942.2068965517242,
+   "titre": "Sarov : explosion au cœur de la bombe russe",
+   "categorie": "GÉOPOLITIQUE",
+   "lieu": "Sarov (Russie) · Paris",
+   "chiffre": {
+    "valeur": "5 morts",
+    "libelle": "au centre nucléaire militaire russe"
+   },
+   "faits": [
+    "Explosion le 3 décembre au centre nucléaire de Sarov",
+    "Moscou parle d'« autodétonation » d'une charge de poudre",
+    "Précédent de 2019 : 5 ingénieurs de Sarov tués",
+    "Paris convoque le chargé d'affaires russe"
+   ],
+   "sources": [
+    {
+     "nom": "AP",
+     "url": "https://www.breitbart.com/europe/2026/12/04/blast-inside-russias-main-nuclear-research-center-kills-five/"
+    },
+    {
+     "nom": "Reuters (Spokesman-Review)",
+     "url": "https://www.spokesman.com/stories/2026/dec/03/five-dead-at-russian-nuclear-arms-research-facilit/"
+    },
+    {
+     "nom": "NBC News",
+     "url": "https://www.nbcnews.com/world/russia/russian-nuclear-research-center-sarov-nizhny-novgorod-emergency-fire-rcna612771"
+    },
+    {
+     "nom": "Euronews"
+    },
+    {
+     "nom": "The Moscow Times"
+    }
+   ],
+   "teaser": "Explosion le 3 décembre au centre nucléaire de Sarov",
+   "rumeur": false,
+   "revendication": false,
+   "unique": 0,
+   "ecrans": [
+    {
+     "ecran": 10,
+     "focus": null
+    },
+    {
+     "ecran": 11,
+     "focus": 0
+    }
+   ]
+  },
+  {
+   "type": "dossier",
+   "n": 6,
+   "t0": 942.2068965517242,
+   "t1": 1111.448275862069,
+   "titre": "Arnaque à 35 millions : 15 % promis",
+   "categorie": "SCANDALE",
+   "lieu": "Lyon · Portes-lès-Valence (Drôme)",
+   "chiffre": {
+    "valeur": "35 M€",
+    "libelle": "d'épargne envolée, selon la justice"
+   },
+   "faits": [
+    "4 mises en examen, 2 en détention provisoire",
+    "Jusqu'à 15 % par an promis, dès 1 euro",
+    "Signalées par l'AMF dès mai 2026",
+    "Escroquerie et blanchiment en bande organisée"
+   ],
+   "sources": [
+    {
+     "nom": "MySweetImmo (AFP)",
+     "url": "https://www.mysweetimmo.com/2026/12/04/arnaque-investissement-immobilier-35-millions-lyon/"
+    },
+    {
+     "nom": "Upside24",
+     "url": "https://www.upside24.com/articles/seven-at-home-mises-en-examen-escroquerie-35-millions"
+    }
+   ],
+   "teaser": "4 mises en examen, 2 en détention provisoire",
+   "rumeur": false,
+   "revendication": false,
+   "unique": 0,
+   "ecrans": [
+    {
+     "ecran": 12,
+     "focus": null
+    },
+    {
+     "ecran": 13,
+     "focus": 0
+    }
+   ]
+  },
+  {
+   "type": "dossier",
+   "n": 7,
+   "t0": 1111.448275862069,
+   "t1": 1293.103448275862,
+   "titre": "Le Pen : l'entourage qui dérange",
+   "categorie": "RÉVÉLATION",
+   "lieu": "Paris · Rome",
+   "chiffre": {
+    "valeur": "< 5 mois",
+    "libelle": "avant le 1er tour de la présidentielle"
+   },
+   "faits": [
+    "Kotarac au mariage d'un ex-GUD à Rome",
+    "Un courriel confidentiel de Beauvau retrouvé à Rome",
+    "Perquisition chez Ambroise de Rancourt",
+    "Bardella dément et porte plainte"
+   ],
+   "sources": [
+    {
+     "nom": "Boursorama (AFP)"
+    },
+    {
+     "nom": "Mediapart"
+    },
+    {
+     "nom": "Libération"
+    },
+    {
+     "nom": "Le Monde"
+    }
+   ],
+   "teaser": "Kotarac au mariage d'un ex-GUD à Rome",
+   "rumeur": false,
+   "revendication": false,
+   "unique": 0,
+   "ecrans": [
+    {
+     "ecran": 14,
+     "focus": null
+    },
+    {
+     "ecran": 15,
+     "focus": 0
+    }
+   ]
+  },
+  {
+   "type": "cloture",
+   "t0": 1293.103448275862,
+   "t1": 1342.7586206896551
+  }
+ ],
+ "ticker": [
+  "Vannes : un banquet sous siège",
+  "Maternelle : viols présumés, alerte enterrée",
+  "Tours : six jours entre deux agressions",
+  "Viols d'enfants en direct : 12 arrestations",
+  "Sarov : explosion au cœur de la bombe russe",
+  "Arnaque à 35 millions : 15 % promis",
+  "Le Pen : l'entourage qui dérange"
+ ]
+}
