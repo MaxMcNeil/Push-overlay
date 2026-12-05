@@ -23,7 +23,7 @@ on:
         options: ["15", "10", "25", "35"]
         default: "15"
       complot:
-        description: "🕵 Dossier « ce qui circule » (la théorie virale du moment) ▸ oui = un dossier en 3e position : la voix raconte la théorie telle qu'elle circule, les vérifications (FAUX / NON PROUVÉ…) s'affichent à l'écran sous le tampon « CE QUI CIRCULE · VÉRIFIÉ » ; repérée par les sites de vérification (CheckNews, AFP Factuel, Snopes…), jamais une théorie contre un peuple ou une religion, jamais la santé ▸ non = pas de dossier complot"
+        description: "🕵 Dossier « ce qui circule » (la théorie virale du moment) ▸ oui = un dossier en 3e position : la voix raconte la théorie telle qu'elle circule, les vérifications (FAUX / NON PROUVÉ…) s'affichent à l'écran sous le tampon « CE QUI CIRCULE · VÉRIFIÉ » ; repérée par les sites de vérification (CheckNews, 20 Minutes Fake Off, Snopes…), jamais une théorie contre un peuple ou une religion, jamais la santé ▸ non = pas de dossier complot"
         type: choice
         options: ["oui", "non"]
         default: "oui"

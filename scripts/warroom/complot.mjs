@@ -3,7 +3,8 @@
 // Pourquoi : les théories qui circulent (mort « suspecte », dossier « caché », élites…) attirent un public énorme. La War Room
 // classique les écarte (sources non crédibles, faits anciens) : ce module les traite À PART, en un dossier encadré.
 //
-// D'où elles viennent : des sites de VÉRIFICATION (CheckNews, Les Observateurs, AFP Factuel, Snopes, Full Fact, Lead Stories…).
+// D'où elles viennent : des sites de VÉRIFICATION (CheckNews, 20 Minutes Fake Off, Les Surligneurs, Snopes, Full Fact, Lead Stories…)
+// — flux testés depuis un runner GitHub le 05/12/2026 (AFP Factuel : 403, PolitiFact : 404 → retirés).
 // C'est le meilleur radar des rumeurs virales, et leur article contient À LA FOIS la théorie (ce qui circule, qui la diffuse) et la
 // vérification. Aucun site complotiste n'est lu ni cité comme source.
 //
@@ -18,13 +19,11 @@ import { sansMiseEnForme, titreCourt, titreValide } from "./hygiene.mjs";
 export const FLUX_VERIF = [
   ["https://www.liberation.fr/arc/outboundfeeds/rss/category/checknews/?outputType=xml", "Libération CheckNews", "fr"],
   ["https://observers.france24.com/fr/rss", "Les Observateurs (France 24)", "fr"],
-  ["https://factuel.afp.com/rss.xml", "AFP Factuel", "fr"],
   ["https://www.20minutes.fr/feeds/rss-fake-off.xml", "20 Minutes Fake Off", "fr"],
   ["https://www.lessurligneurs.eu/feed/", "Les Surligneurs", "fr"],
   ["https://www.snopes.com/feed/", "Snopes", "en"],
   ["https://fullfact.org/feed/", "Full Fact", "en"],
   ["https://leadstories.com/atom.xml", "Lead Stories", "en"],
-  ["https://www.politifact.com/rss/all/", "PolitiFact", "en"],
 ];
 
 // ---------------------------------------------------------------- garde-fous SANS IA (testés : complot.test.mjs)
@@ -82,13 +81,13 @@ export async function dossierComplot({ ia, lire, log = console.log, items = null
   if (pool.length < 3) { log("  🕵 ce qui circule : trop peu de vérifications récentes lisibles → pas de dossier complot aujourd'hui"); return null; }
   const liste = pool.map((x, i) => `[${i}] (${x.source}, ${String(x.date).slice(0, 10)}) ${x.titre} — ${x.resume.slice(0, 160)}`).join("\n");
   const sel = await ia("Tu es rédacteur en chef d'une chaîne YouTube d'actualité choc française. Réponds en JSON valide.",
-    `Voici des articles de sites de VÉRIFICATION. Chacun parle d'une rumeur ou d'une théorie qui circule. Choisis les 3 théories qui
+    `Voici des articles de sites de VÉRIFICATION. Chacun parle d'une rumeur ou d'une théorie qui circule. Choisis les 5 théories qui
 attireraient le plus un public FRANÇAIS / EUROPÉEN fasciné par les « dossiers cachés » : géopolitique, morts jugées suspectes, pouvoir,
 élites, services secrets, guerres, argent caché, documents « dissimulés », grandes affaires d'État. Elle doit être VIRALE en ce moment.
 INTERDIT (ne choisis jamais) : une théorie qui accuse un peuple, une religion, une origine ou une minorité ; tout ce qui touche à la
 santé, aux vaccins, aux remèdes ; une personne privée ; un enfant ; un suicide ; une simple photo truquée sans enjeu ; un sujet hors
 d'Europe / d'Amérique du Nord / de Russie / du Moyen-Orient qui n'intéresse pas le public français.
-Réponds : {"choix": [{"id": 0, "choc": 9, "theorie": "la théorie en une phrase"}]} (3 au plus, du plus fort au moins fort ; [] si aucune ne convient)
+Réponds : {"choix": [{"id": 0, "choc": 9, "theorie": "la théorie en une phrase"}]} (5 au plus, du plus fort au moins fort ; [] si aucune ne convient)
 
 ${liste}`, { maxTokens: 1200, fort: false, temperature: 0.2 }).catch((e) => { log(`  🕵 choix impossible (${String(e.message).slice(0, 80)})`); return null; });
   for (const c of (sel?.choix || []).filter((c) => pool[c?.id] && Number(c.choc) >= 7)) {

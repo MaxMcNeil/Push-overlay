@@ -29,7 +29,7 @@ await t("flux RSS et Atom lus", () => {
 const items = [0, 1, 2, 3].map((i) => ({ titre: `Rumeur ${i} : un ambassadeur retrouvé mort après un dossier secret`, url: `https://verif.fr/${i}`, date: new Date().toISOString(), resume: "ce qui circule", source: "CheckNews", langue: "fr" }));
 const long = (k) => Array.from({ length: k }, (_, i) => `Selon ce qui circule, détail numéro ${i} de la théorie.`).join(" ");
 const iaSim = (texte, verifs = ["FAUX : mort à Moscou, pas à Washington", "NON PROUVÉ : aucun lien établi"]) => async (sys, user) =>
-  (/Choisis les 3/.test(user) ? { choix: [{ id: 1, choc: 9, theorie: "un ambassadeur mort après un dossier JFK" }] }
+  (/Choisis les 5/.test(user) ? { choix: [{ id: 1, choc: 9, theorie: "un ambassadeur mort après un dossier JFK" }] }
     : { titre_ecran: "L'ambassadeur et le dossier JFK", texte, verifications: verifs, origine: "Substack, X", accroche_teaser: "Un ambassadeur, un dossier, une mort" });
 const lireSim = async () => "Article de vérification. ".repeat(40);
 await t("dossier complot complet : encadrement, vérifications à l'écran, tampon rumeur", async () => {
