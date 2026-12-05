@@ -13,7 +13,6 @@ import { blocDossier } from "./ecrans-dossier.mjs";
 import { choisir as choisirDecoupe, marquer as marquerDecoupe, lignesPrompteur, sansMarques } from "./decoupe.mjs";
 import { nomLisible, sourceCredible, plafonnerFaitsDivers, assemblerDossier, reparerSignature } from "./qualite.mjs";
 import { titreCourt, titreValide, sansMiseEnForme, accrocheDepuisTitre, accrochePerdue } from "./hygiene.mjs";
-import { dossierComplot } from "./complot.mjs";
 
 const OUT = "output/warroom";
 // ÉDITION : France (Le Journal du NON, défaut) ou Golfe (Gulf Think-Tank : écrit et vérifié en français, puis traduit en arabe standard)
@@ -1044,7 +1043,7 @@ Réponds : {"ouverture": "…", "transitions": ["…", …], "cloture": "…"}
 Les accroches et transitions ne s'appuient QUE sur les faits ci-dessous (déjà vérifiés) ; aucune exagération (« votre argent est en
 danger », « la ligne rouge est franchie ») qui ne figure pas dans ces faits. Français impeccable.
 
-${ordre.map((d, i) => `${i + 1}. [${d.complot ? "CE QUI CIRCULE — théorie NON prouvée : à annoncer seulement comme « ce qui circule », jamais comme un fait" : d.categorie}] ${d.titre} — ${phrases(d.texte).slice(d.complot ? 1 : 0, 3).join(" ")}`).join("\n")}`, { maxTokens: 3000 });
+${ordre.map((d, i) => `${i + 1}. [${d.categorie}] ${d.titre} — ${phrases(d.texte).slice(0, 3).join(" ")}`).join("\n")}`, { maxTokens: 3000 });
   } catch (e) { log(`  ouverture/transitions impossibles (${e.message}) : repli sobre`); }
   const propre = (s, accueil = false) => String(s || "").split(/(?<=[.!?…])\s+/)
     .filter((p) => !NOUS.test(p) && !QUEMANDE.test(p) && !/dans les commentaires|en commentaire/i.test(p) && (accueil || !/\bbienvenue\b/i.test(p))).map(LATIN).filter(Boolean);
@@ -1416,15 +1415,6 @@ async function main() {
   dossiers = dossiers.filter((d) => !d.aVerifier && d.texte.split(/\s+/).length >= 100);
   if (!dossiers.length) throw new Error("aucun dossier assez solide aujourd'hui (sources ou IA indisponibles) : relance plus tard");
   await relire(dossiers);
-  // 🕵 « CE QUI CIRCULE » : la théorie virale du moment, racontée telle qu'elle circule, vérifications à l'écran (complot.mjs).
-  // Édition française seulement ; désactivable (input « complot » = non). Placé en 3e position : dans les 45 premières minutes.
-  // Écrit APRÈS la relecture des faits (qui supprimerait la théorie, par nature non prouvée) ; ses propres garde-fous s'appliquent.
-  if (!GOLFE && String(process.env.WARROOM_COMPLOT || "oui") !== "non" && reste() > 6 * 60e3) {
-    try {
-      const c = await dossierComplot({ ia, lire, log });
-      if (c) dossiers.splice(Math.min(2, dossiers.length), 0, c);
-    } catch (e) { log(`  🕵 ce qui circule : abandonné (${String(e.message).slice(0, 100)})`); }
-  }
   const hab = await habiller(dossiers);
   // relecture de la langue de l'habillage (ouverture, transitions, clôture) : mêmes règles, sans recherche de doublons
   const pseudo = [{ titre: "OUVERTURE", texte: hab.ouverture, sources: [] }, ...hab.transitions.map((x, i) => ({ titre: `TRANSITION ${i}`, texte: x, sources: [] })), { titre: "CLÔTURE", texte: hab.cloture, sources: [] }];
