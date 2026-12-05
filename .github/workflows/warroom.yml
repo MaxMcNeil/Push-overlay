@@ -22,6 +22,11 @@ on:
         type: choice
         options: ["15", "10", "25", "35"]
         default: "15"
+      complot:
+        description: "🕵 Dossier « ce qui circule » (la théorie virale du moment) ▸ oui = un dossier en 3e position : la voix raconte la théorie telle qu'elle circule, les vérifications (FAUX / NON PROUVÉ…) s'affichent à l'écran sous le tampon « CE QUI CIRCULE · VÉRIFIÉ » ; repérée par les sites de vérification (CheckNews, AFP Factuel, Snopes…), jamais une théorie contre un peuple ou une religion, jamais la santé ▸ non = pas de dossier complot"
+        type: choice
+        options: ["oui", "non"]
+        default: "oui"
       radios:
         description: "📻 Radios et émissions hors système (facultatif, +20 à 40 min) ▸ non = comme avant ▸ oui = la War Room écoute aussi les dernières émissions de médias indépendants (FR, EN, arabe : podcasts des 72 h + radios en direct pendant 20 min), les transcrit gratuitement (sans quota IA) et ajoute leurs passages les plus alarmants aux sujets, toujours attribués (« selon l'émission X »), + les vidéos YouTube déposées par l'agent Termux de ton téléphone. Une info dite seulement dans ces émissions peut faire un dossier (au plus 3, annoncés « NON CONFIRMÉ »). Liste modifiable : scripts/warroom/ecoute/catalogue.md"
         type: choice
@@ -59,6 +64,7 @@ env:
   ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
   WARROOM_SEUIL: ${{ inputs.seuil || '6' }}
   WARROOM_MAX: ${{ inputs.max_dossiers || '15' }}
+  WARROOM_COMPLOT: ${{ inputs.complot || 'oui' }}
   WARROOM_SUJETS: ${{ inputs.sujets || '' }}
   WARROOM_BUDGET_MIN: "75"
 
@@ -159,7 +165,7 @@ jobs:
         with: { name: ecoute-plan, path: output/warroom/ecoute }
 
       - name: Contrôle qualité sans IA (titres, mise en forme, accroche) — s'arrête tout de suite en cas de régression
-        run: node scripts/warroom/hygiene.test.mjs
+        run: node scripts/warroom/hygiene.test.mjs && node scripts/warroom/complot.test.mjs
 
       - name: Collecte de l'actu + écriture du script
         timeout-minutes: 85
