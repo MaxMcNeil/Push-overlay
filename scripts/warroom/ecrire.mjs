@@ -12,6 +12,7 @@ import { collecter, deshtml, GOLFE } from "./collect.mjs";
 import { blocDossier } from "./ecrans-dossier.mjs";
 import { choisir as choisirDecoupe, marquer as marquerDecoupe, lignesPrompteur, sansMarques } from "./decoupe.mjs";
 import { nomLisible, sourceCredible, plafonnerFaitsDivers, assemblerDossier, reparerSignature } from "./qualite.mjs";
+import { titreCourt, titreValide, sansMiseEnForme, accrocheDepuisTitre, accrochePerdue } from "./hygiene.mjs";
 
 const OUT = "output/warroom";
 // ÉDITION : France (Le Journal du NON, défaut) ou Golfe (Gulf Think-Tank : écrit et vérifié en français, puis traduit en arabe standard)
@@ -751,7 +752,7 @@ SOURCES (${g.nb_sources}) :
 ${g.texte}`, { maxTokens: 3500, depart, temperature: 0.45 });
   const nettoyer = (brut) => {
     // traces de mise en forme de certains modèles : « \\n » écrit en toutes lettres, renvois [3], puces « - » → retirés
-    let tx = LATIN(sansEtiquettes(String(brut || "").replace(/\\n/g, " ").replace(/\s*\[\d{1,2}\]/g, "").replace(/(^|\n|[.!?…:])\s*[-•]\s+/g, "$1 ").replace(/\s*\n+\s*/g, " ").trim()));
+    let tx = LATIN(sansEtiquettes(sansMiseEnForme(String(brut || "").replace(/\\n/g, " ").replace(/\s*\[\d{1,2}\]/g, "").replace(/(^|\n|[.!?…:])\s*[-•]\s+/g, "$1 ").replace(/\s*\n+\s*/g, " ").trim())));
     // contrôle : phrases avec « nous », quémande de likes, ou chiffre absent des sources → retirées
     const phr = tx.split(/(?<=[.!?…])\s+/);
     const bonnes = phr.filter((p) => !NOUS.test(p) && !QUEMANDE.test(p) && !HORS_DOSSIER.test(p) && chiffresSurs(p, g.texte));
@@ -761,6 +762,7 @@ ${g.texte}`, { maxTokens: 3500, depart, temperature: 0.45 });
   const victimes = ["FAIT DIVERS", "ACCIDENT", "CATASTROPHE"].includes(n.categorie)
     || /\b(morts?|tu[ée]e?s?|décéd|bless|victime|enfant|bébé|fillette|garçonnet|mineur|viol|agression sexuelle|sinistr|évacu)/i.test(g.texte.slice(0, 3000));
   let texte = nettoyer(j.texte);
+  const texteAvantControle = texte;      // pour savoir si le contrôle des faits a retiré la phrase d'accroche
   let v = await verifierFaits(texte, g.texte, depart + 1, victimes);
   // DOSSIER AMPUTÉ par le contrôle (faits sans preuve retirés, opinions qui dominent, phrases orphelines) : il n'est pas lu tel
   // quel. Il est RÉÉCRIT une fois, en sachant quelles phrases ont été refusées, puis revérifié ; la meilleure version est gardée.
@@ -816,9 +818,22 @@ ${g.texte}`, { maxTokens: 3000, depart, temperature: 0.3 });
     let s = (fr || titrables[0]).titre.replace(/\s+[-–—|]\s+[^-–—|]{2,40}$/, "").replace(/^\s*(DIRECT|VIDÉO|VIDEO|INFO [^.:]{1,25}|EXCLUSIF|PHOTOS?|ENQUÊTE|TÉMOIGNAGE)\s*[.:]\s*/i, "");
     const [av, ap] = s.split(/\s+:\s+/);
     if (ap && av.split(/\s+/).length >= 3) s = av; else if (ap && ap.split(/\s+/).length >= 3) s = ap;
-    const w = s.split(/\s+/); if (w.length > 9) s = w.slice(0, 8).join(" ").replace(/[,;:]$/, "") + "…";
-    return s.replace(/^["«»“”\s]+|["«»“”\s]+$/g, "");
+    // jamais coupé au milieu par « … » (vu le 05/12 : « Un homme de 55 ans condamné à 19… ») : coupé à une articulation ou sur un mot plein
+    return titreCourt(s.replace(/^["«»“”\s]+|["«»“”\s]+$/g, ""), 9);
   };
+  // ACCROCHE PERDUE : le contrôle des faits a retiré la phrase d'ouverture → le dossier commencerait au milieu de l'histoire
+  // (vu le 05/12 : « L'agresseur a été interpellé… »). Le fait choc est remis en tête, tiré du titre RÉEL de l'article (les sources).
+  {
+    const corps = texte.replace(/^Précision importante :[^.]*\.\s*/, "");
+    const art = fr || (titrables[0]?.langue === "fr" ? titrables[0] : null);
+    if (art && accrochePerdue(texteAvantControle, corps)) {
+      const acc = accrocheDepuisTitre(art.titre, nomLisible(art.source));
+      if (acc && !corps.toLowerCase().includes(acc.toLowerCase().slice(0, 40))) {
+        texte = `${acc} ${texte}`;        // le fait d'abord, la précision « source unique » juste après
+        log(`    accroche retirée par le contrôle : fait choc remis en tête depuis le titre de l'article`);
+      }
+    }
+  }
   texte = recoller(texte, g.items.map((x) => x.titre));
   // phrases recollées sans point (« …pédopornographiques L'accusé a… » / « …Il a… ») : point remis avant un début de phrase évident
   texte = texte.replace(/([a-zà-ÿ0-9»”)%])\s+(?=(?:Il|Elle|Ils|Elles|Mais|Pourtant|Cette|Ces|Selon|L['’]accusé|L['’]enquête|Le parquet)\s+[a-zà-ÿ])/g, "$1. ");
@@ -827,7 +842,7 @@ ${g.texte}`, { maxTokens: 3000, depart, temperature: 0.3 });
   return {
     aVerifier: !v.ok, _src: g.texte, _victimes: victimes, _seule: seule,
     categorie: n.categorie, choc: Number(n.choc) || 0, gravite: Math.max(1, Math.min(5, Number(j.gravite) || Math.round((Number(n.choc) || 5) / 2))),
-    titre: LATIN(String((titreOk && j.titre_ecran) || (fr ? titreArticle() : (!ACCUSE.test(j.titre_ecran || "") && j.titre_ecran)) || titreArticle())).slice(0, 70), lieu: String(j.lieu || [n.ville, n.pays].filter(Boolean).join(", ")).slice(0, 60),
+    titre: (() => { const x = LATIN(String((titreOk && j.titre_ecran) || (fr ? titreArticle() : (!ACCUSE.test(j.titre_ecran || "") && j.titre_ecran)) || titreArticle())); return titreValide(x) && x.length <= 70 ? x : titreCourt(x, 9); })(), lieu: String(j.lieu || [n.ville, n.pays].filter(Boolean).join(", ")).slice(0, 60),
     pays: n.pays || "", faits, chiffre: cle, texte, teaser: String(j.accroche_teaser || "").slice(0, 120), revendication: !!rev, rumeur, unique: seule ? seule.length : 0,
     sources: [...new Map([...g.items.filter((x) => x.source).map((x) => [x.source, { nom: x.source, url: x.url || "" }]), ...(g.autres || []).filter((x) => texte.includes(x.nom)).map((x) => [x.nom, x])]).values()].slice(0, 8),
   };
