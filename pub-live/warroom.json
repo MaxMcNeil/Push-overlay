@@ -4,18 +4,18 @@
  "edition": "france",
  "date": "2026-12-04T19:00:00.000Z",
  "wpm": 145,
- "duree": 1342.7586206896551,
+ "duree": 1510.3448275862067,
  "segments": [
   {
    "type": "ouverture",
    "t0": 0,
-   "t1": 54.20689655172414
+   "t1": 58.34482758620689
   },
   {
    "type": "dossier",
    "n": 1,
-   "t0": 54.20689655172414,
-   "t1": 276,
+   "t0": 58.34482758620689,
+   "t1": 280.13793103448273,
    "titre": "Vannes : un banquet sous siège",
    "categorie": "POLITIQUE",
    "lieu": "Vannes (Morbihan)",
@@ -71,8 +71,8 @@
   {
    "type": "dossier",
    "n": 2,
-   "t0": 276,
-   "t1": 467.1724137931035,
+   "t0": 280.13793103448273,
+   "t1": 471.31034482758616,
    "titre": "Maternelle : viols présumés, alerte enterrée",
    "categorie": "SCANDALE",
    "lieu": "Paris 13e",
@@ -121,8 +121,8 @@
   {
    "type": "dossier",
    "n": 3,
-   "t0": 467.1724137931035,
-   "t1": 624.4137931034484,
+   "t0": 471.31034482758616,
+   "t1": 628.5517241379309,
    "titre": "Tours : six jours entre deux agressions",
    "categorie": "FAIT DIVERS",
    "lieu": "Tours (Indre-et-Loire)",
@@ -166,8 +166,8 @@
   {
    "type": "dossier",
    "n": 4,
-   "t0": 624.4137931034484,
-   "t1": 779.1724137931035,
+   "t0": 628.5517241379309,
+   "t1": 783.310344827586,
    "titre": "Viols d'enfants en direct : 12 arrestations",
    "categorie": "RÉVÉLATION",
    "lieu": "France · Asie du Sud-Est",
@@ -207,8 +207,8 @@
   {
    "type": "dossier",
    "n": 5,
-   "t0": 779.1724137931035,
-   "t1": 942.2068965517242,
+   "t0": 783.310344827586,
+   "t1": 946.3448275862067,
    "titre": "Sarov : explosion au cœur de la bombe russe",
    "categorie": "GÉOPOLITIQUE",
    "lieu": "Sarov (Russie) · Paris",
@@ -260,8 +260,57 @@
   {
    "type": "dossier",
    "n": 6,
-   "t0": 942.2068965517242,
-   "t1": 1111.448275862069,
+   "t0": 946.3448275862067,
+   "t1": 1106.4827586206895,
+   "titre": "CHU de Bordeaux : 4 millions de dossiers volés",
+   "categorie": "CYBER",
+   "lieu": "Bordeaux (Gironde)",
+   "chiffre": {
+    "valeur": "3,96 M",
+    "libelle": "fiches patients revendiquées par les pirates"
+   },
+   "faits": [
+    "Intrusion détectée le 23 novembre",
+    "30 Go exfiltrés, dont 2 Go de dossiers patients",
+    "3,46 millions de n° de Sécu revendiqués",
+    "Les fichiers circulent sur un forum"
+   ],
+   "sources": [
+    {
+     "nom": "Clubic",
+     "url": "https://www.clubic.com/actualite-642019-le-chu-de-bordeaux-confirme-le-vol-de-donnees-de-patients.html"
+    },
+    {
+     "nom": "Journal du Geek",
+     "url": "https://www.journaldugeek.com/2026/12/01/le-chu-de-bordeaux-sest-fait-voler-30-go-de-donnees-des-millions-de-dossiers-medicaux-sont-dans-la-nature/"
+    },
+    {
+     "nom": "Le Quotidien du Médecin"
+    },
+    {
+     "nom": "Le Monde Informatique"
+    }
+   ],
+   "teaser": "Intrusion détectée le 23 novembre",
+   "rumeur": false,
+   "revendication": false,
+   "unique": 0,
+   "ecrans": [
+    {
+     "ecran": 12,
+     "focus": null
+    },
+    {
+     "ecran": 13,
+     "focus": 0
+    }
+   ]
+  },
+  {
+   "type": "dossier",
+   "n": 7,
+   "t0": 1106.4827586206895,
+   "t1": 1276.551724137931,
    "titre": "Arnaque à 35 millions : 15 % promis",
    "categorie": "SCANDALE",
    "lieu": "Lyon · Portes-lès-Valence (Drôme)",
@@ -291,20 +340,20 @@
    "unique": 0,
    "ecrans": [
     {
-     "ecran": 12,
+     "ecran": 14,
      "focus": null
     },
     {
-     "ecran": 13,
+     "ecran": 15,
      "focus": 0
     }
    ]
   },
   {
    "type": "dossier",
-   "n": 7,
-   "t0": 1111.448275862069,
-   "t1": 1293.103448275862,
+   "n": 8,
+   "t0": 1276.551724137931,
+   "t1": 1457.3793103448274,
    "titre": "Le Pen : l'entourage qui dérange",
    "categorie": "RÉVÉLATION",
    "lieu": "Paris · Rome",
@@ -338,19 +387,19 @@
    "unique": 0,
    "ecrans": [
     {
-     "ecran": 14,
+     "ecran": 16,
      "focus": null
     },
     {
-     "ecran": 15,
+     "ecran": 17,
      "focus": 0
     }
    ]
   },
   {
    "type": "cloture",
-   "t0": 1293.103448275862,
-   "t1": 1342.7586206896551
+   "t0": 1457.3793103448274,
+   "t1": 1510.3448275862067
   }
  ],
  "ticker": [
@@ -359,6 +408,7 @@
   "Tours : six jours entre deux agressions",
   "Viols d'enfants en direct : 12 arrestations",
   "Sarov : explosion au cœur de la bombe russe",
+  "CHU de Bordeaux : 4 millions de dossiers volés",
   "Arnaque à 35 millions : 15 % promis",
   "Le Pen : l'entourage qui dérange"
  ]

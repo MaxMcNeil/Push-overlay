@@ -29,11 +29,17 @@
 - Euronews
 - The Moscow Times
 
-## 6. Arnaque à 35 millions : 15 % promis
+## 6. CHU de Bordeaux : 4 millions de dossiers volés
+- Clubic — https://www.clubic.com/actualite-642019-le-chu-de-bordeaux-confirme-le-vol-de-donnees-de-patients.html
+- Journal du Geek — https://www.journaldugeek.com/2026/12/01/le-chu-de-bordeaux-sest-fait-voler-30-go-de-donnees-des-millions-de-dossiers-medicaux-sont-dans-la-nature/
+- Le Quotidien du Médecin
+- Le Monde Informatique
+
+## 7. Arnaque à 35 millions : 15 % promis
 - MySweetImmo (AFP) — https://www.mysweetimmo.com/2026/12/04/arnaque-investissement-immobilier-35-millions-lyon/
 - Upside24 — https://www.upside24.com/articles/seven-at-home-mises-en-examen-escroquerie-35-millions
 
-## 7. Le Pen : l'entourage qui dérange
+## 8. Le Pen : l'entourage qui dérange
 - Boursorama (AFP)
 - Mediapart
 - Libération
