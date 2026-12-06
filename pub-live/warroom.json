@@ -4,18 +4,18 @@
  "edition": "france",
  "date": "2026-12-06T19:00:00.000Z",
  "wpm": 145,
- "duree": 1265.3793103448274,
+ "duree": 1888.1379310344826,
  "segments": [
   {
    "type": "ouverture",
    "t0": 0,
-   "t1": 58.75862068965517
+   "t1": 68.6896551724138
   },
   {
    "type": "dossier",
    "n": 1,
-   "t0": 58.75862068965517,
-   "t1": 318.6206896551724,
+   "t0": 68.6896551724138,
+   "t1": 501.10344827586204,
    "titre": "Arnault : les messages qui accusent",
    "categorie": "SCANDALE",
    "lieu": "Lyon · Assemblée nationale",
@@ -62,14 +62,18 @@
     {
      "ecran": 3,
      "focus": 1
+    },
+    {
+     "ecran": 4,
+     "focus": 2
     }
    ]
   },
   {
    "type": "dossier",
    "n": 2,
-   "t0": 318.6206896551724,
-   "t1": 483.31034482758616,
+   "t0": 501.10344827586204,
+   "t1": 751.448275862069,
    "titre": "Policier poignardé par un cambrioleur",
    "categorie": "FAIT DIVERS",
    "lieu": "Agglomération de Toulouse",
@@ -98,20 +102,24 @@
    "unique": 0,
    "ecrans": [
     {
-     "ecran": 4,
+     "ecran": 5,
      "focus": null
     },
     {
-     "ecran": 5,
+     "ecran": 6,
      "focus": 0
+    },
+    {
+     "ecran": 7,
+     "focus": 1
     }
    ]
   },
   {
    "type": "dossier",
    "n": 3,
-   "t0": 483.31034482758616,
-   "t1": 669.9310344827586,
+   "t0": 751.448275862069,
+   "t1": 1022.8965517241379,
    "titre": "La Plaine : le feu de joie mortel",
    "categorie": "ACCIDENT",
    "lieu": "Marseille · place Jean-Jaurès",
@@ -147,20 +155,24 @@
    "unique": 0,
    "ecrans": [
     {
-     "ecran": 6,
+     "ecran": 8,
      "focus": null
     },
     {
-     "ecran": 7,
+     "ecran": 9,
      "focus": 0
+    },
+    {
+     "ecran": 10,
+     "focus": 1
     }
    ]
   },
   {
    "type": "dossier",
    "n": 4,
-   "t0": 669.9310344827586,
-   "t1": 843.7241379310344,
+   "t0": 1022.8965517241379,
+   "t1": 1293.5172413793102,
    "titre": "Malm arrêté et expulsé : la polémique",
    "categorie": "POLITIQUE",
    "lieu": "Paris · Stockholm",
@@ -197,20 +209,24 @@
    "unique": 0,
    "ecrans": [
     {
-     "ecran": 8,
+     "ecran": 11,
      "focus": null
     },
     {
-     "ecran": 9,
+     "ecran": 12,
      "focus": 0
+    },
+    {
+     "ecran": 13,
+     "focus": 1
     }
    ]
   },
   {
    "type": "dossier",
    "n": 5,
-   "t0": 843.7241379310344,
-   "t1": 999.3103448275862,
+   "t0": 1293.5172413793102,
+   "t1": 1510.3448275862067,
    "titre": "F-16 abattu ou accident près d'Ormuz ?",
    "categorie": "GUERRE",
    "lieu": "Détroit d'Ormuz",
@@ -243,20 +259,24 @@
    "unique": 0,
    "ecrans": [
     {
-     "ecran": 10,
+     "ecran": 14,
      "focus": null
     },
     {
-     "ecran": 11,
+     "ecran": 15,
      "focus": 0
+    },
+    {
+     "ecran": 16,
+     "focus": 1
     }
    ]
   },
   {
    "type": "dossier",
    "n": 6,
-   "t0": 999.3103448275862,
-   "t1": 1206.6206896551723,
+   "t0": 1510.3448275862067,
+   "t1": 1829.3793103448274,
    "titre": "Clichy : l'élue enceinte menacée",
    "categorie": "SCANDALE",
    "lieu": "Clichy-la-Garenne (Hauts-de-Seine)",
@@ -293,23 +313,27 @@
    "unique": 0,
    "ecrans": [
     {
-     "ecran": 12,
+     "ecran": 17,
      "focus": null
     },
     {
-     "ecran": 13,
+     "ecran": 18,
      "focus": 0
     },
     {
-     "ecran": 14,
+     "ecran": 19,
      "focus": 1
+    },
+    {
+     "ecran": 20,
+     "focus": 2
     }
    ]
   },
   {
    "type": "cloture",
-   "t0": 1206.6206896551723,
-   "t1": 1265.3793103448274
+   "t0": 1829.3793103448274,
+   "t1": 1888.1379310344826
   }
  ],
  "ticker": [
