@@ -1,6 +1,6 @@
 // node scripts/warroom/hygiene.test.mjs — cas RÉELS de la War Room du 05/12/2026 + cas limites. Échec = code de sortie 1.
 import assert from "node:assert/strict";
-import { titreCourt, titreValide, sansMiseEnForme, accrocheDepuisTitre, accrochePerdue } from "./hygiene.mjs";
+import { titreCourt, titreValide, sansMiseEnForme, accrocheDepuisTitre, accrochePerdue, affairePerimee } from "./hygiene.mjs";
 
 let n = 0;
 const t = (nom, f) => { try { f(); n++; } catch (e) { console.error(`✗ ${nom}\n  ${e.message}`); process.exitCode = 1; } };
@@ -52,5 +52,13 @@ t("accroche depuis le titre de l'article", () => {
     "Clichy : une élue PS enceinte agressée devant chez elle, selon Le Parisien.");
   assert.equal(accrocheDepuisTitre("VIDÉO. Trop court", "X"), "");
 });
+
+// ---- vieille affaire réchauffée (constat : « affaire Arnault » du 05/12)
+const AUJ = Date.parse("2026-12-06T09:00:00Z");
+t("affaire ancienne sans fait nouveau → écartée", () => assert.ok(affairePerimee({ affaire_ancienne: true, fait_nouveau: "" }, AUJ)));
+t("affaire ancienne AVEC fait nouveau du jour → gardée", () => assert.equal(affairePerimee({ affaire_ancienne: true, fait_nouveau: "deux nouvelles mises en examen samedi", date_fait: "2026-12-05" }, AUJ), ""));
+t("fait daté de février → écarté même si l'IA dit fait nouveau", () => assert.ok(affairePerimee({ affaire_ancienne: true, fait_nouveau: "mise en examen", date_fait: "2026-02-14" }, AUJ)));
+t("info du jour ordinaire → gardée", () => { assert.equal(affairePerimee({ affaire_ancienne: false, date_fait: "2026-12-06" }, AUJ), ""); assert.equal(affairePerimee({}, AUJ), ""); });
+t("date illisible → pas de faux rejet", () => assert.equal(affairePerimee({ date_fait: "hier" }, AUJ), ""));
 
 console.log(process.exitCode ? "ÉCHECS ci-dessus" : `✓ ${n} tests réussis`);

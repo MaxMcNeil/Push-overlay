@@ -74,3 +74,14 @@ export function accrochePerdue(avant, apres) {
   const a = plat(String(avant || "").split(SEP)[0]), b = plat(String(apres || "").split(SEP)[0]);
   return !!a && a !== b && !plat(apres).startsWith(a.slice(0, 60));
 }
+
+/** VIEILLE AFFAIRE RÉCHAUFFÉE (vu le 05/12/2026 : « affaire Arnault », vieille de dix mois, présentée comme une info du jour).
+ *  Une affaire commencée il y a plus de 30 jours n'entre au live que si elle a un FAIT NOUVEAU des dernières 48 h ; un fait daté
+ *  de plus de 3 jours n'est jamais « l'info du jour ». Renvoie la raison du refus, ou "" si le sujet est d'actualité. */
+export function affairePerimee(note, maintenant = Date.now()) {
+  const n = note || {};
+  if (n.affaire_ancienne === true && !String(n.fait_nouveau || "").trim()) return "affaire ancienne sans fait nouveau";
+  const d = Date.parse(String(n.date_fait || "").slice(0, 10));
+  if (isFinite(d) && maintenant - d > 3 * 86400e3) return `fait daté du ${String(n.date_fait).slice(0, 10)}`;
+  return "";
+}

@@ -12,7 +12,7 @@ import { collecter, deshtml, GOLFE } from "./collect.mjs";
 import { blocDossier } from "./ecrans-dossier.mjs";
 import { choisir as choisirDecoupe, marquer as marquerDecoupe, lignesPrompteur, sansMarques } from "./decoupe.mjs";
 import { nomLisible, sourceCredible, plafonnerFaitsDivers, assemblerDossier, reparerSignature } from "./qualite.mjs";
-import { titreCourt, titreValide, sansMiseEnForme, accrocheDepuisTitre, accrochePerdue } from "./hygiene.mjs";
+import { titreCourt, titreValide, sansMiseEnForme, accrocheDepuisTitre, accrochePerdue, affairePerimee } from "./hygiene.mjs";
 
 const OUT = "output/warroom";
 // ÉDITION : France (Le Journal du NON, défaut) ou Golfe (Gulf Think-Tank : écrit et vérifié en français, puis traduit en arabe standard)
@@ -53,7 +53,7 @@ et donnent du piquant : raconte-les comme des faits, avec leur gravité, au cond
   contexte: null,
   signature: "Le NON du jour",
   accueil: "Bienvenue dans le Journal du NON, et la réponse est Non.",
-  paysPublic: /^france$/i,
+  paysPublic: /^(france|guadeloupe|martinique|guyane|la r[ée]union|r[ée]union|mayotte|nouvelle-cal[ée]donie|polyn[ée]sie|saint-pierre|saint-martin|saint-barth)/i,
   France: "la France",
 };
 const SIGN = new RegExp(`^${ED.signature}`, "i");
@@ -143,12 +143,17 @@ ${ED.interet || `- "interet_fr" : 0 à 10 = à quel point un Français moyen s'y
 - "actuel" : true si c'est un FAIT NOUVEAU des dernières 48 h ; false si c'est un récit du passé, un portrait, une rétrospective,
   un anniversaire, un documentaire, une série, un livre, une analyse sans fait nouveau. Un [extrait de l'émission …] où l'on parle
   d'histoire, d'un livre, d'ésotérisme ou d'une théorie générale, sans fait nouveau des dernières 48 h, est false.
+- "affaire_ancienne" : true si l'affaire a COMMENCÉ il y a plus de 30 jours (procès, enquête, scandale, mort, conflit déjà connus).
+- "fait_nouveau" : si affaire_ancienne = true, le FAIT NOUVEAU des dernières 48 h en une phrase (mise en examen, verdict, aveu,
+  révélation, décision, nouvelle victime…) tel qu'il est écrit dans les titres ; "" s'il n'y en a pas (simple rappel, réaction,
+  commentaire, tribune, « sept mois après… », retour sur l'affaire = "").
+- "date_fait" : date (AAAA-MM-JJ) du fait nouveau rapporté, si les titres la donnent, sinon "".
 - "categorie" : CATASTROPHE, ACCIDENT, SCANDALE, CORRUPTION, POLITIQUE, GÉOPOLITIQUE, GUERRE, RÉVÉLATION, CYBER, FAIT DIVERS, INSOLITE ou RUMEUR.
 - "evenement" : l'événement en 3 à 8 mots, nommé de façon CANONIQUE (ex. « missile houthi sur gratte-ciel de Riyad »), pour repérer
   les doublons : deux sujets sur le même événement doivent recevoir la même formulation.
 - "doublon_de" : numéro d'un AUTRE sujet de la liste qui parle du même événement, sinon 0.
 - "pays" : pays principal concerné (en français), "ville" si connue.
-Réponds : {"sujets": [{"id": 12, "choc": 8, "interet_fr": 9, "actuel": true, "categorie": "SCANDALE", "evenement": "…", "doublon_de": 0, "pays": "France", "ville": ""}, …]}
+Réponds : {"sujets": [{"id": 12, "choc": 8, "interet_fr": 9, "actuel": true, "affaire_ancienne": false, "fait_nouveau": "", "date_fait": "2026-12-05", "categorie": "SCANDALE", "evenement": "…", "doublon_de": 0, "pays": "France", "ville": ""}, …]}
 
 ${liste}`, { maxTokens: 6000, fort: false });
       for (const s of j.sujets || []) if (s && isFinite(s.id)) notes.set(Number(s.id), s);
@@ -681,7 +686,9 @@ async function ecrireDossier0(g, rang = 0, depart = 0) {
   const contre = CONTRE_CATS.includes(n.categorie);
   const mots_cible = Math.round(Math.max(300, Math.min(650, 200 + g.texte.length / 25)));   // un récit avec contexte, pas une brève
   const j = await ia(`Tu écris pour un live YouTube d'actualité choc (chaîne « ${ED.chaine} »). Réponds en JSON valide.`,
-    `Écris le DOSSIER ci-dessous pour le présentateur, qui le lira au prompteur.
+    `Écris le DOSSIER ci-dessous pour le présentateur, qui le lira au prompteur.${n.affaire_ancienne && n.fait_nouveau ? `
+AFFAIRE ANCIENNE : la PREMIÈRE PHRASE est le FAIT NOUVEAU du jour (« ${String(n.fait_nouveau).slice(0, 200)} »), daté (« ce samedi »,
+« hier ») ; le rappel de l'affaire vient APRÈS, en deux ou trois phrases. Ne présente jamais un fait ancien comme s'il datait d'aujourd'hui.` : ""}
 HUMOUR NOIR : jamais aux dépens des victimes (violences sexuelles, enfants, morts, sinistrés, malades) ; il vise les puissants,
 les institutions, l'absurde. Si le dossier compte des morts, des blessés, des enfants victimes ou des violences sexuelles : AUCUN
 humour, aucune ironie, aucun sarcasme dans tout le dossier — ton grave et factuel. Aucune image sexuelle ou gore : les violences sexuelles se disent avec les mots du droit (« viol », « agression sexuelle »), jamais
@@ -1312,15 +1319,21 @@ async function main() {
   // et jamais plus de 40 % des dossiers
   const enFrance = (g) => ED.paysPublic.test(String(g.note.pays || "").trim());      // « chez le public » (France ou Golfe)
   const interet = (g) => (enFrance(g) ? 10 : Number(g.note.interet_fr) || 0);
-  const score = (g) => Number(g.note.choc) + 0.6 * interet(g) + (g.officiel ? 0.5 : 0) + Math.min(1.5, g.nb_sources * 0.25);
-  const candidats = solides.filter((g) => g.note.actuel !== false && Number(g.note.choc) >= Number(process.env.WARROOM_SEUIL || 6) && interet(g) >= 7)
+  // PRIORITÉ AU PUBLIC : à choc égal, un sujet qui se passe chez lui passe devant (+1,5) — demande du 06/12/2026 (« priorité France »)
+  const score = (g) => Number(g.note.choc) + 0.6 * interet(g) + (enFrance(g) ? 1.5 : 0) + (g.officiel ? 0.5 : 0) + Math.min(1.5, g.nb_sources * 0.25);
+  // VIEILLE AFFAIRE RÉCHAUFFÉE (vu le 05/12 : « affaire Arnault », vieille de dix mois, présentée comme une info du jour) : une
+  // affaire commencée il y a plus de 30 jours n'entre que si elle a un FAIT NOUVEAU des dernières 48 h, et ce fait ouvrira le dossier.
+  const perime = (g) => affairePerimee(g.note);
+  const rechauffees = solides.filter((g) => perime(g) && Number(g.note.choc) >= Number(process.env.WARROOM_SEUIL || 6));
+  if (rechauffees.length) log(`  ${rechauffees.length} vieille(s) affaire(s) écartée(s) : ${rechauffees.slice(0, 6).map((g) => `« ${String(g.note.evenement || g.items[0]?.titre || "").slice(0, 60)} » (${perime(g)})`).join(" ; ")}`);
+  const candidats = solides.filter((g) => g.note.actuel !== false && !perime(g) && Number(g.note.choc) >= Number(process.env.WARROOM_SEUIL || 6) && interet(g) >= 7)
     .sort((a, b) => score(b) - score(a))
     .slice(0, MAX_DOSSIERS + 25);
   const imposes = await sujetsImposes(items);
   const memeSujet = (a, b) => { const u = new Set(a.items.map((x) => x.url).filter(Boolean)); if (b.items.some((x) => u.has(x.url))) return true;
     const ma = new Set(mots(a.note.evenement || a.items[0].titre)), mb = new Set(mots(b.note.evenement || b.items[0].titre)); let k = 0; for (const w of ma) if (mb.has(w)) k++; return k / Math.max(3, Math.min(ma.size, mb.size)) >= 0.6; };
   const uniques = [...imposes, ...(await fusionner(candidats)).filter((g) => !imposes.some((i) => memeSujet(i, g)))];
-  const maxMonde = Math.max(2, Math.floor((MAX_DOSSIERS + 6) * 0.4));
+  const maxMonde = Math.max(2, Math.floor((MAX_DOSSIERS + 6) * (GOLFE ? 0.4 : 0.3)));      // France d'abord : 30 % d'international au plus
   let nMonde = 0;
   const maxRadio = Math.max(0, Number(process.env.WARROOM_MAX_RADIO ?? 3));
   // 📻 RÉSERVE ÉMISSIONS : sans elle, une info dite dans une seule émission perd toujours contre la presse (bonus
@@ -1329,13 +1342,13 @@ async function main() {
   const enRadio = notes.filter(radioSeule);
   let chaudesRadio = [];
   if (enRadio.length) {
-    const ok = chaudesRadio = enRadio.filter((g) => g.note.actuel !== false && Number(g.note.choc) >= Number(process.env.WARROOM_SEUIL_RADIO || 7) && interet(g) >= 7);
+    const ok = chaudesRadio = enRadio.filter((g) => g.note.actuel !== false && !perime(g) && Number(g.note.choc) >= Number(process.env.WARROOM_SEUIL_RADIO || 7) && interet(g) >= 7);
     log(`  📻 émissions : ${enRadio.length} sujet(s) venu(s) seulement d'elles, ${ok.length} assez chaud(s) (≥ 7/10) et qui concernent le public`
       + ` — notes : ${enRadio.slice(0, 12).map((g) => `${g.note.choc}/${interet(g)}`).join(" ")}`);
   }
   // une émission seule ne fait un dossier que pour un FAIT d'actualité : pas pour une théorie de l'invité, un livre, un récit
   // historique (catégorie RUMEUR ou « actuel » faux) ; et jamais deux dossiers tirés du même épisode
-  const radioOk = (g) => g.note?.actuel !== false && g.note?.categorie !== "RUMEUR";
+  const radioOk = (g) => g.note?.actuel !== false && !perime(g) && g.note?.categorie !== "RUMEUR";
   const epVus = new Set(), episode = (g) => g.items[0]?.url || g.items[0]?.source || "";
   const prendreRadio = (g) => { if (!radioOk(g) || epVus.has(episode(g))) return false; epVus.add(episode(g)); return true; };
   const resCands = solides.filter((g) => radioSeule(g) && radioOk(g)
