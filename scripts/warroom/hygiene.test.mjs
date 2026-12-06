@@ -46,6 +46,9 @@ t("titre arabe court inchangé", () => assert.equal(titreCourt("انفجار ف�
 
 // ---- accroche perdue (constat : Clichy commençait par « L'agresseur a été interpellé… »)
 t("accroche retirée détectée", () => assert.ok(accrochePerdue("Une élue enceinte a été agressée à Clichy. L'agresseur a été interpellé.", "L'agresseur a été interpellé.")));
+t("accroche seulement reformulée (recadrée) : pas de doublon", () => assert.ok(!accrochePerdue(
+  "Une violente explosion a tué un jeune homme de 21 ans et blessé quatre personnes à La Plaine, à Marseille.",
+  "À La Plaine, à Marseille, une violente explosion a tué un jeune homme de 21 ans et blessé quatre personnes, selon Actu. Suite.")));
 t("accroche gardée : rien à faire", () => assert.ok(!accrochePerdue("Une élue enceinte a été agressée. Suite.", "Une élue enceinte a été agressée. Suite modifiée.")));
 t("accroche depuis le titre de l'article", () => {
   assert.equal(accrocheDepuisTitre("Clichy : une élue PS enceinte agressée devant chez elle - Le Parisien", "Le Parisien"),

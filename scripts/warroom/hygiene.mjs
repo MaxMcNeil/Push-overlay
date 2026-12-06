@@ -70,9 +70,18 @@ export function accrocheDepuisTitre(titre, media) {
 const SEP = /(?<=[.!?…])\s+/;
 const plat = (x) => String(x).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 /** Le contrôle des faits a-t-il retiré la phrase d'ouverture ? (le texte final ne commence plus par la même phrase) */
+// La phrase a pu être seulement « recadrée sur la preuve » (reformulée) : elle n'est perdue que si ses mots porteurs (noms, verbes,
+// chiffres) ont disparu du début du texte — sinon on ajouterait un doublon (vu le 06/12 : titre d'article + même fait reformulé).
+const porteurs = (x) => new Set(plat(x).split(" ").filter((w) => w.length >= 4 || /^\d/.test(w)));
 export function accrochePerdue(avant, apres) {
-  const a = plat(String(avant || "").split(SEP)[0]), b = plat(String(apres || "").split(SEP)[0]);
-  return !!a && a !== b && !plat(apres).startsWith(a.slice(0, 60));
+  const p0 = String(avant || "").split(SEP)[0], a = plat(p0);
+  if (!a) return false;
+  const debut = String(apres || "").split(SEP).slice(0, 2).join(" ");
+  if (plat(debut).startsWith(a.slice(0, 60))) return false;
+  const m = porteurs(p0), d = porteurs(debut);
+  if (!m.size) return false;
+  let k = 0; for (const w of m) if (d.has(w)) k++;
+  return k / m.size < 0.5;
 }
 
 /** VIEILLE AFFAIRE RÉCHAUFFÉE (vu le 05/12/2026 : « affaire Arnault », vieille de dix mois, présentée comme une info du jour).
