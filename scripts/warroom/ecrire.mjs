@@ -53,7 +53,7 @@ et donnent du piquant : raconte-les comme des faits, avec leur gravité, au cond
   contexte: null,
   signature: "Le NON du jour",
   accueil: "Bienvenue dans le Journal du NON, et la réponse est Non.",
-  paysPublic: /^(france|guadeloupe|martinique|guyane|la r[ée]union|r[ée]union|mayotte|nouvelle-cal[ée]donie|polyn[ée]sie|saint-pierre|saint-martin|saint-barth)/i,
+  paysPublic: /^france$/i,      // la métropole seulement : l'outre-mer reste classé comme l'international (demande du 06/12/2026)
   France: "la France",
 };
 const SIGN = new RegExp(`^${ED.signature}`, "i");
