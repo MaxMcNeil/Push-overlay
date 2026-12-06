@@ -1,28 +1,24 @@
-TITRE (choisis-en un) :
-- 650 gendarmes et une hache saisie pour un banquet : la France a basculé
-- Vannes sous siège, viols présumés en maternelle, explosion nucléaire russe : la soirée qui brûle
-- Une hache contre un banquet, une alerte enterrée à la maternelle : ce que la France ne veut pas voir
+TITRE (3 options, la 1re recommandée)
+1. « Plus concret la rue » : les messages qui font trembler LFI
+2. Arnault, Marseille, Clichy : la France des alertes ignorées
+3. Un député, une rixe mortelle et « Supp la conv stp »
 
-DESCRIPTION :
-Six cent cinquante policiers et gendarmes, des canons à eau et une hache saisie dans un sac : ce samedi à Vannes, il a fallu une véritable armée pour qu'un banquet puisse avoir lieu. Ce soir, les dossiers qui brûlent, sourcés, et sans langue de bois.
+DESCRIPTION
+Trois heures après la rixe mortelle de Lyon, le député insoumis Raphaël Arnault aurait écrit que la rue était « plus concrète » que l'Assemblée, selon des messages révélés par Le Figaro et BFMTV. Retailleau réclame sa démission. Ce soir dans le Journal du NON, les faits, la défense, et la question qui dérange.
 
 Au programme :
-▶ Vannes : le banquet du Canon français sous siège, une semaine après Biarritz
-▶ Maternelle Vandrezanne : deux animateurs accusés de viol, une alerte de septembre jamais transmise
-▶ Tours : une gendarme agressée en plein jogging, le suspect déjà connu, six jours avant une tentative de viol présumée
-▶ Viols d'enfants en direct : 12 hommes arrêtés en France grâce au FBI
-▶ Sarov : explosion mortelle au cœur de l'usine à bombes atomiques russe
-▶ CHU de Bordeaux : près de 4 millions de dossiers médicaux revendiqués par des pirates
-▶ Arnaque à 35 millions : 15 % par an promis, l'AMF avait alerté dès mai
-… et un dernier dossier, gardé pour la fin.
+• Affaire Arnault : les messages Signal, « Supp la conv stp » selon i24NEWS, et la bataille politique
+• Près de Toulouse : un policier de la BAC poignardé au thorax en arrêtant des cambrioleurs chez une dame âgée
+• Marseille, La Plaine : une bonbonne de gaz dans un feu, un étudiant de 21 ans tué, alors que les riverains avaient alerté
+• Andreas Malm arrêté à Paris et expulsé en 24 heures : fermeté ou dérive ?
+• F-16 américain perdu près d'Ormuz : abattu par l'Iran ou accident ?
+• Clichy-la-Garenne : une élue enceinte menacée devant chez elle, « ce qu'on m'a demandé de te faire »
 
-Toutes les sources sont citées à l'antenne. Les personnes mises en cause sont présumées innocentes tant qu'elles n'ont pas été condamnées.
+Les faits sont sourcés, les avis sont assumés. Toutes les sources sont citées à l'antenne.
 
-Et vous, quel dossier de cette semaine vous a le plus révolté ?
+Raphaël Arnault, LFI, Quentin Deranque, Jeune Garde, Retailleau, Assemblée nationale, policier poignardé, BAC, Toulouse, Marseille, La Plaine, explosion, Benoît Payan, Andreas Malm, expulsion, Laurent Nuñez, F-16, Ormuz, Iran, Clichy-la-Garenne, Julie Martinez, fausses procurations, Olivier Faure, actualité France, Journal du NON, live
 
-Vannes, Canon français, banquet, Biarritz, ultragauche, Laurent Nuñez, périscolaire Paris, Vandrezanne, maternelle, MeTooEcole, Anne Hidalgo, Emmanuel Grégoire, Tours, gendarme agressée, justice des mineurs, pédocriminalité, OFMIN, Sarov, Russie, nucléaire, CHU Bordeaux, cyberattaque, données de santé, arnaque immobilière, AMF, épargne, Marine Le Pen, RN, présidentielle 2027, actualité France, Le Journal du NON
+#JournalDuNON #Arnault #LFI #Marseille #Clichy #France #Actualité
 
-#Vannes #France #Actualité #Insécurité #LeJournalDuNON
-
-CHAMP MOTS-CLÉS DE YOUTUBE STUDIO (à coller tel quel, hors description) :
-Vannes, Canon français, banquet, Biarritz, ultragauche, Nuñez, périscolaire Paris, Vandrezanne, maternelle, MeTooEcole, Hidalgo, Grégoire, Tours, gendarme agressée, justice des mineurs, pédocriminalité, Sarov, Russie, nucléaire, CHU Bordeaux, cyberattaque, arnaque, AMF, épargne, Le Pen, RN, présidentielle 2027, actualité France, Journal du NON
+CHAMP MOTS-CLÉS DE YOUTUBE STUDIO (à coller tel quel)
+Raphaël Arnault,LFI,Quentin Deranque,Jeune Garde,Retailleau,Assemblée nationale,policier poignardé,BAC Toulouse,Marseille La Plaine,explosion Marseille,Benoît Payan,Andreas Malm,expulsion,Nuñez,F-16 Ormuz,Iran,Clichy-la-Garenne,Julie Martinez,fausses procurations,Olivier Faure,actualité France,Journal du NON

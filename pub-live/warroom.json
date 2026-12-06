@@ -2,54 +2,51 @@
  "version": 1,
  "lang": "fr",
  "edition": "france",
- "date": "2026-12-04T19:00:00.000Z",
+ "date": "2026-12-06T19:00:00.000Z",
  "wpm": 145,
- "duree": 1510.3448275862067,
+ "duree": 1265.3793103448274,
  "segments": [
   {
    "type": "ouverture",
    "t0": 0,
-   "t1": 58.34482758620689
+   "t1": 58.75862068965517
   },
   {
    "type": "dossier",
    "n": 1,
-   "t0": 58.34482758620689,
-   "t1": 280.13793103448273,
-   "titre": "Vannes : un banquet sous siège",
-   "categorie": "POLITIQUE",
-   "lieu": "Vannes (Morbihan)",
+   "t0": 58.75862068965517,
+   "t1": 318.6206896551724,
+   "titre": "Arnault : les messages qui accusent",
+   "categorie": "SCANDALE",
+   "lieu": "Lyon · Assemblée nationale",
    "chiffre": {
-    "valeur": "650",
-    "libelle": "policiers et gendarmes pour un repas"
+    "valeur": "3 h",
+    "libelle": "après la rixe mortelle"
    },
    "faits": [
-    "3 000 convives, 1 000 opposants selon la préfecture",
-    "Canons à eau contre des manifestants masqués",
-    "Hache, couteaux, bombes de peinture saisis",
-    "Biarritz : 7 policiers et 5 convives blessés"
+    "Messages Signal révélés par Le Figaro le 4 décembre",
+    "Selon BFMTV : la rue, « plus concret »",
+    "« Supp la conv stp », selon i24NEWS",
+    "Retailleau : « impossible qu'on laisse siéger »"
    ],
    "sources": [
     {
-     "nom": "ICI Bretagne",
-     "url": "https://www.ici.fr/bretagne/morbihan-56/vannes/banquet-du-canon-francais-a-vannes-des-violences-redoutees-un-dispositif-de-securite-extremement-important-deploye-9840958"
+     "nom": "Le Figaro / BFMTV (via AFP)",
+     "url": "https://actu.orange.fr/societe/fait-divers/mort-de-quentin-deranque-les-messages-de-raphael-arnault-apres-les-affrontements-devoiles-6medias-CNT000002udqLk.html"
     },
     {
-     "nom": "Jean-Marc Morandini (direct)",
-     "url": "https://www.jeanmarcmorandini.com/article-659201-en-direct-banquet-du-canon-francais-a-vannes-incidents-et-interpellations-a-l-exterieur-fete-et-bon-humeur-a-l-interieur-quel-bilan-pour-cette-journee-sous-haute-tension-et-sous-haute-securite.html"
+     "nom": "AFP (Orange Actu)",
+     "url": "https://actu.orange.fr/politique/mort-de-quentin-deranque-quot-impossible-qu-on-laisse-sieger-quot-raphael-arnault-juge-retailleau-CNT000002udlSi.html"
     },
     {
-     "nom": "Public Sénat",
-     "url": "https://www.publicsenat.fr/actualites/politique/banquets-du-canon-francais-il-ny-a-pas-de-risque-de-trouble-a-lordre-public-assure-laurent-nunez-qui-reste-toutefois-vigilant"
+     "nom": "i24NEWS",
+     "url": "https://www.i24news.tv/fr/actu/france/artc-mort-de-quentin-deranque-raphael-arnault-aurait-felicite-ses-militants-puis-demande-d-effacer-les-messages"
     },
     {
-     "nom": "franceinfo"
-    },
-    {
-     "nom": "Sud Radio (AFP)"
+     "nom": "BFMTV"
     }
    ],
-   "teaser": "3 000 convives, 1 000 opposants selon la préfecture",
+   "teaser": "Messages Signal révélés par Le Figaro le 4 décembre",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
@@ -71,39 +68,31 @@
   {
    "type": "dossier",
    "n": 2,
-   "t0": 280.13793103448273,
-   "t1": 471.31034482758616,
-   "titre": "Maternelle : viols présumés, alerte enterrée",
-   "categorie": "SCANDALE",
-   "lieu": "Paris 13e",
+   "t0": 318.6206896551724,
+   "t1": 483.31034482758616,
+   "titre": "Policier poignardé par un cambrioleur",
+   "categorie": "FAIT DIVERS",
+   "lieu": "Agglomération de Toulouse",
    "chiffre": {
-    "valeur": "108",
-    "libelle": "suspensions pour soupçons de violences sexuelles en 2026"
+    "valeur": "3",
+    "libelle": "coups de couteau, selon CNEWS"
    },
    "faits": [
-    "Maternelle Vandrezanne : deux animateurs accusés de viol",
-    "Un premier signalement en septembre jamais transmis",
-    "La Ville porte plainte contre leur responsable",
-    "281 suspensions à Paris depuis janvier"
+    "Cambriolage chez une dame âgée en Ehpad",
+    "Un policier de la BAC poignardé au bras et au thorax",
+    "Dix points de suture, selon La Dépêche",
+    "Deux sans-papiers arrêtés, selon CNEWS"
    ],
    "sources": [
     {
-     "nom": "Sud Radio",
-     "url": "https://www.sudradio.fr/sud-radio/periscolaire-a-paris-de-nouveaux-soupcons-de-violences-sexuelles"
+     "nom": "CNEWS",
+     "url": "https://www.cnews.fr/faits-divers/2026-12-06/haute-garonne-un-policier-blesse-coups-de-couteau-par-un-cambrioleur-deux"
     },
     {
-     "nom": "Le Média en 442",
-     "url": "https://lemediaen442.fr/paris-soupcons-de-viol-a-la-maternelle-vandrezanne-quatre-agents-suspendus-et-une-premiere-alerte-en-question/"
-    },
-    {
-     "nom": "Public Sénat",
-     "url": "https://www.publicsenat.fr/actualites/education/violences-dans-le-periscolaire-a-paris-deux-plaintes-deposees-contre-anne-hidalgo-et-emmanuel-gregoire"
-    },
-    {
-     "nom": "Brut (AFP)"
+     "nom": "La Dépêche du Midi"
     }
    ],
-   "teaser": "Maternelle Vandrezanne : deux animateurs accusés de viol",
+   "teaser": "Cambriolage chez une dame âgée en Ehpad",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
@@ -121,34 +110,38 @@
   {
    "type": "dossier",
    "n": 3,
-   "t0": 471.31034482758616,
-   "t1": 628.5517241379309,
-   "titre": "Tours : six jours entre deux agressions",
-   "categorie": "FAIT DIVERS",
-   "lieu": "Tours (Indre-et-Loire)",
+   "t0": 483.31034482758616,
+   "t1": 669.9310344827586,
+   "titre": "La Plaine : le feu de joie mortel",
+   "categorie": "ACCIDENT",
+   "lieu": "Marseille · place Jean-Jaurès",
    "chiffre": {
-    "valeur": "6 jours",
-    "libelle": "entre deux agressions présumées"
+    "valeur": "1 mort",
+    "libelle": "et 4 blessés, dont deux mineurs"
    },
    "faits": [
-    "24/11 : une gendarme agressée pendant son jogging",
-    "Le suspect, 16 ans, déjà interpellé en avril",
-    "30/11 : nouvelle arrestation pour tentative de viol",
-    "Mis en examen et placé en détention provisoire"
+    "Vendredi soir, une bonbonne de gaz jetée dans un feu",
+    "Un étudiant britannique de 21 ans tué",
+    "Les riverains avaient alerté la police, selon La Provence",
+    "Payan : « L'État doit agir sans attendre »"
    ],
    "sources": [
     {
-     "nom": "ICI Touraine",
-     "url": "https://www.ici.fr/centre-val-de-loire/indre-et-loire-37/tours/agression-sexuelle-d-une-gendarme-a-tours-l-auteur-presume-de-16-ans-deja-interpelle-pour-les-memes-faits-au-printemps-1433858"
+     "nom": "Actu17 (BFMTV, La Provence)",
+     "url": "https://actu17.fr/faits-divers/marseille-un-jeune-homme-tue-et-quatre-blesses-dans-une-explosion-au-milieu-d-un-feu-a-la-plaine.html"
     },
     {
-     "nom": "Actu Tours"
+     "nom": "Destimed",
+     "url": "https://www.destimed.fr/marseille-explosion-mortelle-a-la-plaine-les-riverains-en-colere-et-un-dispositif-de-soutien-aux-victimes-active/"
     },
     {
-     "nom": "La Nouvelle République"
+     "nom": "TF1 Info"
+    },
+    {
+     "nom": "Benoît Payan (X)"
     }
    ],
-   "teaser": "24/11 : une gendarme agressée pendant son jogging",
+   "teaser": "Vendredi soir, une bonbonne de gaz jetée dans un feu",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
@@ -166,30 +159,39 @@
   {
    "type": "dossier",
    "n": 4,
-   "t0": 628.5517241379309,
-   "t1": 783.310344827586,
-   "titre": "Viols d'enfants en direct : 12 arrestations",
-   "categorie": "RÉVÉLATION",
-   "lieu": "France · Asie du Sud-Est",
+   "t0": 669.9310344827586,
+   "t1": 843.7241379310344,
+   "titre": "Malm arrêté et expulsé : la polémique",
+   "categorie": "POLITIQUE",
+   "lieu": "Paris · Stockholm",
    "chiffre": {
-    "valeur": "20 ans",
-    "libelle": "de réclusion encourus"
+    "valeur": "24 h",
+    "libelle": "entre l'arrestation et l'expulsion"
    },
    "faits": [
-    "12 hommes de 30 à 72 ans arrêtés le 1er décembre",
-    "Ils payaient des viols d'enfants filmés en direct",
-    "Opération OFMIN et parquet de Paris, avec le FBI",
-    "Jusqu'à plusieurs milliers d'euros par viol"
+    "Interpellé jeudi soir à Paris, à la sortie d'une réunion",
+    "Visé par une interdiction administrative du territoire",
+    "Expulsé vers Stockholm vendredi après-midi",
+    "Le 7 octobre, « acte de libération », selon i24NEWS"
    ],
    "sources": [
     {
-     "nom": "Police & Réalités"
+     "nom": "AFP (La Gazette France, Sud Radio)",
+     "url": "https://www.lagazettefrance.fr/article/le-militant-suedois-andreas-malm-expulse-vers-stockholm"
     },
     {
-     "nom": "Imaz Press"
+     "nom": "Le Tribunal du Net (Euronews)",
+     "url": "https://www.letribunaldunet.fr/politique/andreas-malm-interpelle-paris-interdiction-territoire-qui-est-il.html"
+    },
+    {
+     "nom": "i24NEWS",
+     "url": "https://www.i24news.tv/fr/actu/france/artc-france-l-universitaire-suedois-andreas-malm-interdit-de-territoire-et-arrete"
+    },
+    {
+     "nom": "Novara Media"
     }
    ],
-   "teaser": "12 hommes de 30 à 72 ans arrêtés le 1er décembre",
+   "teaser": "Interpellé jeudi soir à Paris, à la sortie d'une réunion",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
@@ -207,42 +209,35 @@
   {
    "type": "dossier",
    "n": 5,
-   "t0": 783.310344827586,
-   "t1": 946.3448275862067,
-   "titre": "Sarov : explosion au cœur de la bombe russe",
-   "categorie": "GÉOPOLITIQUE",
-   "lieu": "Sarov (Russie) · Paris",
+   "t0": 843.7241379310344,
+   "t1": 999.3103448275862,
+   "titre": "F-16 abattu ou accident près d'Ormuz ?",
+   "categorie": "GUERRE",
+   "lieu": "Détroit d'Ormuz",
    "chiffre": {
-    "valeur": "5 morts",
-    "libelle": "au centre nucléaire militaire russe"
+    "valeur": "1 F-16",
+    "libelle": "perdu, pilote repêché par un drone naval"
    },
    "faits": [
-    "Explosion le 3 décembre au centre nucléaire de Sarov",
-    "Moscou parle d'« autodétonation » d'une charge de poudre",
-    "Précédent de 2019 : 5 ingénieurs de Sarov tués",
-    "Paris convoque le chargé d'affaires russe"
+    "Un F-16 américain tombé près d'Ormuz le 4 décembre",
+    "Pilote sauvé par un bateau-drone américain",
+    "Abattu par l'Iran ou accident : inconnu à ce stade",
+    "Un F-15E déjà abattu par l'Iran en avril"
    ],
    "sources": [
     {
-     "nom": "AP",
-     "url": "https://www.breitbart.com/europe/2026/12/04/blast-inside-russias-main-nuclear-research-center-kills-five/"
+     "nom": "Air & Space Forces Magazine",
+     "url": "https://www.airandspaceforces.com/us-air-force-f-16-downed-near-iran-pilot-rescued-drone-boat/"
     },
     {
-     "nom": "Reuters (Spokesman-Review)",
-     "url": "https://www.spokesman.com/stories/2026/dec/03/five-dead-at-russian-nuclear-arms-research-facilit/"
+     "nom": "The Wall Street Journal (via Reuters / The Star)",
+     "url": "https://www.thestar.com.my/news/world/2026/12/05/f-16-goes-down-near-iran-pilot-rescued-by-drone-boat-wsj-reports"
     },
     {
-     "nom": "NBC News",
-     "url": "https://www.nbcnews.com/world/russia/russian-nuclear-research-center-sarov-nizhny-novgorod-emergency-fire-rcna612771"
-    },
-    {
-     "nom": "Euronews"
-    },
-    {
-     "nom": "The Moscow Times"
+     "nom": "i24NEWS"
     }
    ],
-   "teaser": "Explosion le 3 décembre au centre nucléaire de Sarov",
+   "teaser": "Un F-16 américain tombé près d'Ormuz le 4 décembre",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
@@ -260,38 +255,39 @@
   {
    "type": "dossier",
    "n": 6,
-   "t0": 946.3448275862067,
-   "t1": 1106.4827586206895,
-   "titre": "CHU de Bordeaux : 4 millions de dossiers volés",
-   "categorie": "CYBER",
-   "lieu": "Bordeaux (Gironde)",
+   "t0": 999.3103448275862,
+   "t1": 1206.6206896551723,
+   "titre": "Clichy : l'élue enceinte menacée",
+   "categorie": "SCANDALE",
+   "lieu": "Clichy-la-Garenne (Hauts-de-Seine)",
    "chiffre": {
-    "valeur": "3,96 M",
-    "libelle": "fiches patients revendiquées par les pirates"
+    "valeur": "6 mois",
+    "libelle": "de grossesse : l'élue menacée de viol"
    },
    "faits": [
-    "Intrusion détectée le 23 novembre",
-    "30 Go exfiltrés, dont 2 Go de dossiers patients",
-    "3,46 millions de n° de Sécu revendiqués",
-    "Les fichiers circulent sur un forum"
+    "Julie Martinez, élue PS, agressée mercredi",
+    "Elle avait révélé l'affaire des fausses procurations",
+    "L'agresseur : « Tu ne deviendras pas maire »",
+    "Olivier Faure : « Au nom de qui ? »"
    ],
    "sources": [
     {
-     "nom": "Clubic",
-     "url": "https://www.clubic.com/actualite-642019-le-chu-de-bordeaux-confirme-le-vol-de-donnees-de-patients.html"
+     "nom": "Actu17",
+     "url": "https://actu17.fr/faits-divers/clichy-la-garenne-enceinte-l-elue-ps-julie-martinez-qui-a-revele-l-affaire-des-fausses-procurations-agressee-devant-chez-elle.html"
     },
     {
-     "nom": "Journal du Geek",
-     "url": "https://www.journaldugeek.com/2026/12/01/le-chu-de-bordeaux-sest-fait-voler-30-go-de-donnees-des-millions-de-dossiers-medicaux-sont-dans-la-nature/"
+     "nom": "L'essentiel (AFP)",
+     "url": "https://www.lessentiel.lu/fr/story/france-tu-ne-deviendras-pas-maire-une-elue-enceinte-agressee-103679436"
     },
     {
-     "nom": "Le Quotidien du Médecin"
+     "nom": "Crimesite",
+     "url": "https://crimesite.com/fr/elue-ps-agressee-a-clichy-la-garenne-apres-revelations-sur-fraudes-electorales-58324127"
     },
     {
-     "nom": "Le Monde Informatique"
+     "nom": "Linfo.re"
     }
    ],
-   "teaser": "Intrusion détectée le 23 novembre",
+   "teaser": "Julie Martinez, élue PS, agressée mercredi",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
@@ -303,113 +299,25 @@
     {
      "ecran": 13,
      "focus": 0
-    }
-   ]
-  },
-  {
-   "type": "dossier",
-   "n": 7,
-   "t0": 1106.4827586206895,
-   "t1": 1276.551724137931,
-   "titre": "Arnaque à 35 millions : 15 % promis",
-   "categorie": "SCANDALE",
-   "lieu": "Lyon · Portes-lès-Valence (Drôme)",
-   "chiffre": {
-    "valeur": "35 M€",
-    "libelle": "d'épargne envolée, selon la justice"
-   },
-   "faits": [
-    "4 mises en examen, 2 en détention provisoire",
-    "Jusqu'à 15 % par an promis, dès 1 euro",
-    "Signalées par l'AMF dès mai 2026",
-    "Escroquerie et blanchiment en bande organisée"
-   ],
-   "sources": [
-    {
-     "nom": "MySweetImmo (AFP)",
-     "url": "https://www.mysweetimmo.com/2026/12/04/arnaque-investissement-immobilier-35-millions-lyon/"
     },
-    {
-     "nom": "Upside24",
-     "url": "https://www.upside24.com/articles/seven-at-home-mises-en-examen-escroquerie-35-millions"
-    }
-   ],
-   "teaser": "4 mises en examen, 2 en détention provisoire",
-   "rumeur": false,
-   "revendication": false,
-   "unique": 0,
-   "ecrans": [
     {
      "ecran": 14,
-     "focus": null
-    },
-    {
-     "ecran": 15,
-     "focus": 0
-    }
-   ]
-  },
-  {
-   "type": "dossier",
-   "n": 8,
-   "t0": 1276.551724137931,
-   "t1": 1457.3793103448274,
-   "titre": "Le Pen : l'entourage qui dérange",
-   "categorie": "RÉVÉLATION",
-   "lieu": "Paris · Rome",
-   "chiffre": {
-    "valeur": "< 5 mois",
-    "libelle": "avant le 1er tour de la présidentielle"
-   },
-   "faits": [
-    "Kotarac au mariage d'un ex-GUD à Rome",
-    "Un courriel confidentiel de Beauvau retrouvé à Rome",
-    "Perquisition chez Ambroise de Rancourt",
-    "Bardella dément et porte plainte"
-   ],
-   "sources": [
-    {
-     "nom": "Boursorama (AFP)"
-    },
-    {
-     "nom": "Mediapart"
-    },
-    {
-     "nom": "Libération"
-    },
-    {
-     "nom": "Le Monde"
-    }
-   ],
-   "teaser": "Kotarac au mariage d'un ex-GUD à Rome",
-   "rumeur": false,
-   "revendication": false,
-   "unique": 0,
-   "ecrans": [
-    {
-     "ecran": 16,
-     "focus": null
-    },
-    {
-     "ecran": 17,
-     "focus": 0
+     "focus": 1
     }
    ]
   },
   {
    "type": "cloture",
-   "t0": 1457.3793103448274,
-   "t1": 1510.3448275862067
+   "t0": 1206.6206896551723,
+   "t1": 1265.3793103448274
   }
  ],
  "ticker": [
-  "Vannes : un banquet sous siège",
-  "Maternelle : viols présumés, alerte enterrée",
-  "Tours : six jours entre deux agressions",
-  "Viols d'enfants en direct : 12 arrestations",
-  "Sarov : explosion au cœur de la bombe russe",
-  "CHU de Bordeaux : 4 millions de dossiers volés",
-  "Arnaque à 35 millions : 15 % promis",
-  "Le Pen : l'entourage qui dérange"
+  "Arnault : les messages qui accusent",
+  "Policier poignardé par un cambrioleur",
+  "La Plaine : le feu de joie mortel",
+  "Malm arrêté et expulsé : la polémique",
+  "F-16 abattu ou accident près d'Ormuz ?",
+  "Clichy : l'élue enceinte menacée"
  ]
 }
