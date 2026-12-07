@@ -2,51 +2,57 @@
  "version": 1,
  "lang": "fr",
  "edition": "france",
- "date": "2026-12-06T19:00:00.000Z",
+ "date": "2026-12-07T19:00:00.000Z",
  "wpm": 145,
- "duree": 1888.1379310344826,
+ "duree": 1482.6206896551723,
  "segments": [
   {
    "type": "ouverture",
    "t0": 0,
-   "t1": 68.6896551724138
+   "t1": 67.44827586206897
   },
   {
    "type": "dossier",
    "n": 1,
-   "t0": 68.6896551724138,
-   "t1": 501.10344827586204,
-   "titre": "Arnault : les messages qui accusent",
+   "t0": 67.44827586206897,
+   "t1": 382.7586206896552,
+   "titre": "Bolloré giflé au tribunal",
    "categorie": "SCANDALE",
-   "lieu": "Lyon · Assemblée nationale",
+   "lieu": "Tribunal de Paris · Batignolles",
    "chiffre": {
-    "valeur": "3 h",
-    "libelle": "après la rixe mortelle"
+    "valeur": "10 ans",
+    "libelle": "de prison encourus pour corruption"
    },
    "faits": [
-    "Messages Signal révélés par Le Figaro le 4 décembre",
-    "Selon BFMTV : la rue, « plus concret »",
-    "« Supp la conv stp », selon i24NEWS",
-    "Retailleau : « impossible qu'on laisse siéger »"
+    "Giflé juste avant l'ouverture de son procès",
+    "« Vous avez volé Michel Rocard »",
+    "Jugé du 7 au 17 décembre pour corruption",
+    "Darmanin : « Rien ne peut la justifier »"
    ],
    "sources": [
     {
-     "nom": "Le Figaro / BFMTV (via AFP)",
-     "url": "https://actu.orange.fr/societe/fait-divers/mort-de-quentin-deranque-les-messages-de-raphael-arnault-apres-les-affrontements-devoiles-6medias-CNT000002udqLk.html"
+     "nom": "franceinfo / France Télévisions",
+     "url": "https://www.franceinfo.fr/economie/vincent-bollore/vous-avez-vole-michel-rocard-le-milliardaire-vincent-bollore-gifle-a-son-arrivee-au-tribunal-de-paris-pour-son-proces-pour-corruption-au-togo_8318328.html"
     },
     {
-     "nom": "AFP (Orange Actu)",
-     "url": "https://actu.orange.fr/politique/mort-de-quentin-deranque-quot-impossible-qu-on-laisse-sieger-quot-raphael-arnault-juge-retailleau-CNT000002udlSi.html"
+     "nom": "France 24 (AFP)",
+     "url": "https://www.france24.com/fr/france/20261207-le-milliardaire-fran%C3%A7ais-vincent-bollor%C3%A9-jug%C3%A9-%C3%A0-paris-pour-corruption-au-togo"
     },
     {
-     "nom": "i24NEWS",
-     "url": "https://www.i24news.tv/fr/actu/france/artc-mort-de-quentin-deranque-raphael-arnault-aurait-felicite-ses-militants-puis-demande-d-effacer-les-messages"
+     "nom": "Le Club des juristes",
+     "url": "https://www.leclubdesjuristes.com/?p=18572"
     },
     {
-     "nom": "BFMTV"
+     "nom": "Ouest-France"
+    },
+    {
+     "nom": "Europe 1"
+    },
+    {
+     "nom": "L'Obs"
     }
    ],
-   "teaser": "Messages Signal révélés par Le Figaro le 4 décembre",
+   "teaser": "Giflé juste avant l'ouverture de son procès",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
@@ -72,31 +78,36 @@
   {
    "type": "dossier",
    "n": 2,
-   "t0": 501.10344827586204,
-   "t1": 751.448275862069,
-   "titre": "Policier poignardé par un cambrioleur",
+   "t0": 382.7586206896552,
+   "t1": 652.1379310344828,
+   "titre": "Nîmes : tué pour une moquerie",
    "categorie": "FAIT DIVERS",
-   "lieu": "Agglomération de Toulouse",
+   "lieu": "Nîmes (Gard) · rue du Cirque-Romain",
    "chiffre": {
-    "valeur": "3",
-    "libelle": "coups de couteau, selon CNEWS"
+    "valeur": "22 ans",
+    "libelle": "Valentin, employé municipal"
    },
    "faits": [
-    "Cambriolage chez une dame âgée en Ehpad",
-    "Un policier de la BAC poignardé au bras et au thorax",
-    "Dix points de suture, selon La Dépêche",
-    "Deux sans-papiers arrêtés, selon CNEWS"
+    "Poignardé vers 1 h du matin, en plein centre-ville",
+    "Couteau de boucher, touché au cœur, selon ICI",
+    "Deux suspects de 18 ans en garde à vue",
+    "Minute de silence mardi midi à Nîmes"
    ],
    "sources": [
     {
-     "nom": "CNEWS",
-     "url": "https://www.cnews.fr/faits-divers/2026-12-06/haute-garonne-un-policier-blesse-coups-de-couteau-par-un-cambrioleur-deux"
+     "nom": "Actu17",
+     "url": "https://actu17.fr/enquetes/jeune-homme-poignarde-a-mort-a-nimes-le-petit-ami-d-une-femme-moquee-dans-la-rue-soupconne-d-avoir-porte-le-coup-mortel.html"
     },
     {
-     "nom": "La Dépêche du Midi"
+     "nom": "France 3 Occitanie",
+     "url": "https://france3-regions.franceinfo.fr/occitanie/gard/nimes/meurtre-d-un-employe-municipal-lors-d-une-rixe-un-jeune-couple-de-18-ans-interpelle-et-place-en-garde-a-vue-3462023.html"
+    },
+    {
+     "nom": "ICI Gard Lozère / franceinfo (via Quartz)",
+     "url": "https://fr.qz.com/suspects-presentes-justice-mort-valentin-nimes-120726"
     }
    ],
-   "teaser": "Cambriolage chez une dame âgée en Ehpad",
+   "teaser": "Poignardé vers 1 h du matin, en plein centre-ville",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
@@ -118,38 +129,38 @@
   {
    "type": "dossier",
    "n": 3,
-   "t0": 751.448275862069,
-   "t1": 1022.8965517241379,
-   "titre": "La Plaine : le feu de joie mortel",
-   "categorie": "ACCIDENT",
-   "lieu": "Marseille · place Jean-Jaurès",
+   "t0": 652.1379310344828,
+   "t1": 898.7586206896552,
+   "titre": "Arnault : le gouvernement exige sa démission",
+   "categorie": "POLITIQUE",
+   "lieu": "Paris · Assemblée nationale",
    "chiffre": {
-    "valeur": "1 mort",
-    "libelle": "et 4 blessés, dont deux mineurs"
+    "valeur": "0",
+    "libelle": "désaveu de LFI à ce stade"
    },
    "faits": [
-    "Vendredi soir, une bonbonne de gaz jetée dans un feu",
-    "Un étudiant britannique de 21 ans tué",
-    "Les riverains avaient alerté la police, selon La Provence",
-    "Payan : « L'État doit agir sans attendre »"
+    "Lefèvre : « se faire relégitimer »",
+    "Retailleau : « il était dans la boucle »",
+    "Bayrou veut que LFI l'oblige à partir",
+    "Silence de La France insoumise"
    ],
    "sources": [
     {
-     "nom": "Actu17 (BFMTV, La Provence)",
-     "url": "https://actu17.fr/faits-divers/marseille-un-jeune-homme-tue-et-quatre-blesses-dans-une-explosion-au-milieu-d-un-feu-a-la-plaine.html"
+     "nom": "franceinfo",
+     "url": "https://www.franceinfo.fr/faits-divers/mort-de-quentin-militant-identitaire-agresse-a-lyon/mort-de-quentin-deranque-le-depute-raphael-arnault-doit-demissionner-assure-le-porte-parole-du-gouvernement_8317083.html"
     },
     {
-     "nom": "Destimed",
-     "url": "https://www.destimed.fr/marseille-explosion-mortelle-a-la-plaine-les-riverains-en-colere-et-un-dispositif-de-soutien-aux-victimes-active/"
+     "nom": "L'Express (via Orange Actu)",
+     "url": "https://actu.orange.fr/politique/affaire-quentin-deranque-retailleau-bayrou-lefevre-ils-reclament-le-depart-de-raphael-arnault-l-express-via-6medias-CNT000002ueavp.html"
     },
     {
-     "nom": "TF1 Info"
+     "nom": "CNews"
     },
     {
-     "nom": "Benoît Payan (X)"
+     "nom": "Le Figaro"
     }
    ],
-   "teaser": "Vendredi soir, une bonbonne de gaz jetée dans un feu",
+   "teaser": "Lefèvre : « se faire relégitimer »",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
@@ -171,39 +182,40 @@
   {
    "type": "dossier",
    "n": 4,
-   "t0": 1022.8965517241379,
-   "t1": 1293.5172413793102,
-   "titre": "Malm arrêté et expulsé : la polémique",
-   "categorie": "POLITIQUE",
-   "lieu": "Paris · Stockholm",
+   "t0": 898.7586206896552,
+   "t1": 1185.9310344827586,
+   "titre": "Sarkozy : « un scandale d'État unique »",
+   "categorie": "SCANDALE",
+   "lieu": "Cour d'appel de Paris",
    "chiffre": {
-    "valeur": "24 h",
-    "libelle": "entre l'arrestation et l'expulsion"
+    "valeur": "578 pages",
+    "libelle": "d'arrêt contre un ancien président"
    },
    "faits": [
-    "Interpellé jeudi soir à Paris, à la sortie d'une réunion",
-    "Visé par une interdiction administrative du territoire",
-    "Expulsé vers Stockholm vendredi après-midi",
-    "Le 7 octobre, « acte de libération », selon i24NEWS"
+    "5 ans ferme, 100 000 € d'amende, inéligible",
+    "« Unique bénéficiaire » d'un pacte corruptif",
+    "Pas de mandat de dépôt, pourvoi en cassation",
+    "Sarkozy : il n'a « jamais » trahi les Français"
    ],
    "sources": [
     {
-     "nom": "AFP (La Gazette France, Sud Radio)",
-     "url": "https://www.lagazettefrance.fr/article/le-militant-suedois-andreas-malm-expulse-vers-stockholm"
+     "nom": "AFP (Sud Radio, La Gazette France)",
+     "url": "https://www.sudradio.fr/sud-radio/affaire-libyenne-pourquoi-la-cour-dappel-a-condamne-nicolas-sarkozy"
     },
     {
-     "nom": "Le Tribunal du Net (Euronews)",
-     "url": "https://www.letribunaldunet.fr/politique/andreas-malm-interpelle-paris-interdiction-territoire-qui-est-il.html"
+     "nom": "Mediapart (via Connection ivoirienne)",
+     "url": "https://connectionivoirienne.net/2026/12/02/sarkozy-a-t-il-fait-tomber-kadhafi-pour-eviter-detre-rattrape-par-les-revelations-du-guide-libyen/"
     },
     {
-     "nom": "i24NEWS",
-     "url": "https://www.i24news.tv/fr/actu/france/artc-france-l-universitaire-suedois-andreas-malm-interdit-de-territoire-et-arrete"
+     "nom": "Le Club des juristes",
+     "url": "https://www.leclubdesjuristes.com/?p=18805"
     },
     {
-     "nom": "Novara Media"
+     "nom": "AFP (DH)",
+     "url": "https://www.dhnet.be/dernieres-depeches/2026/12/04/affaire-libyenne-sarkozy-nacceptera-jamais-quon-laccuse-davoir-trahi-les-francais-OPD6HLPH6FB5BLFWIDQ44UKDQU/"
     }
    ],
-   "teaser": "Interpellé jeudi soir à Paris, à la sortie d'une réunion",
+   "teaser": "5 ans ferme, 100 000 € d'amende, inéligible",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
@@ -219,129 +231,78 @@
     {
      "ecran": 13,
      "focus": 1
+    },
+    {
+     "ecran": 14,
+     "focus": 2
     }
    ]
   },
   {
    "type": "dossier",
    "n": 5,
-   "t0": 1293.5172413793102,
-   "t1": 1510.3448275862067,
-   "titre": "F-16 abattu ou accident près d'Ormuz ?",
-   "categorie": "GUERRE",
-   "lieu": "Détroit d'Ormuz",
+   "t0": 1185.9310344827586,
+   "t1": 1420.9655172413793,
+   "titre": "Heaulme mort : ses secrets enterrés",
+   "categorie": "FAIT DIVERS",
+   "lieu": "Maison centrale d'Ensisheim (Haut-Rhin)",
    "chiffre": {
-    "valeur": "1 F-16",
-    "libelle": "perdu, pilote repêché par un drone naval"
+    "valeur": "11",
+    "libelle": "homicides, et un procès qui n'aura jamais lieu"
    },
    "faits": [
-    "Un F-16 américain tombé près d'Ormuz le 4 décembre",
-    "Pilote sauvé par un bateau-drone américain",
-    "Abattu par l'Iran ou accident : inconnu à ce stade",
-    "Un F-15E déjà abattu par l'Iran en avril"
+    "Retrouvé mort dans sa cellule ce lundi, à 67 ans",
+    "11 homicides entre 1984 et 1992",
+    "Affaire Jean-Joseph Clément : plus de procès",
+    "« Un scandale de n'avoir rien fait avant »"
    ],
    "sources": [
     {
-     "nom": "Air & Space Forces Magazine",
-     "url": "https://www.airandspaceforces.com/us-air-force-f-16-downed-near-iran-pilot-rescued-drone-boat/"
+     "nom": "Le Club des juristes",
+     "url": "https://www.leclubdesjuristes.com/en-bref/deces-du-tueur-en-serie-francis-heaulme-extinction-de-laction-publique-18904/"
     },
     {
-     "nom": "The Wall Street Journal (via Reuters / The Star)",
-     "url": "https://www.thestar.com.my/news/world/2026/12/05/f-16-goes-down-near-iran-pilot-rescued-by-drone-boat-wsj-reports"
+     "nom": "France 3 Provence-Alpes",
+     "url": "https://france3-regions.franceinfo.fr/provence-alpes-cote-d-azur/vaucluse/c-est-un-scandale-de-n-avoir-rien-fait-avant-la-mort-de-francis-heaulme-marque-l-arret-des-poursuites-pour-le-meurtre-de-jean-joseph-clement-dans-le-vaucluse-3461978.html"
     },
     {
-     "nom": "i24NEWS"
+     "nom": "BFMTV (via Orange Actu)",
+     "url": "https://actu.orange.fr/societe/fait-divers/le-tueur-en-serie-francis-heaulme-est-mort-en-detention-a-l-age-de-67-ans-6medias-CNT000002ueEY6.html"
+    },
+    {
+     "nom": "AFP (blue News)"
     }
    ],
-   "teaser": "Un F-16 américain tombé près d'Ormuz le 4 décembre",
+   "teaser": "Retrouvé mort dans sa cellule ce lundi, à 67 ans",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
    "ecrans": [
     {
-     "ecran": 14,
-     "focus": null
-    },
-    {
      "ecran": 15,
-     "focus": 0
+     "focus": null
     },
     {
      "ecran": 16,
-     "focus": 1
-    }
-   ]
-  },
-  {
-   "type": "dossier",
-   "n": 6,
-   "t0": 1510.3448275862067,
-   "t1": 1829.3793103448274,
-   "titre": "Clichy : l'élue enceinte menacée",
-   "categorie": "SCANDALE",
-   "lieu": "Clichy-la-Garenne (Hauts-de-Seine)",
-   "chiffre": {
-    "valeur": "6 mois",
-    "libelle": "de grossesse : l'élue menacée de viol"
-   },
-   "faits": [
-    "Julie Martinez, élue PS, agressée mercredi",
-    "Elle avait révélé l'affaire des fausses procurations",
-    "L'agresseur : « Tu ne deviendras pas maire »",
-    "Olivier Faure : « Au nom de qui ? »"
-   ],
-   "sources": [
-    {
-     "nom": "Actu17",
-     "url": "https://actu17.fr/faits-divers/clichy-la-garenne-enceinte-l-elue-ps-julie-martinez-qui-a-revele-l-affaire-des-fausses-procurations-agressee-devant-chez-elle.html"
-    },
-    {
-     "nom": "L'essentiel (AFP)",
-     "url": "https://www.lessentiel.lu/fr/story/france-tu-ne-deviendras-pas-maire-une-elue-enceinte-agressee-103679436"
-    },
-    {
-     "nom": "Crimesite",
-     "url": "https://crimesite.com/fr/elue-ps-agressee-a-clichy-la-garenne-apres-revelations-sur-fraudes-electorales-58324127"
-    },
-    {
-     "nom": "Linfo.re"
-    }
-   ],
-   "teaser": "Julie Martinez, élue PS, agressée mercredi",
-   "rumeur": false,
-   "revendication": false,
-   "unique": 0,
-   "ecrans": [
-    {
-     "ecran": 17,
-     "focus": null
-    },
-    {
-     "ecran": 18,
      "focus": 0
     },
     {
-     "ecran": 19,
+     "ecran": 17,
      "focus": 1
-    },
-    {
-     "ecran": 20,
-     "focus": 2
     }
    ]
   },
   {
    "type": "cloture",
-   "t0": 1829.3793103448274,
-   "t1": 1888.1379310344826
+   "t0": 1420.9655172413793,
+   "t1": 1482.6206896551723
   }
  ],
  "ticker": [
-  "Arnault : les messages qui accusent",
-  "Policier poignardé par un cambrioleur",
-  "La Plaine : le feu de joie mortel",
-  "Malm arrêté et expulsé : la polémique",
-  "F-16 abattu ou accident près d'Ormuz ?",
-  "Clichy : l'élue enceinte menacée"
+  "Bolloré giflé au tribunal",
+  "Nîmes : tué pour une moquerie",
+  "Arnault : le gouvernement exige sa démission",
+  "Sarkozy : « un scandale d'État unique »",
+  "Heaulme mort : ses secrets enterrés"
  ]
 }

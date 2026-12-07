@@ -1,24 +1,23 @@
 TITRE (3 options, la 1re recommandée)
-1. « Plus concret la rue » : les messages qui font trembler LFI
-2. Arnault, Marseille, Clichy : la France des alertes ignorées
-3. Un député, une rixe mortelle et « Supp la conv stp »
+1. Bolloré giflé au tribunal : ce que la gifle va faire oublier
+2. Une gifle, un scandale d'État, un tueur qui emporte ses secrets
+3. « Vous avez volé Michel Rocard » : la justice des puissants
 
 DESCRIPTION
-Trois heures après la rixe mortelle de Lyon, le député insoumis Raphaël Arnault aurait écrit que la rue était « plus concrète » que l'Assemblée, selon des messages révélés par Le Figaro et BFMTV. Retailleau réclame sa démission. Ce soir dans le Journal du NON, les faits, la défense, et la question qui dérange.
+Vincent Bolloré giflé dans l'enceinte du tribunal de Paris, quelques minutes avant son procès pour corruption. Mais derrière l'image, treize ans de procédure, un plaider-coupable refusé en 2021 et une question : la justice est-elle la même pour tous ? Ce soir dans le Journal du NON : les faits, l'analyse, et ce que personne ne relie.
 
 Au programme :
-• Affaire Arnault : les messages Signal, « Supp la conv stp » selon i24NEWS, et la bataille politique
-• Près de Toulouse : un policier de la BAC poignardé au thorax en arrêtant des cambrioleurs chez une dame âgée
-• Marseille, La Plaine : une bonbonne de gaz dans un feu, un étudiant de 21 ans tué, alors que les riverains avaient alerté
-• Andreas Malm arrêté à Paris et expulsé en 24 heures : fermeté ou dérive ?
-• F-16 américain perdu près d'Ormuz : abattu par l'Iran ou accident ?
-• Clichy-la-Garenne : une élue enceinte menacée devant chez elle, « ce qu'on m'a demandé de te faire »
+• Bolloré giflé au tribunal : « Vous avez volé Michel Rocard », et le procès du port de Lomé
+• Nîmes : Valentin, 22 ans, tué d'un coup de couteau pour une moquerie. Meurtre ou assassinat ?
+• Affaire Arnault : le gouvernement exige la démission du député insoumis, LFI se tait
+• Sarkozy : « un scandale d'État unique dans l'histoire de la Ve République », ce que disent les 578 pages
+• Francis Heaulme mort en prison : le procès qui n'aura jamais lieu, et l'ombre de Patrick Dils
 
 Les faits sont sourcés, les avis sont assumés. Toutes les sources sont citées à l'antenne.
 
-Raphaël Arnault, LFI, Quentin Deranque, Jeune Garde, Retailleau, Assemblée nationale, policier poignardé, BAC, Toulouse, Marseille, La Plaine, explosion, Benoît Payan, Andreas Malm, expulsion, Laurent Nuñez, F-16, Ormuz, Iran, Clichy-la-Garenne, Julie Martinez, fausses procurations, Olivier Faure, actualité France, Journal du NON, live
+Vincent Bolloré, gifle tribunal, procès Bolloré, corruption, Havas, Michel Rocard, Darmanin, Nîmes, Valentin, coup de couteau, Raphaël Arnault, Mathieu Lefèvre, LFI, Quentin Deranque, Nicolas Sarkozy, Kadhafi, financement libyen, scandale d'État, Francis Heaulme, Patrick Dils, cold case, justice, actualité France, Journal du NON, live
 
-#JournalDuNON #Arnault #LFI #Marseille #Clichy #France #Actualité
+#JournalDuNON #Bolloré #Sarkozy #Heaulme #Justice #France #Actualité
 
 CHAMP MOTS-CLÉS DE YOUTUBE STUDIO (à coller tel quel)
-Raphaël Arnault,LFI,Quentin Deranque,Jeune Garde,Retailleau,Assemblée nationale,policier poignardé,BAC Toulouse,Marseille La Plaine,explosion Marseille,Benoît Payan,Andreas Malm,expulsion,Nuñez,F-16 Ormuz,Iran,Clichy-la-Garenne,Julie Martinez,fausses procurations,Olivier Faure,actualité France,Journal du NON
+Vincent Bolloré,gifle Bolloré,procès Bolloré,corruption,Michel Rocard,Darmanin,Nîmes,Valentin,Raphaël Arnault,Mathieu Lefèvre,LFI,Nicolas Sarkozy,Kadhafi,financement libyen,scandale d'État,Francis Heaulme,Patrick Dils,cold case,justice,actualité France,Journal du NON

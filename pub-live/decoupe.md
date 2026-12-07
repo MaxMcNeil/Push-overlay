@@ -2,42 +2,36 @@
 
 Les passages ci-dessous sont marqués 🎬 / 📼 au prompteur : les lire MOT POUR MOT pour que le découpage automatique les retrouve.
 
-## 🎬 S1 — « Plus concret la rue » : les messages du député Arnault
-Trois heures après la rixe mortelle de Lyon, le député LFI Raphaël Arnault aurait écrit que la rue était « plus concrète » que l'Assemblée, puis demandé d'effacer la conversation. Ce que révèlent les messages.
-#Arnault #LFI #QuentinDeranque #France
+## 🎬 S1 — Bolloré avait reconnu les faits… puis il a tout contesté
+Giflé au tribunal juste avant son procès pour corruption, Vincent Bolloré avait pourtant reconnu les faits en 2021 dans un plaider-coupable refusé par la juge. Treize ans de procédure.
+#Bolloré #Justice #Corruption #France
 
-> Voici ce que révèlent les messages du député insoumis Raphaël Arnault, après la rixe qui a coûté la vie à Quentin Deranque. Selon BFMTV, le député figurait dans plusieurs conversations avec des personnes aujourd'hui poursuivies dans ce dossier. À 21 h 17, ce soir-là, alors que Quentin est encore en vie à l'hôpital, il réagit à une vidéo des affrontements par cette phrase sur la rue. Trois minutes plus tard : « Force en vrai », suivi de plusieurs émoticônes. Le contenu de ces messages a été confirmé à l'AFP par une source proche du dossier. Et selon i24NEWS, il aurait ensuite demandé à l'un de ses interlocuteurs d'effacer la conversation : « Supp la conv stp ».
+> Et voici ce qui rend ce dossier explosif. En 2021, Vincent Bolloré avait reconnu les faits. Oui, reconnu. Il avait accepté un plaider-coupable, avec une amende de 375 000 euros, pour éviter un procès public. Mais la juge a refusé, en estimant que les faits avaient « gravement porté atteinte à l'ordre public économique » et « à la souveraineté du Togo ». Son groupe, lui, a payé 12 millions d'euros pour solder les poursuites. Depuis, le milliardaire a changé de stratégie : il conteste tout. Recours, demandes de nullité, et en mai 2026, selon le Club des juristes, une plainte contre les magistrats qui avaient refusé son plaider-coupable. Puis, la semaine dernière, une tentative de récusation de ses juges, que le parquet qualifie de « manœuvre ». Treize ans de procédure.
 
-## 🎬 S2 — « Ce qu'on m'a demandé de te faire » : qui a envoyé l'agresseur ?
-Julie Martinez, élue PS enceinte qui avait révélé l'affaire des fausses procurations à Clichy, menacée devant chez elle. « Tu ne deviendras pas maire ». Olivier Faure : « Au nom de qui ? »
-#Clichy #JulieMartinez #Politique #France
+## 🎬 S2 — Nîmes : l'aller-retour qui change tout
+Valentin, 22 ans, tué d'un coup de couteau à Nîmes après une moquerie. Selon ICI, le suspect serait remonté chercher un couteau de boucher. Meurtre ou assassinat ?
+#Nîmes #Valentin #Justice #France
 
-> Relisez la phrase. « Ce qu'on m'a demandé de te faire ». Quelqu'un aurait donc demandé. Un homme qui agit seul ne dit pas ça. Et une simple tentative de vol de sac ne s'accompagne pas d'un « tu ne deviendras pas maire ». « Au nom de qui le suspect a-t-il agi ? », demande ouvertement le premier secrétaire du Parti socialiste, Olivier Faure. Et le calendrier ajoute au malaise. Selon Crimesite, qui s'appuie sur Actu17, l'agression intervient avant une audience décisive dans l'affaire des fausses procurations, celle-là même que l'élue a dénoncée. Une élue qui dénonce une fraude électorale. Une audience qui approche. Et un homme qui l'attend devant chez elle en disant qu'on lui a « demandé » quelque chose.
+> À Nîmes, Valentin, 22 ans, a été tué d'un coup de couteau pour une moquerie, et un détail change tout. Entre la moquerie et le coup de couteau, il y a un aller-retour. Le couple rentre. Il prend, selon ICI, un couteau de boucher. Il redescend. Ce n'est pas un coup de sang au milieu d'une bagarre : c'est un temps de réflexion, une arme qu'il faut aller chercher, et un retour. En droit français, la différence entre un meurtre et un assassinat, c'est précisément la préméditation. Aujourd'hui, la qualification retenue est celle de meurtre. Le juge d'instruction dira si cet aller-retour change la donne. Mais la question est posée.
 
-## 🎬 S3 — Marseille : les riverains avaient alerté, un étudiant est mort
-Une bonbonne de gaz jetée dans un « feu de joie » à La Plaine : un étudiant de 21 ans tué, deux ados blessés. Les riverains avaient alerté la police. Benoît Payan : « L'État doit agir ».
-#Marseille #LaPlaine #Explosion #France
+## 🎬 S3 — Heaulme est mort : l'innocent qui a fait 15 ans à sa place
+Francis Heaulme, condamné pour 11 homicides, est mort en prison. Patrick Dils, lui, avait passé 15 ans derrière les barreaux pour un double meurtre dont il était innocent.
+#Heaulme #PatrickDils #Justice #France
 
-> Mais voici ce qui rend ce drame insupportable. Selon La Provence, le collectif des riverains de La Plaine avait multiplié les alertes auprès de la police municipale et de la police nationale, au sujet de ces feux allumés régulièrement sur la place. Des alertes. Répétées. Et rien. Le maire de Marseille, Benoît Payan, a réagi sur X : « La situation est depuis de trop nombreuses semaines insupportable dans le quartier de la Plaine. Elle met en danger les habitants, les commerçants, les forces de secours et de sécurité ». Et il conclut : « L'État doit agir sans attendre de nouvelle tragédie ».
+> Souvenez-vous de Patrick Dils. En 1986, à Montigny-lès-Metz, deux enfants de huit ans sont tués. Patrick Dils, seize ans, est condamné. Il passe quinze ans en prison avant d'être acquitté en 2002. Et il faudra attendre 2017 pour que Francis Heaulme soit condamné à la perpétuité pour ce double meurtre. Quinze ans de prison pour un innocent, trente et un ans d'attente pour les familles. Et voilà qu'en 2026, un autre dossier s'éteint, faute d'avoir été jugé à temps.
 
-## 🎬 S4 — Expulsé en 24 h : pourquoi pas les autres ?
-Andreas Malm arrêté dans la rue à Paris et expulsé vers Stockholm en moins de 24 heures. Quand l'État veut, il peut. Alors pourquoi tant d'expulsions restent-elles lettre morte ?
-#AndreasMalm #Expulsion #Nuñez #France
+## 📼 VA — Bolloré giflé au tribunal : ce que la gifle va faire oublier
+Vincent Bolloré giflé au tribunal de Paris : « Vous avez volé Michel Rocard ». Mais derrière la gifle, un procès pour corruption au Togo, un plaider-coupable refusé en 2021, 12 millions d'euros payés par son groupe et treize ans de procédure.
+#Bolloré #Justice #Corruption #France
 
-> Ce qui frappe, c'est la vitesse. Quand l'État veut expulser, il peut le faire en vingt-quatre heures. Un universitaire suédois, en un jour. Alors pourquoi tant d'autres décisions d'expulsion restent-elles lettre morte pendant des mois ? Et vous, cette expulsion express : fermeté nécessaire, ou dérive dangereuse ?
+Début : « Vous êtes un voleur, vous avez volé Michel Rocard » : c'est ce qu'a lancé un homme à Vincent Bolloré, juste après l'avoir giflé, ce lundi, dans l'enceinte du tribunal de Paris, quelques minutes avant l'ouverture de son procès pour corruption, selon les journalistes de France Télévisions et de l'AFP présents sur place. La scène se passe vers 12 h 45.
 
-## 📼 VA — Affaire Arnault : les messages qui font trembler LFI
-Mort de Quentin Deranque : les messages Signal du député LFI Raphaël Arnault révélés par Le Figaro et BFMTV. « Plus concret la rue », « Supp la conv stp » selon i24NEWS, Retailleau qui réclame sa démission. Ce qu'on sait, ce que dit la défense, et la question politique.
-#Arnault #LFI #QuentinDeranque #France
+Fin : Une gifle ne se justifie pas. Mais treize ans de procédure non plus. La justice dira si Vincent Bolloré est coupable ; à chacun de dire si cette justice est la même pour tous.
 
-Début : Trois heures après la rixe qui a coûté la vie à Quentin Deranque, un député de la République aurait écrit à ses camarades : « C'est sympa l'Assemblée hein mais bordel c'est quand même plus concret la rue ». Ce message, c'est celui du député insoumis Raphaël Arnault, selon des échanges Signal consultés par BFMTV et révélés vendredi 4 décembre par Le Figaro.
+## 📼 VB — Sarkozy-Kadhafi : ce que disent vraiment les 578 pages
+« Scandale d'État unique dans l'histoire de la Ve République » : ce que contient l'arrêt de la cour d'appel contre Nicolas Sarkozy. Pacte corruptif, immunité présidentielle, Abdallah Senoussi et l'attentat du DC-10 d'UTA.
+#Sarkozy #Kadhafi #Justice #France
 
-Fin : Un homme est mort, des messages sont sortis, et un député refuse de s'expliquer. La justice dira ce qui est pénal ; aux électeurs de dire ce qui est acceptable.
+Début : Un scandale d'État « unique dans l'histoire de la Ve République » : ce sont les mots des juges de la cour d'appel de Paris, à la page 517 d'un arrêt de 578 pages qui condamne Nicolas Sarkozy, selon Mediapart. Le 30 novembre, la cour d'appel a confirmé la peine : cinq ans de prison ferme, 100 000 euros d'amende et cinq ans d'inéligibilité pour association de malfaiteurs, dans l'affaire du financement libyen de la campagne présidentielle de 2007.
 
-## 📼 VB — Clichy : l'élue qui a dénoncé la fraude menacée devant chez elle
-Julie Martinez, élue PS de Clichy-la-Garenne, enceinte de six mois, menacée de viol devant son domicile après avoir révélé l'affaire des fausses procurations. « Tu ne deviendras pas maire ». Un commanditaire ? Ce que l'on sait.
-#Clichy #JulieMartinez #FraudeÉlectorale #France
-
-Début : « Donne-moi ton sac et je ne te ferai pas ce qu'on m'a demandé de te faire » : c'est la phrase qu'aurait prononcée l'homme qui attendait Julie Martinez, élue d'opposition à Clichy-la-Garenne, en bas de chez elle mercredi soir, selon Actu17. Julie Martinez a 33 ans.
-
-Fin : Une élue enceinte, une fraude dénoncée, une audience qui approche, et un homme qui parle de ce qu'on lui a demandé de faire. Tant que personne ne répond à la question « qui ? », cette affaire ne sera pas close.
+Fin : Un pacte avec un dictateur, un attentat qui a tué 54 Français, et un ancien président qui se pourvoit en cassation. L'histoire jugera ; la Cour de cassation, elle, dira le droit.
