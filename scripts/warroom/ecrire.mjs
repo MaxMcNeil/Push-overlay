@@ -129,6 +129,10 @@ async function trier(groupes) {
   guerre, escalade, fuite, révélation, piratage, fait divers grave, insolite et grave, rumeur/complot qui fait le buzz). 0 = banal, sport,
   people sans gravité, promotion, publicité, météo ordinaire, bourse ordinaire.
 - "categorie" : CATASTROPHE, ACCIDENT, SCANDALE, CORRUPTION, POLITIQUE, GÉOPOLITIQUE, GUERRE, RÉVÉLATION, CYBER, FAIT DIVERS, INSOLITE ou RUMEUR.
+  AUCUNE CENSURE : ne baisse JAMAIS la note parce qu'un sujet est sensible, dérangeant, politiquement incorrect, tabou, clivant,
+  contesté, ou parce qu'il vient d'un média alternatif ou étranger. Seul compte le CHOC pour le public. La protection juridique se
+  fait à l'écriture (tout est attribué : « selon X »), jamais en écartant le sujet. Un sujet tiède, consensuel ou institutionnel
+  (annonce, réforme technique, cérémonie, déclaration sans conséquence) vaut 4 au plus, même s'il fait la une ailleurs.
   Échelle MONDIALE : un accident ou un fait divers local avec une seule victime vaut 4 au plus (sauf circonstances inouïes) ;
   une guerre qui s'étend, une catastrophe meurtrière, un scandale d'État, une fuite massive valent 8 à 10.
   CYBER (piratage, rançongiciel, fuite) : 7 à 10 SEULEMENT pour une très grosse affaire (un État, un ministère, une armée, un
@@ -1320,13 +1324,15 @@ async function main() {
   const enFrance = (g) => ED.paysPublic.test(String(g.note.pays || "").trim());      // « chez le public » (France ou Golfe)
   const interet = (g) => (enFrance(g) ? 10 : Number(g.note.interet_fr) || 0);
   // PRIORITÉ AU PUBLIC : à choc égal, un sujet qui se passe chez lui passe devant (+1,5) — demande du 06/12/2026 (« priorité France »)
-  const score = (g) => Number(g.note.choc) + 0.6 * interet(g) + (enFrance(g) ? 1.5 : 0) + (g.officiel ? 0.5 : 0) + Math.min(1.5, g.nb_sources * 0.25);
+  // LE CHOC PRIME (demande du 09/12/2026 : « ce qui prime, c'est le choc ») : la note de choc pèse le plus lourd ; la France reste
+  // favorisée à choc égal, mais un sujet tiède ne passe plus devant un sujet explosif parce qu'il est relayé partout.
+  const score = (g) => 1.5 * Number(g.note.choc) + 0.4 * interet(g) + (enFrance(g) ? 1 : 0) + (g.officiel ? 0.3 : 0) + Math.min(0.75, g.nb_sources * 0.15);
   // VIEILLE AFFAIRE RÉCHAUFFÉE (vu le 05/12 : « affaire Arnault », vieille de dix mois, présentée comme une info du jour) : une
   // affaire commencée il y a plus de 30 jours n'entre que si elle a un FAIT NOUVEAU des dernières 48 h, et ce fait ouvrira le dossier.
   const perime = (g) => affairePerimee(g.note);
-  const rechauffees = solides.filter((g) => perime(g) && Number(g.note.choc) >= Number(process.env.WARROOM_SEUIL || 6));
+  const rechauffees = solides.filter((g) => perime(g) && Number(g.note.choc) >= Number(process.env.WARROOM_SEUIL || 7));
   if (rechauffees.length) log(`  ${rechauffees.length} vieille(s) affaire(s) écartée(s) : ${rechauffees.slice(0, 6).map((g) => `« ${String(g.note.evenement || g.items[0]?.titre || "").slice(0, 60)} » (${perime(g)})`).join(" ; ")}`);
-  const candidats = solides.filter((g) => g.note.actuel !== false && !perime(g) && Number(g.note.choc) >= Number(process.env.WARROOM_SEUIL || 6) && interet(g) >= 7)
+  const candidats = solides.filter((g) => g.note.actuel !== false && !perime(g) && Number(g.note.choc) >= Number(process.env.WARROOM_SEUIL || 7) && interet(g) >= 7)
     .sort((a, b) => score(b) - score(a))
     .slice(0, MAX_DOSSIERS + 25);
   const imposes = await sujetsImposes(items);

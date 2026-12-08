@@ -14,8 +14,8 @@ on:
       seuil:
         description: "Niveau de choc minimum d'un sujet (0 à 10)"
         type: choice
-        options: ["6", "5", "7", "8"]
-        default: "6"
+        options: ["7", "8", "6", "5"]
+        default: "7"
       sujets:
         description: "Sujets à inclure absolument (facultatif ; un par ligne ou séparés par « ; »), ex. : Trump piratage FBI"
         type: string
@@ -51,7 +51,7 @@ env:
   GROQ_API_KEYS: ${{ secrets.WARROOM_GROQ_API_KEY == '' && secrets.EXPLAINER_GROQ_API_KEY == '' && secrets.GROQ_API_KEYS || '' }}
   GROQ_API_KEYS_PLUS: ${{ secrets.WARROOM_GROQ_API_KEY == '' && secrets.EXPLAINER_GROQ_API_KEY == '' && secrets.GROQ_API_KEYS_PLUS || '' }}
   ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-  WARROOM_SEUIL: ${{ inputs.seuil || '6' }}
+  WARROOM_SEUIL: ${{ inputs.seuil || '7' }}
   WARROOM_MAX: ${{ inputs.max_dossiers || '15' }}
   WARROOM_SUJETS: ${{ inputs.sujets || '' }}
   WARROOM_BUDGET_MIN: "75"
