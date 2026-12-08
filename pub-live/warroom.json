@@ -4,18 +4,18 @@
  "edition": "france",
  "date": "2026-12-08T19:00:00.000Z",
  "wpm": 145,
- "duree": 1311.3103448275863,
+ "duree": 1567.8620689655174,
  "segments": [
   {
    "type": "ouverture",
    "t0": 0,
-   "t1": 57.931034482758626
+   "t1": 64.9655172413793
   },
   {
    "type": "dossier",
    "n": 1,
-   "t0": 57.931034482758626,
-   "t1": 401.3793103448276,
+   "t0": 64.9655172413793,
+   "t1": 408.4137931034483,
    "titre": "Clichy : frappée au ventre, enceinte",
    "categorie": "SCANDALE",
    "lieu": "Clichy-la-Garenne (Hauts-de-Seine)",
@@ -72,9 +72,9 @@
   {
    "type": "dossier",
    "n": 2,
-   "t0": 401.3793103448276,
-   "t1": 574.344827586207,
-   "titre": "Nîmes : « rentrez les couteaux »",
+   "t0": 408.4137931034483,
+   "t1": 581.3793103448277,
+   "titre": "Nîmes : rentrez les couteaux",
    "categorie": "FAIT DIVERS",
    "lieu": "Nîmes (Gard)",
    "chiffre": {
@@ -118,24 +118,24 @@
   {
    "type": "dossier",
    "n": 3,
-   "t0": 574.344827586207,
-   "t1": 832.5517241379312,
-   "titre": "« 8 000 personnes dirigent le monde »",
-   "categorie": "ENQUÊTE",
-   "lieu": "Bâle · Zurich · Washington",
+   "t0": 581.3793103448277,
+   "t1": 825.5172413793105,
+   "titre": "Ils truquent, ils paient, ils recommencent",
+   "categorie": "SCANDALE",
+   "lieu": "New York · Londres · Zurich",
    "chiffre": {
-    "valeur": "147",
-    "libelle": "entreprises contrôlent 40 % du réseau mondial"
+    "valeur": "5,6 Md$",
+    "libelle": "d'amendes pour avoir truqué les devises"
    },
    "faits": [
-    "Ex-financier néerlandais, interview de 2017",
-    "FinCEN Files : 2 000 milliards suspects",
-    "Étude de Zurich 2011 : 147 entreprises",
-    "Banques condamnées pour manipulation en 2015"
+    "Cartel des devises : plaider-coupable en 2015",
+    "Les traders du « Cartel » acquittés en 2018",
+    "FinCEN Files : 2 000 Md$ suspects",
+    "Zurich 2011 : 147 entreprises, 40 % du réseau"
    ],
    "sources": [
     {
-     "nom": "Vidéo « He Worked for the 8,000 People Who Run the World » (non vérifiable)"
+     "nom": "Département de la Justice des États-Unis (mai 2015)"
     },
     {
      "nom": "ICIJ / BuzzFeed News : FinCEN Files (2020)"
@@ -144,13 +144,13 @@
      "nom": "ETH Zurich, « The Network of Global Corporate Control » (2011)"
     },
     {
-     "nom": "Département de la Justice des États-Unis (2015)"
+     "nom": "Vidéo « He Worked for the 8,000 People Who Run the World » (non vérifiable)"
     },
     {
      "nom": "Vidéo « The Truth About Jensen Huang » (non vérifiable)"
     }
    ],
-   "teaser": "Ex-financier néerlandais, interview de 2017",
+   "teaser": "Cartel des devises : plaider-coupable en 2015",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
@@ -172,8 +172,8 @@
   {
    "type": "dossier",
    "n": 4,
-   "t0": 832.5517241379312,
-   "t1": 1014.2068965517243,
+   "t0": 825.5172413793105,
+   "t1": 1007.1724137931036,
    "titre": "Karl Koch : le hacker retrouvé brûlé",
    "categorie": "ENQUÊTE",
    "lieu": "Basse-Saxe (Allemagne)",
@@ -216,9 +216,57 @@
   {
    "type": "dossier",
    "n": 5,
-   "t0": 1014.2068965517243,
-   "t1": 1254.2068965517242,
-   "titre": "« Vous ne posséderez rien »",
+   "t0": 1007.1724137931036,
+   "t1": 1271.5862068965519,
+   "titre": "L'œil gauche : le sceau des puissants ?",
+   "categorie": "ENQUÊTE",
+   "lieu": "Bohemian Grove · Muno · ONU",
+   "chiffre": {
+    "valeur": "1",
+    "libelle": "marque, toujours au même endroit"
+   },
+   "faits": [
+    "Un hématome, toujours au-dessus de l'œil gauche",
+    "La thèse du site theinvisiblepyramid.com",
+    "Bohemian Grove : un club fermé, bien réel",
+    "Aucune preuve publique des rituels"
+   ],
+   "sources": [
+    {
+     "nom": "theinvisiblepyramid.com (thèse non vérifiée)"
+    },
+    {
+     "nom": "Bohemian Club (San Francisco)"
+    },
+    {
+     "nom": "Groupe Bilderberg (réunions annuelles depuis 1954)"
+    }
+   ],
+   "teaser": "Un hématome, toujours au-dessus de l'œil gauche",
+   "rumeur": false,
+   "revendication": false,
+   "unique": 0,
+   "ecrans": [
+    {
+     "ecran": 12,
+     "focus": null
+    },
+    {
+     "ecran": 13,
+     "focus": 0
+    },
+    {
+     "ecran": 14,
+     "focus": 1
+    }
+   ]
+  },
+  {
+   "type": "dossier",
+   "n": 6,
+   "t0": 1271.5862068965519,
+   "t1": 1510.7586206896553,
+   "titre": "Vous ne posséderez rien",
    "categorie": "ENQUÊTE",
    "lieu": "Davos · Rio · France",
    "chiffre": {
@@ -254,30 +302,31 @@
    "unique": 0,
    "ecrans": [
     {
-     "ecran": 12,
+     "ecran": 15,
      "focus": null
     },
     {
-     "ecran": 13,
+     "ecran": 16,
      "focus": 0
     },
     {
-     "ecran": 14,
+     "ecran": 17,
      "focus": 1
     }
    ]
   },
   {
    "type": "cloture",
-   "t0": 1254.2068965517242,
-   "t1": 1311.3103448275863
+   "t0": 1510.7586206896553,
+   "t1": 1567.8620689655174
   }
  ],
  "ticker": [
   "Clichy : frappée au ventre, enceinte",
-  "Nîmes : « rentrez les couteaux »",
-  "« 8 000 personnes dirigent le monde »",
+  "Nîmes : rentrez les couteaux",
+  "Ils truquent, ils paient, ils recommencent",
   "Karl Koch : le hacker retrouvé brûlé",
-  "« Vous ne posséderez rien »"
+  "L'œil gauche : le sceau des puissants ?",
+  "Vous ne posséderez rien"
  ]
 }

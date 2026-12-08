@@ -8,11 +8,11 @@ Julie Martinez, élue de Clichy qui a dénoncé de fausses procurations, frappé
 
 > Julie Martinez, élue enceinte de six mois, a été frappée au ventre devant chez elle après avoir dénoncé une fraude électorale à Clichy. Maintenant, accrochez-vous. Selon 21 News, il est né en 2002. Garde à vue de 48 heures. Et puis ? Libéré. Sous contrôle judiciaire, avec une simple interdiction d'entrer en contact avec la victime. Il conteste les faits. Il sera jugé le 30 mars. Pour quoi ? Pour « menaces de crime ou délit contre un élu ». Des menaces. Pas pour violences sur une femme enceinte. Pas pour tentative de vol. Des menaces. Et le détail qui glace : selon l'avocat de l'élue, cet homme habite dans la même rue qu'elle. Vous imaginez ?
 
-## 🎬 S2 — 147 entreprises contrôlent 40 % du réseau mondial
-Un ex-financier affirme que 8 000 personnes dirigent le monde. Invérifiable. Mais en 2011, une étude de l'EPF de Zurich montrait que 147 entreprises contrôlent 40 % de la valeur des multinationales.
-#Pouvoir #Finance #Banques #Monde
+## 🎬 S2 — Ils ont truqué votre monnaie… personne en prison
+2015 : Citicorp, JPMorgan, Barclays et RBS plaident coupable d'avoir manipulé le marché des devises. Plus de 5,6 milliards d'amendes. Les traders du « Cartel » ? Acquittés en 2018.
+#Banques #Finance #Scandale #Justice
 
-> Un ancien financier affirme que 8 000 personnes dirigent le monde. Invérifiable. Mais voici une étude, elle, parfaitement vérifiable. Conclusion : un noyau de 147 entreprises, surtout des banques et des fonds, contrôle 40 % de la valeur de tout ce réseau. Cent quarante-sept. Alors, 8 000 personnes ? Peut-être pas ce chiffre-là. Mais une poignée d'acteurs qui tiennent l'argent du monde ? Ce n'est plus une théorie, c'est une étude scientifique.
+> Des géants de la banque ont truqué la valeur de votre monnaie, et voici ce qui leur est arrivé. Ils ont été pris. Ils ont payé. Et la vie a continué. En mai 2015, selon le département de la Justice américain, Citicorp, JPMorgan Chase, Barclays et la Royal Bank of Scotland plaident coupable : elles se sont entendues pour manipuler le marché des changes. Le marché qui fixe la valeur de l'euro, du dollar, de l'argent qui est dans votre poche. Avec la banque suisse UBS, la facture dépasse 5,6 milliards de dollars d'amendes. Ça vous paraît énorme ? Pour ces géants, c'est une fraction de leurs bénéfices. Et les traders qui s'appelaient eux-mêmes « le Cartel » dans leurs messages ? Jugés à New York, acquittés en 2018. Le cartel avait un nom. Il n'a pas eu de condamnés.
 
 ## 🎬 S3 — Ils ont gelé les comptes bancaires de manifestants
 Canada, 2022 : le gouvernement gèle les comptes de manifestants sans procès. En 2024, la Cour fédérale juge la mesure déraisonnable. Le précédent existe. « You'll own nothing. »
