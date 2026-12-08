@@ -2,57 +2,51 @@
  "version": 1,
  "lang": "fr",
  "edition": "france",
- "date": "2026-12-07T19:00:00.000Z",
+ "date": "2026-12-08T19:00:00.000Z",
  "wpm": 145,
- "duree": 1482.6206896551723,
+ "duree": 1311.3103448275863,
  "segments": [
   {
    "type": "ouverture",
    "t0": 0,
-   "t1": 67.44827586206897
+   "t1": 57.931034482758626
   },
   {
    "type": "dossier",
    "n": 1,
-   "t0": 67.44827586206897,
-   "t1": 382.7586206896552,
-   "titre": "Bolloré giflé au tribunal",
+   "t0": 57.931034482758626,
+   "t1": 401.3793103448276,
+   "titre": "Clichy : frappée au ventre, enceinte",
    "categorie": "SCANDALE",
-   "lieu": "Tribunal de Paris · Batignolles",
+   "lieu": "Clichy-la-Garenne (Hauts-de-Seine)",
    "chiffre": {
-    "valeur": "10 ans",
-    "libelle": "de prison encourus pour corruption"
+    "valeur": "6 mois",
+    "libelle": "de grossesse, et un bébé en danger"
    },
    "faits": [
-    "Giflé juste avant l'ouverture de son procès",
-    "« Vous avez volé Michel Rocard »",
-    "Jugé du 7 au 17 décembre pour corruption",
-    "Darmanin : « Rien ne peut la justifier »"
+    "Un violent coup au ventre, selon son entourage",
+    "Grossesse « à haut risque », selon son avocat",
+    "Le suspect, libre sous contrôle judiciaire",
+    "Jugé le 30 mars pour de simples « menaces »"
    ],
    "sources": [
     {
-     "nom": "franceinfo / France Télévisions",
-     "url": "https://www.franceinfo.fr/economie/vincent-bollore/vous-avez-vole-michel-rocard-le-milliardaire-vincent-bollore-gifle-a-son-arrivee-au-tribunal-de-paris-pour-son-proces-pour-corruption-au-togo_8318328.html"
+     "nom": "Actu17",
+     "url": "https://actu17.fr/faits-divers/clichy-la-garenne-enceinte-l-elue-ps-julie-martinez-qui-a-revele-l-affaire-des-fausses-procurations-agressee-devant-chez-elle.html"
     },
     {
-     "nom": "France 24 (AFP)",
-     "url": "https://www.france24.com/fr/france/20261207-le-milliardaire-fran%C3%A7ais-vincent-bollor%C3%A9-jug%C3%A9-%C3%A0-paris-pour-corruption-au-togo"
+     "nom": "BFMTV (via Yahoo Actualités)",
+     "url": "https://fr.news.yahoo.com/vit-cauchermar-collaborateur-julie-martinez-230058621.html"
     },
     {
-     "nom": "Le Club des juristes",
-     "url": "https://www.leclubdesjuristes.com/?p=18572"
+     "nom": "21 News (AFP)",
+     "url": "https://www.21news.be/julie-martinez-elue-ps-agressee-a-clichy-sa-grossesse-a-haut-risque-inquiete-les-medecins/"
     },
     {
-     "nom": "Ouest-France"
-    },
-    {
-     "nom": "Europe 1"
-    },
-    {
-     "nom": "L'Obs"
+     "nom": "RMC"
     }
    ],
-   "teaser": "Giflé juste avant l'ouverture de son procès",
+   "teaser": "Un violent coup au ventre, selon son entourage",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
@@ -78,36 +72,35 @@
   {
    "type": "dossier",
    "n": 2,
-   "t0": 382.7586206896552,
-   "t1": 652.1379310344828,
-   "titre": "Nîmes : tué pour une moquerie",
+   "t0": 401.3793103448276,
+   "t1": 574.344827586207,
+   "titre": "Nîmes : « rentrez les couteaux »",
    "categorie": "FAIT DIVERS",
-   "lieu": "Nîmes (Gard) · rue du Cirque-Romain",
+   "lieu": "Nîmes (Gard)",
    "chiffre": {
     "valeur": "22 ans",
-    "libelle": "Valentin, employé municipal"
+    "libelle": "Valentin, tué « pour une futilité »"
    },
    "faits": [
-    "Poignardé vers 1 h du matin, en plein centre-ville",
-    "Couteau de boucher, touché au cœur, selon ICI",
-    "Deux suspects de 18 ans en garde à vue",
-    "Minute de silence mardi midi à Nîmes"
+    "Le couple mis en examen et écroué",
+    "Le père : « Mon fils est mort pour une futilité »",
+    "Il appelle à « rentrer les couteaux »",
+    "Hommage devant la mairie ce mardi"
    ],
    "sources": [
+    {
+     "nom": "Ouest-France",
+     "url": "https://www.ouest-france.fr/societe/faits-divers/mon-fils-est-mort-pour-une-futilite-le-pere-de-valentin-tue-dans-une-rue-de-nimes-a-22-ans-appelle-a-rentrer-les-couteaux-64afdfd4-f30a-11f1-9da8-b471bf7a4477"
+    },
     {
      "nom": "Actu17",
      "url": "https://actu17.fr/enquetes/jeune-homme-poignarde-a-mort-a-nimes-le-petit-ami-d-une-femme-moquee-dans-la-rue-soupconne-d-avoir-porte-le-coup-mortel.html"
     },
     {
-     "nom": "France 3 Occitanie",
-     "url": "https://france3-regions.franceinfo.fr/occitanie/gard/nimes/meurtre-d-un-employe-municipal-lors-d-une-rixe-un-jeune-couple-de-18-ans-interpelle-et-place-en-garde-a-vue-3462023.html"
-    },
-    {
-     "nom": "ICI Gard Lozère / franceinfo (via Quartz)",
-     "url": "https://fr.qz.com/suspects-presentes-justice-mort-valentin-nimes-120726"
+     "nom": "ICI Gard Lozère / franceinfo"
     }
    ],
-   "teaser": "Poignardé vers 1 h du matin, en plein centre-ville",
+   "teaser": "Le couple mis en examen et écroué",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
@@ -119,62 +112,59 @@
     {
      "ecran": 6,
      "focus": 0
-    },
-    {
-     "ecran": 7,
-     "focus": 1
     }
    ]
   },
   {
    "type": "dossier",
    "n": 3,
-   "t0": 652.1379310344828,
-   "t1": 898.7586206896552,
-   "titre": "Arnault : le gouvernement exige sa démission",
-   "categorie": "POLITIQUE",
-   "lieu": "Paris · Assemblée nationale",
+   "t0": 574.344827586207,
+   "t1": 832.5517241379312,
+   "titre": "« 8 000 personnes dirigent le monde »",
+   "categorie": "ENQUÊTE",
+   "lieu": "Bâle · Zurich · Washington",
    "chiffre": {
-    "valeur": "0",
-    "libelle": "désaveu de LFI à ce stade"
+    "valeur": "147",
+    "libelle": "entreprises contrôlent 40 % du réseau mondial"
    },
    "faits": [
-    "Lefèvre : « se faire relégitimer »",
-    "Retailleau : « il était dans la boucle »",
-    "Bayrou veut que LFI l'oblige à partir",
-    "Silence de La France insoumise"
+    "Ex-financier néerlandais, interview de 2017",
+    "FinCEN Files : 2 000 milliards suspects",
+    "Étude de Zurich 2011 : 147 entreprises",
+    "Banques condamnées pour manipulation en 2015"
    ],
    "sources": [
     {
-     "nom": "franceinfo",
-     "url": "https://www.franceinfo.fr/faits-divers/mort-de-quentin-militant-identitaire-agresse-a-lyon/mort-de-quentin-deranque-le-depute-raphael-arnault-doit-demissionner-assure-le-porte-parole-du-gouvernement_8317083.html"
+     "nom": "Vidéo « He Worked for the 8,000 People Who Run the World » (non vérifiable)"
     },
     {
-     "nom": "L'Express (via Orange Actu)",
-     "url": "https://actu.orange.fr/politique/affaire-quentin-deranque-retailleau-bayrou-lefevre-ils-reclament-le-depart-de-raphael-arnault-l-express-via-6medias-CNT000002ueavp.html"
+     "nom": "ICIJ / BuzzFeed News : FinCEN Files (2020)"
     },
     {
-     "nom": "CNews"
+     "nom": "ETH Zurich, « The Network of Global Corporate Control » (2011)"
     },
     {
-     "nom": "Le Figaro"
+     "nom": "Département de la Justice des États-Unis (2015)"
+    },
+    {
+     "nom": "Vidéo « The Truth About Jensen Huang » (non vérifiable)"
     }
    ],
-   "teaser": "Lefèvre : « se faire relégitimer »",
+   "teaser": "Ex-financier néerlandais, interview de 2017",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
    "ecrans": [
     {
-     "ecran": 8,
+     "ecran": 7,
      "focus": null
     },
     {
-     "ecran": 9,
+     "ecran": 8,
      "focus": 0
     },
     {
-     "ecran": 10,
+     "ecran": 9,
      "focus": 1
     }
    ]
@@ -182,127 +172,112 @@
   {
    "type": "dossier",
    "n": 4,
-   "t0": 898.7586206896552,
-   "t1": 1185.9310344827586,
-   "titre": "Sarkozy : « un scandale d'État unique »",
-   "categorie": "SCANDALE",
-   "lieu": "Cour d'appel de Paris",
+   "t0": 832.5517241379312,
+   "t1": 1014.2068965517243,
+   "titre": "Karl Koch : le hacker retrouvé brûlé",
+   "categorie": "ENQUÊTE",
+   "lieu": "Basse-Saxe (Allemagne)",
    "chiffre": {
-    "valeur": "578 pages",
-    "libelle": "d'arrêt contre un ancien président"
+    "valeur": "23",
+    "libelle": "le nombre qui l'obsédait, et son âge à sa mort"
    },
    "faits": [
-    "5 ans ferme, 100 000 € d'amende, inéligible",
-    "« Unique bénéficiaire » d'un pacte corruptif",
-    "Pas de mandat de dépôt, pourvoi en cassation",
-    "Sarkozy : il n'a « jamais » trahi les Français"
+    "Hacker allemand, il travaillait pour le KGB",
+    "Retrouvé brûlé dans un bois en 1989",
+    "Thèse officielle : suicide, sans lettre",
+    "Obsédé par les « Illuminati » et le chiffre 23"
    ],
    "sources": [
     {
-     "nom": "AFP (Sud Radio, La Gazette France)",
-     "url": "https://www.sudradio.fr/sud-radio/affaire-libyenne-pourquoi-la-cour-dappel-a-condamne-nicolas-sarkozy"
+     "nom": "Vidéo « The Hacker Who Hunted the Illuminati… » (non vérifiable)"
     },
     {
-     "nom": "Mediapart (via Connection ivoirienne)",
-     "url": "https://connectionivoirienne.net/2026/12/02/sarkozy-a-t-il-fait-tomber-kadhafi-pour-eviter-detre-rattrape-par-les-revelations-du-guide-libyen/"
+     "nom": "Clifford Stoll, « The Cuckoo's Egg » (1989)"
     },
     {
-     "nom": "Le Club des juristes",
-     "url": "https://www.leclubdesjuristes.com/?p=18805"
-    },
-    {
-     "nom": "AFP (DH)",
-     "url": "https://www.dhnet.be/dernieres-depeches/2026/12/04/affaire-libyenne-sarkozy-nacceptera-jamais-quon-laccuse-davoir-trahi-les-francais-OPD6HLPH6FB5BLFWIDQ44UKDQU/"
+     "nom": "Film « 23 » de Hans-Christian Schmid (1998)"
     }
    ],
-   "teaser": "5 ans ferme, 100 000 € d'amende, inéligible",
+   "teaser": "Hacker allemand, il travaillait pour le KGB",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
    "ecrans": [
     {
-     "ecran": 11,
+     "ecran": 10,
      "focus": null
     },
     {
-     "ecran": 12,
+     "ecran": 11,
      "focus": 0
-    },
-    {
-     "ecran": 13,
-     "focus": 1
-    },
-    {
-     "ecran": 14,
-     "focus": 2
     }
    ]
   },
   {
    "type": "dossier",
    "n": 5,
-   "t0": 1185.9310344827586,
-   "t1": 1420.9655172413793,
-   "titre": "Heaulme mort : ses secrets enterrés",
-   "categorie": "FAIT DIVERS",
-   "lieu": "Maison centrale d'Ensisheim (Haut-Rhin)",
+   "t0": 1014.2068965517243,
+   "t1": 1254.2068965517242,
+   "titre": "« Vous ne posséderez rien »",
+   "categorie": "ENQUÊTE",
+   "lieu": "Davos · Rio · France",
    "chiffre": {
-    "valeur": "11",
-    "libelle": "homicides, et un procès qui n'aura jamais lieu"
+    "valeur": "2030",
+    "libelle": "« You'll own nothing and you'll be happy »"
    },
    "faits": [
-    "Retrouvé mort dans sa cellule ce lundi, à 67 ans",
-    "11 homicides entre 1984 et 1992",
-    "Affaire Jean-Joseph Clément : plus de procès",
-    "« Un scandale de n'avoir rien fait avant »"
+    "Slogan d'une vidéo du Forum de Davos, 2016",
+    "Chypre 2013 : les épargnants ponctionnés",
+    "Canada 2022 : comptes de manifestants gelés",
+    "France : logements G interdits à la location"
    ],
    "sources": [
     {
-     "nom": "Le Club des juristes",
-     "url": "https://www.leclubdesjuristes.com/en-bref/deces-du-tueur-en-serie-francis-heaulme-extinction-de-laction-publique-18904/"
+     "nom": "Vidéo « The Plan Was Never Secret. IT WAS ALL PUBLISHED » (non vérifiable)"
     },
     {
-     "nom": "France 3 Provence-Alpes",
-     "url": "https://france3-regions.franceinfo.fr/provence-alpes-cote-d-azur/vaucluse/c-est-un-scandale-de-n-avoir-rien-fait-avant-la-mort-de-francis-heaulme-marque-l-arret-des-poursuites-pour-le-meurtre-de-jean-joseph-clement-dans-le-vaucluse-3461978.html"
+     "nom": "Forum économique mondial (2016)"
     },
     {
-     "nom": "BFMTV (via Orange Actu)",
-     "url": "https://actu.orange.fr/societe/fait-divers/le-tueur-en-serie-francis-heaulme-est-mort-en-detention-a-l-age-de-67-ans-6medias-CNT000002ueEY6.html"
+     "nom": "Cour fédérale du Canada (janvier 2024)"
     },
     {
-     "nom": "AFP (blue News)"
+     "nom": "Loi Climat et résilience (France)"
+    },
+    {
+     "nom": "Club de Rome, « The First Global Revolution » (1991)"
     }
    ],
-   "teaser": "Retrouvé mort dans sa cellule ce lundi, à 67 ans",
+   "teaser": "Slogan d'une vidéo du Forum de Davos, 2016",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
    "ecrans": [
     {
-     "ecran": 15,
+     "ecran": 12,
      "focus": null
     },
     {
-     "ecran": 16,
+     "ecran": 13,
      "focus": 0
     },
     {
-     "ecran": 17,
+     "ecran": 14,
      "focus": 1
     }
    ]
   },
   {
    "type": "cloture",
-   "t0": 1420.9655172413793,
-   "t1": 1482.6206896551723
+   "t0": 1254.2068965517242,
+   "t1": 1311.3103448275863
   }
  ],
  "ticker": [
-  "Bolloré giflé au tribunal",
-  "Nîmes : tué pour une moquerie",
-  "Arnault : le gouvernement exige sa démission",
-  "Sarkozy : « un scandale d'État unique »",
-  "Heaulme mort : ses secrets enterrés"
+  "Clichy : frappée au ventre, enceinte",
+  "Nîmes : « rentrez les couteaux »",
+  "« 8 000 personnes dirigent le monde »",
+  "Karl Koch : le hacker retrouvé brûlé",
+  "« Vous ne posséderez rien »"
  ]
 }
