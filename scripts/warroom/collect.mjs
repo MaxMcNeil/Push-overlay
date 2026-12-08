@@ -191,9 +191,8 @@ const FLUX = [
   ["France 24", "https://www.france24.com/fr/rss"],
   ["Mediapart", "https://www.mediapart.fr/articles/feed"],
   // demandé le 09/12/2026 : Trends Journal TOUJOURS collecté (sujets choc, hors ligne éditoriale dominante), toujours cité comme
-  // source (« selon le Trends Journal »). Flux direct + Google Actualités limité au site (le flux direct peut être absent).
+  // source (« selon le Trends Journal »). Flux direct (vérifié le 09/12 depuis GitHub : 10 articles).
   ["Trends Journal", "https://trendsjournal.com/feed/"],
-  ["Trends Journal", "https://news.google.com/rss/search?q=site%3Atrendsjournal.com%20when%3A3d&hl=en-US&gl=US&ceid=US:en"],
 ];
 async function presseFr() {
   const out = [], vides = [];
