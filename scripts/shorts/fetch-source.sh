@@ -71,7 +71,7 @@ if [ -n "$SRC" ]; then
     for i in 1 2; do bash scripts/shorts/youtube-dl.sh "$SRC" input/dl && { OKYT=1; break; }; [ "$i" = 1 ] && { echo "replay pas encore disponible : nouvel essai dans 3 min"; sleep 180; }; done
     if [ -z "$OKYT" ]; then
       setup_rclone || die "YouTube refuse le téléchargement depuis GitHub, et le secret RCLONE_CONF manque pour lire ton enregistrement sur Google Drive."
-      echo "::warning::YouTube refuse le replay depuis GitHub : j'attends ton enregistrement dans Google Drive → « $DOSSIER_LIVES » (2 h 30 max). Depuis Termux : yt-dlp -f \"bv*[height<=1920]+ba/b\" --merge-output-format mp4 -o live.mp4 \"$SRC\" && rclone copy live.mp4 gdrive:$DOSSIER_LIVES && rm live.mp4"
+      echo "::warning::YouTube refuse le replay depuis GitHub : j'attends ton enregistrement dans Google Drive → « $DOSSIER_LIVES » (2 h 30 max). Depuis Termux : bash <(curl -fsSL https://raw.githubusercontent.com/MaxMcNeil/Push-overlay/main/scripts/termux/apres-live.sh) fr  (ou à la main : yt-dlp -o live.mp4 \"$SRC\" && rclone copy live.mp4 gdrive:$DOSSIER_LIVES)"
       bash scripts/release-status.sh "" run "YouTube bloque GitHub : en attente de ton enregistrement dans Google Drive → $DOSSIER_LIVES" 2>/dev/null || true
       prev=""; t0=$(date +%s)
       while [ $(( $(date +%s) - t0 )) -lt 9000 ]; do

@@ -1,0 +1,38 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# APRÈS LE LIVE, depuis Termux, une seule commande (Le Journal du NON = fr, Gulf think-tank = ar) :
+#   bash <(curl -fsSL https://raw.githubusercontent.com/MaxMcNeil/Push-overlay/main/scripts/termux/apres-live.sh) fr
+# 1) lance « Après le live » (sauf s'il tourne déjà, lancé par l'appli Prompteur) ;
+# 2) attend la fin du direct et récupère son lien ;
+# 3) télécharge le replay sur ton téléphone (YouTube ne bloque pas ton téléphone) et le dépose dans Google Drive → lives-obs ;
+# 4) la découpe, qui attend dans GitHub, le prend toute seule. Rien d'autre à faire.
+set -uo pipefail
+CH="${1:-fr}"; REPO=MaxMcNeil/liveYOUTUBE-AUTO; DOSSIER="${LIVES_DRIVE:-lives-obs}"
+REMOTE=$(rclone listremotes 2>/dev/null | head -n1 | tr -d ':'); REMOTE="${REMOTE:-gdrive}"
+command -v yt-dlp >/dev/null || pip install -q -U yt-dlp
+command -v ffmpeg >/dev/null || pkg install -y ffmpeg
+command -v rclone >/dev/null || pkg install -y rclone
+echo "▶ Chaîne : $CH — dossier Drive : $REMOTE:$DOSSIER"
+rclone mkdir "$REMOTE:$DOSSIER" 2>/dev/null || true
+# 1) « Après le live » : déjà lancé il y a moins de 2 h ? sinon on le lance
+recent=$(gh run list --repo "$REPO" --workflow apres-live.yml --limit 1 --json createdAt,status -q '.[0] | select((now - (.createdAt|fromdate)) < 7200) | .status' 2>/dev/null || true)
+if [ -n "$recent" ]; then echo "✓ « Après le live » déjà lancé (par l'appli) : je ne le relance pas."
+else gh workflow run apres-live.yml --repo "$REPO" -f chaine="$CH" && echo "✓ « Après le live » lancé." && sleep 20; fi
+# 2) lien du direct : écrit par « Après le live » quand le direct est terminé
+echo "… j'attends la fin du direct (lien du replay)"
+URL=""
+for i in $(seq 1 120); do
+  id=$(gh run list --repo "$REPO" --workflow apres-live.yml --limit 1 --json databaseId -q '.[0].databaseId' 2>/dev/null)
+  URL=$(gh run view "$id" --repo "$REPO" --log 2>/dev/null | grep -o 'Direct terminé.*(https://youtu\.be/[A-Za-z0-9_-]*)' | grep -o 'https://youtu\.be/[A-Za-z0-9_-]*' | head -n1)
+  [ -n "$URL" ] && break; sleep 60
+done
+[ -n "$URL" ] || { echo "✗ Lien du direct introuvable après 2 h. Lance-moi avec le lien : yt-dlp … (voir l'avertissement dans GitHub)"; exit 1; }
+echo "✓ Replay : $URL"
+# 3) téléchargement (quelques essais : le replay met parfois quelques minutes à être prêt) puis dépôt dans Drive
+F="$HOME/live-$(date +%Y%m%d-%H%M).mp4"
+for i in 1 2 3 4 5 6; do
+  yt-dlp -f "bv*[height<=1920]+ba/b" --merge-output-format mp4 -o "$F" "$URL" && break
+  echo "replay pas encore prêt : nouvel essai dans 3 min"; sleep 180
+done
+[ -s "$F" ] || { echo "✗ Téléchargement impossible."; exit 1; }
+echo "▶ Envoi dans Google Drive ($(du -m "$F" | cut -f1) Mo)…"
+rclone copy "$F" "$REMOTE:$DOSSIER" -P && rm -f "$F" && echo "✓ Terminé : la découpe GitHub prend le relais (Shorts + reportages programmés)."
