@@ -130,6 +130,7 @@ jobs:
           EVENT_TAG: ${{ github.event.release.tag_name }}
           RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
           YT_COOKIES: ${{ secrets.YT_COOKIES }}   # replay YouTube de ton direct (facultatif : aide contre le blocage de GitHub)
+          LIVES_DRIVE: ${{ vars.LIVES_DRIVE }}   # dossier Google Drive de tes enregistrements de direct (défaut : lives-obs)
         run: |
           bash scripts/shorts/fetch-source.sh
           T=$(grep -E '^tag=' "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2-)

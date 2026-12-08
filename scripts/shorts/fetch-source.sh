@@ -62,11 +62,44 @@ NAME=""
 if [ -n "$SRC" ]; then
   if [[ "$SRC" =~ (drive|docs)\.google\.com ]] || [[ "$SRC" =~ ^[A-Za-z0-9_-]{25,}$ ]]; then from_drive "$SRC"
   elif [[ "$SRC" =~ youtube\.com/|youtu\.be/ ]]; then
-    # replay YouTube (direct terminé) : 3 secours contre le blocage des serveurs GitHub ; le replay peut mettre
-    # quelques minutes à être disponible juste après la fin du direct → 4 essais espacés
+    # replay de ton direct. YouTube bloque souvent les serveurs GitHub (« Sign in to confirm you're not a bot »),
+    # alors la source sûre est TON enregistrement, déposé dans le dossier Google Drive « lives-obs » (OBS l'y enregistre
+    # via Google Drive pour ordinateur, ou ton téléphone l'y copie en une commande Termux). Ordre :
+    #   1) 2 essais YouTube rapides ; 2) surveillance du dossier Drive pendant 2 h 30 (nouvel essai YouTube tous les 15 min).
     echo "YouTube : $SRC"; mkdir -p input/dl; OKYT=""
-    for i in 1 2 3 4; do bash scripts/shorts/youtube-dl.sh "$SRC" input/dl && { OKYT=1; break; }; echo "replay pas encore disponible : nouvel essai dans $((i*3)) min"; sleep $((i*180)); done
-    [ -n "$OKYT" ] || die "YouTube a refusé le téléchargement du replay depuis GitHub (malgré cookies / jeton PO / WARP). Ton téléphone n'est pas bloqué : dans Termux → yt-dlp -f \"bv*[height<=1920]+ba/b\" --merge-output-format mp4 -o live.mp4 \"$SRC\" && rclone copy live.mp4 gdrive: && rm live.mp4 — puis relance Video to Shorts (formule « depuis le script ») avec le lien Drive du fichier."
+    DOSSIER_LIVES="${LIVES_DRIVE:-lives-obs}"
+    for i in 1 2; do bash scripts/shorts/youtube-dl.sh "$SRC" input/dl && { OKYT=1; break; }; [ "$i" = 1 ] && { echo "replay pas encore disponible : nouvel essai dans 3 min"; sleep 180; }; done
+    if [ -z "$OKYT" ]; then
+      setup_rclone || die "YouTube refuse le téléchargement depuis GitHub, et le secret RCLONE_CONF manque pour lire ton enregistrement sur Google Drive."
+      echo "::warning::YouTube refuse le replay depuis GitHub : j'attends ton enregistrement dans Google Drive → « $DOSSIER_LIVES » (2 h 30 max). Depuis Termux : yt-dlp -f \"bv*[height<=1920]+ba/b\" --merge-output-format mp4 -o live.mp4 \"$SRC\" && rclone copy live.mp4 gdrive:$DOSSIER_LIVES && rm live.mp4"
+      bash scripts/release-status.sh "" run "YouTube bloque GitHub : en attente de ton enregistrement dans Google Drive → $DOSSIER_LIVES" 2>/dev/null || true
+      prev=""; t0=$(date +%s)
+      while [ $(( $(date +%s) - t0 )) -lt 9000 ]; do
+        # vidéo la plus récente du dossier, modifiée il y a moins de 6 h ; prise quand sa taille ne bouge plus (envoi terminé)
+        cur=$(timeout 120 rclone lsjson "$REMOTE:$DOSSIER_LIVES" --files-only 2>/dev/null | python3 -c '
+import json,sys,datetime as d
+try: L=json.load(sys.stdin)
+except Exception: L=[]
+now=d.datetime.now(d.timezone.utc); ok=[]
+for f in L:
+    if not f["Name"].lower().endswith((".mp4",".mkv",".mov",".flv",".ts",".webm")): continue
+    t=d.datetime.fromisoformat(f["ModTime"].replace("Z","+00:00"))
+    if (now-t).total_seconds() < 6*3600 and f["Size"] > 50_000_000: ok.append((t,f["Name"],f["Size"]))
+if ok:
+    t,n,z=max(ok); print(f"{n}\t{z}")' || true)
+        if [ -n "$cur" ] && [ "$cur" = "$prev" ]; then
+          nom=$(cut -f1 <<<"$cur"); echo "Enregistrement trouvé dans Drive : $nom ($(( $(cut -f2 <<<"$cur") / 1048576 )) Mo)"
+          timeout 3600 rclone copyto "$REMOTE:$DOSSIER_LIVES/$nom" "input/dl/$nom" -q --drive-acknowledge-abuse || die "Copie impossible depuis Drive : $nom"
+          case "$nom" in *.mp4) ;; *) ffmpeg -loglevel error -y -i "input/dl/$nom" -c copy -movflags +faststart "input/dl/${nom%.*}.mp4" && rm -f "input/dl/$nom";; esac
+          OKYT=1; break
+        fi
+        [ -n "$cur" ] && echo "Enregistrement en cours d'envoi dans Drive : $(cut -f1 <<<"$cur") ($(( $(cut -f2 <<<"$cur") / 1048576 )) Mo)…"
+        prev="$cur"; sleep 120
+        # toutes les 15 min, nouvel essai YouTube (le blocage est parfois levé)
+        if [ $(( ( $(date +%s) - t0 ) / 120 % 8 )) = 0 ]; then bash scripts/shorts/youtube-dl.sh "$SRC" input/dl && { OKYT=1; break; }; fi
+      done
+    fi
+    [ -n "$OKYT" ] || die "Replay introuvable : YouTube bloque GitHub et aucun enregistrement n'est arrivé dans Google Drive → $DOSSIER_LIVES en 2 h 30. Copie-le depuis Termux (commande dans les avertissements ci-dessus), puis relance « Après le live »."
     f=$(ls -S input/dl/*.mp4 | head -n1); NAME=$(basename "$f"); mv "$f" "input/$NAME"; rm -rf input/dl
   elif [[ "$SRC" =~ ^https?:// ]]; then
     NAME=$(basename "${SRC%%\?*}"); [[ "$NAME" =~ $VIDEO_RE ]] || NAME="video.mp4"
