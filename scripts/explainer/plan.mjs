@@ -74,9 +74,10 @@ function sane(words, duration) {
 
 // ---------- IA ----------
 // ---------- fiche YouTube (titre, description, tags, hashtags) ----------
-const YT_SHAPE = `{"title":"...","description":"...","tags":["..."],"hashtags":["#..."]}`;
+const YT_SHAPE = `{"title":"...","description":"...","tags":["..."],"hashtags":["#..."],"miniature":"..."}`;
 const ytRules = (lang) => `RÈGLES DE LA FICHE YOUTUBE (langue : ${pick(L.langName, lang)})
 - "title" : 45 à 70 caractères, provocateur et original : il crée une tension ou une question à laquelle on veut la réponse, avec le nom ou le pays clé dans les premiers mots. Fidèle à ce qui est DIT : aucune promesse que la vidéo ne tient pas, aucun fait inventé. Pas d'emoji, pas de MAJUSCULES en bloc, pas de guillemets.
+- "miniature" : 2 à 4 mots CHOC pour la miniature (même langue que le titre), lisibles en une seconde sur un téléphone : le mot ou le chiffre qui fait cliquer, fidèle à ce qui est dit. Pas de ponctuation finale.
 - "description" : 120 à 200 mots. Les deux premières phrases reprennent les mots-clés principaux (elles s'affichent dans la recherche). Puis 3 à 5 points clés de la vidéo, un par ligne commençant par « - ». Puis une phrase qui invite à s'abonner et à commenter. Aucun emoji, aucun lien, aucun hashtag ni liste de mots-clés dans ce champ.
 - "tags" : 15 à 20 mots-clés de recherche (1 à 4 mots chacun) : sujets, pays, villes, personnes et organisations CITÉS, plus leurs écritures en anglais quand la voix est en arabe. Sans # et sans virgule à l'intérieur.
 - "hashtags" : 5 à 8 hashtags sans espace, du plus précis au plus général : seulement les pays et le sujet RÉELS (public du Golfe : Arabie
@@ -103,7 +104,10 @@ export function youtubeMeta(raw, { sents, scenes, lang, countries, channel }) {
   const hashtags = [...new Set([...(Array.isArray(r.hashtags) ? r.hashtags : []), ...names.slice(0, 4), channel.replace(/[- ]+/g, "")].filter(Boolean).map(tagify).filter((x) => !/^#?(تيك_?توك|دويتو|اكسبلور|explore|ترند|trend|fyp|foryou|viral|tiktok|ال?شعب_?الصيني_?ماله_?حل)$/i.test(x)).filter((x) => x.length >= 3 && x.length <= 40))]
     .filter((x, i, a) => a.findIndex((y) => y.toLowerCase().replace(/_/g, "") === x.toLowerCase().replace(/_/g, "")) === i).slice(0, 8);
   const description = [body, tags.join(", "), hashtags.join(" ")].filter(Boolean).join("\n\n").slice(0, 4800);
-  return { title, description, tags, hashtags, ai: !!(r.title && r.description) };
+  // texte de la miniature : celui de l'IA (même réponse que le titre, aucune requête en plus), sinon le début du titre
+  const okLang = (t) => t && ((lang === "ar") === (arab(t) > 0.4));
+  const mini = okLang(clean(r.miniature || "", 60)) ? clean(r.miniature, 60) : title.split(/\s[|:–—-]\s|[:؟?!]/)[0].split(/\s+/).slice(0, 5).join(" ");
+  return { title, description, tags, hashtags, miniature: mini, ai: !!(r.title && r.description) };
 }
 /** Voix longue (plusieurs blocs) ou fiche absente de la réponse : UN petit appel à part, sur les titres des scènes. */
 async function askYoutube(sents, scenes, lang, list = providers()) {
@@ -1050,6 +1054,11 @@ async function main() {
   const yt = youtubeMeta(ytRaw, { sents, scenes, lang, countries: th.countries, channel: ch.nom || "" });
   mkdirSync("output", { recursive: true });
   writeFileSync("output/youtube-metadata.txt", `Titre: ${yt.title}\nDescription :\n${yt.description}\n`);
+  // miniatures (horizontale + verticale) : texte + la photo la plus forte du plan + logo → content/miniature.json
+  {
+    const img = scenes.filter((x) => x.type !== "outro").flatMap((x) => (x.data?.media || []).filter((d) => d.kind === "img" && d.image).map((d) => d.image))[0] || null;
+    writeFileSync("content/miniature.json", JSON.stringify({ text: yt.miniature, lang, image: img, logo }, null, 1));
+  }
   writeFileSync("output/youtube.json", JSON.stringify(yt, null, 1));
   const md = [`# Faceless live arabic — plan`, ``, `## Fiche YouTube${yt.ai ? "" : " (écrite sans IA : à relire)"}`, ``, `**Titre** : ${yt.title}`, ``, "```", yt.description, "```", ``, `## Montage`, ``, `- Durée voix : ${duration.toFixed(1)} s · langue : ${lang} · format : ${formats.join(" + ")} (${base}p)`, `- Palette : **${th.code}** — ${th.why}`, `- Chaîne / logo : ${ch.why || "—"}`,
     `- Écriture : ${raw ? "IA" : "sans IA (phrases prononcées affichées telles quelles)"} `,
