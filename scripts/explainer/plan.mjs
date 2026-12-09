@@ -1054,10 +1054,11 @@ async function main() {
   const yt = youtubeMeta(ytRaw, { sents, scenes, lang, countries: th.countries, channel: ch.nom || "" });
   mkdirSync("output", { recursive: true });
   writeFileSync("output/youtube-metadata.txt", `Titre: ${yt.title}\nDescription :\n${yt.description}\n`);
-  // miniatures (horizontale + verticale) : texte + la photo la plus forte du plan + logo → content/miniature.json
+  // miniatures (première + direct, toutes deux 16:9) : texte + la photo la plus forte du plan + logo → content/miniature.json
   {
-    const img = scenes.filter((x) => x.type !== "outro").flatMap((x) => (x.data?.media || []).filter((d) => d.kind === "img" && d.image).map((d) => d.image))[0] || null;
-    writeFileSync("content/miniature.json", JSON.stringify({ text: yt.miniature, lang, image: img, logo }, null, 1));
+    const imgs = [...new Set(scenes.filter((x) => x.type !== "outro").flatMap((x) => (x.data?.media || []).filter((d) => d.kind === "img" && d.image).map((d) => d.image)))];
+    // image 1 : première ; image 2 (autre photo du plan) : direct — deux miniatures qui ne se ressemblent pas
+    writeFileSync("content/miniature.json", JSON.stringify({ text: yt.miniature, lang, image: imgs[0] || null, image2: imgs[1] || null, logo }, null, 1));
   }
   writeFileSync("output/youtube.json", JSON.stringify(yt, null, 1));
   const md = [`# Faceless live arabic — plan`, ``, `## Fiche YouTube${yt.ai ? "" : " (écrite sans IA : à relire)"}`, ``, `**Titre** : ${yt.title}`, ``, "```", yt.description, "```", ``, `## Montage`, ``, `- Durée voix : ${duration.toFixed(1)} s · langue : ${lang} · format : ${formats.join(" + ")} (${base}p)`, `- Palette : **${th.code}** — ${th.why}`, `- Chaîne / logo : ${ch.why || "—"}`,

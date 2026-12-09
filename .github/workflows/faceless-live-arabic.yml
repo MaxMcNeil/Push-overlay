@@ -396,7 +396,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 5
 
-      - name: Miniatures YouTube (horizontale pour la première, verticale pour le direct)
+      - name: Miniatures YouTube 16:9 (une pour la première, une pour le direct vertical)
         continue-on-error: true
         timeout-minutes: 10
         run: node scripts/explainer/miniatures.mjs
@@ -411,8 +411,8 @@ jobs:
           STAMP=$(date -u +%Y%m%d-%H%M); FILES=()
           for f in vertical horizontal; do [ -f "output/explainer-$f.mp4" ] && { mv "output/explainer-$f.mp4" "output/explainer-$f-$STAMP.mp4"; FILES+=("output/explainer-$f-$STAMP.mp4"); }; done
           [ "${#FILES[@]}" -ge 1 ] || { echo "::error::Aucune vidéo à publier."; exit 1; }
-          # miniatures : horizontale (première) + verticale (direct vertical) — le workflow du live pose la verticale tout seul
-          for f in horizontale verticale; do [ -s "output/miniature-$f.jpg" ] && { mv "output/miniature-$f.jpg" "output/miniature-$f-$STAMP.jpg"; FILES+=("output/miniature-$f-$STAMP.jpg"); }; done
+          # miniatures 16:9 : « premiere » (vidéo horizontale) + « direct » (direct vertical) — le workflow du live pose « direct » tout seul
+          for f in premiere direct; do [ -s "output/miniature-$f.jpg" ] && { mv "output/miniature-$f.jpg" "output/miniature-$f-$STAMP.jpg"; FILES+=("output/miniature-$f-$STAMP.jpg"); }; done
           # fiche YouTube (titre, description, tags, hashtags) : jointe au résultat — le workflow du live la reprend telle quelle
           [ -s output/youtube-metadata.txt ] && FILES+=("output/youtube-metadata.txt") || echo "::warning::Fiche YouTube absente : le live gardera son titre habituel."
           EXTRA=(); [ -s "output/research/download search pour montages.txt" ] && EXTRA=("output/research/download search pour montages.txt#download search pour montages.txt")
