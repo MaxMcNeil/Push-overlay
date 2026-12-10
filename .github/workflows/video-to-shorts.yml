@@ -479,6 +479,45 @@ jobs:
           done
           echo "### 📼 Reportages : release « $TAG » (vidéo + miniature + texte à coller)" >> "$GITHUB_STEP_SUMMARY"
           for t in out-reportages/*.txt; do echo; echo '```'; cat "$t"; echo '```'; done >> "$GITHUB_STEP_SUMMARY"
+          # liens Shorts ↔ reportage (pour ajouter le lien de la vidéo complète dans la description des Shorts)
+          [ -s out-reportages/reportages.json ] && gh release upload "$TAG" out-reportages/reportages.json --repo "$REPO" --clobber || true
+
+      # 🎬 PREMIÈRE de chaque reportage (live FR sur fond vert) : fond vert « plateau horizontal » (toi en entier au centre du
+      # décor 16:9, aucun flou) → Montage LV final horizontal (titres, chiffres, faits, animations) → Première au pic d'audience
+      # (≤ 48 h), puis lien de la Première ajouté à la description des Shorts du même sujet. Tout automatique.
+      - name: Premières des reportages (fond vert → Montage horizontal → Première)
+        if: (github.event.action == 'decoupe-live') && vars.REPORTAGES_VIA_MONTAGE != 'non'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          CHAINE_ID: ${{ github.event.client_payload.chaine_id }}
+          PUBLI_TOKEN: ${{ secrets.PUBLI_TOKEN }}
+          FOND: ${{ vars.REPORTAGES_FOND || 'day' }}
+        run: |
+          shopt -s nullglob
+          TAG="out-chaine-$CHAINE_ID"
+          F=(out-reportages/moi-reportage-*.mp4)
+          [ ${#F[@]} -gt 0 ] || { echo "Aucun reportage à monter en horizontal."; exit 0; }
+          [ -n "$PUBLI_TOKEN" ] || { echo "::warning::Secret PUBLI_TOKEN absent : reportages NON envoyés au fond vert (ils sont dans la release $TAG)."; exit 0; }
+          echo "### 🎬 Premières des reportages" >> "$GITHUB_STEP_SUMMARY"
+          for f in "${F[@]}"; do
+            n=$(basename "$f")
+            gh release view "$TAG" --repo "$REPO" --json assets -q '.assets[].name' | grep -qxF "$n" \
+              || { echo "::warning::$n absent de la release $TAG : pas de Première pour lui."; continue; }
+            URL="https://github.com/$REPO/releases/download/$TAG/$n"
+            BODY=$(python3 -c 'import json,sys; print(json.dumps({"ref":"main","inputs":{"source":sys.argv[1],"cadre":"plateau horizontal","enchainer":"true","eye_strength":"45","eye_color":"bleu_clair","fond":sys.argv[2]}}))' "$URL" "$FOND")
+            OK=0
+            for i in 1 2 3; do
+              if curl -fsS -X POST -H "Authorization: Bearer $PUBLI_TOKEN" -H "Accept: application/vnd.github+json" \
+                   "https://api.github.com/repos/${{ github.repository_owner }}/vdo-BACKGROUND-replace-GREEN-/actions/workflows/replace-background-beauty.yml/dispatches" \
+                   -d "$BODY"; then OK=1; break; fi
+              sleep $((i * 10))
+            done
+            if [ "$OK" = 1 ]; then echo "- \`$n\` → fond vert (plateau horizontal) → Montage → Première ≤ 48 h" >> "$GITHUB_STEP_SUMMARY"
+            else echo "::warning::$n : fond vert non lancé (PUBLI_TOKEN a-t-il accès à vdo-BACKGROUND-replace-GREEN- ?). Lance-le à la main avec cadre = plateau horizontal."; fi
+            sleep 20   # deux lancements jamais à la même seconde
+          done
 
       # 📅 « Après le live » : tout part sur YouTube en privé programmé (liveYOUTUBE-AUTO, où sont tes autorisations Google)
       - name: Programmer sur YouTube (Après le live → programmer)

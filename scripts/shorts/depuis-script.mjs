@@ -137,6 +137,13 @@ for (const { v, a, b } of choix.r.videos) {
     hashtags: v.hashtags || [], tags: v.tags || [], dossier: v.titre_dossier || v.titre_section || "" });
   rapport.push(`- 📼 ${v.id} « ${v.titre} » : ${fmt(x.start)} → ${fmt(x.end)} (${fmt(d)}), début lu à ${Math.round(a.score * 100)} %, fin à ${Math.round(b.score * 100)} %`);
 }
+// Shorts LIÉS à chaque reportage (dits pendant le reportage) : leur description recevra le lien de la vidéo complète
+// dès que sa Première existe (liveYOUTUBE-AUTO, Publication automatique)
+for (const r of reps) {
+  r.shorts = clips.filter((c) => { const m = (c.start + c.end) / 2; return m >= r.start - 5 && m <= r.end + 5; })
+    .map((c) => c.title).filter(Boolean);
+  if (r.shorts.length) rapport.push(`- 🔗 ${r.id} : vidéo complète liée à ${r.shorts.length} Short(s) (lien ajouté à leur description à la sortie de la Première)`);
+}
 mkdirSync("shorts", { recursive: true });
 const lang = choix.j.lang || tr.lang || "fr";
 writeFileSync("shorts/selection.json", JSON.stringify({ lang, source_duration: DUR, engine: "script", formule: "script", errors: [], clips, run_script: choix.j.run || null }, null, 2));
