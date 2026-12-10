@@ -2,51 +2,52 @@
  "version": 1,
  "lang": "fr",
  "edition": "france",
- "date": "2026-12-08T19:00:00.000Z",
+ "date": "2026-12-10T19:00:00.000Z",
  "wpm": 145,
- "duree": 1567.8620689655174,
+ "duree": 2419.862068965517,
  "segments": [
   {
    "type": "ouverture",
    "t0": 0,
-   "t1": 64.9655172413793
+   "t1": 103.86206896551724
   },
   {
    "type": "dossier",
    "n": 1,
-   "t0": 64.9655172413793,
-   "t1": 408.4137931034483,
-   "titre": "Clichy : frappée au ventre, enceinte",
+   "t0": 103.86206896551724,
+   "t1": 581.7931034482758,
+   "titre": "L'argent oublié : l'État se sert",
    "categorie": "SCANDALE",
-   "lieu": "Clichy-la-Garenne (Hauts-de-Seine)",
+   "lieu": "Paris · Sénat · Caisse des dépôts",
    "chiffre": {
-    "valeur": "6 mois",
-    "libelle": "de grossesse, et un bébé en danger"
+    "valeur": "35 %",
+    "libelle": "de l'argent oublié des Français, voté au Sénat"
    },
    "faits": [
-    "Un violent coup au ventre, selon son entourage",
-    "Grossesse « à haut risque », selon son avocat",
-    "Le suspect, libre sous contrôle judiciaire",
-    "Jugé le 30 mars pour de simples « menaces »"
+    "8 milliards d'argent oublié à la Caisse des dépôts",
+    "Sénat : prélèvement porté de 17 % à 35 %",
+    "2,9 milliards attendus, au 1er janvier 2027",
+    "Vérifiez gratuitement sur Ciclade"
    ],
    "sources": [
     {
-     "nom": "Actu17",
-     "url": "https://actu17.fr/faits-divers/clichy-la-garenne-enceinte-l-elue-ps-julie-martinez-qui-a-revele-l-affaire-des-fausses-procurations-agressee-devant-chez-elle.html"
+     "nom": "franceinfo"
     },
     {
-     "nom": "BFMTV (via Yahoo Actualités)",
-     "url": "https://fr.news.yahoo.com/vit-cauchermar-collaborateur-julie-martinez-230058621.html"
+     "nom": "MoneyVox"
     },
     {
-     "nom": "21 News (AFP)",
-     "url": "https://www.21news.be/julie-martinez-elue-ps-agressee-a-clichy-sa-grossesse-a-haut-risque-inquiete-les-medecins/"
+     "nom": "Rapport de la commission des finances du Sénat (PLF 2027)"
     },
     {
-     "nom": "RMC"
+     "nom": "Caisse des dépôts — Ciclade",
+     "url": "https://www.ciclade.fr"
+    },
+    {
+     "nom": "Loi Eckert (2014)"
     }
    ],
-   "teaser": "Un violent coup au ventre, selon son entourage",
+   "teaser": "8 milliards d'argent oublié à la Caisse des dépôts",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
@@ -72,35 +73,36 @@
   {
    "type": "dossier",
    "n": 2,
-   "t0": 408.4137931034483,
-   "t1": 581.3793103448277,
-   "titre": "Nîmes : rentrez les couteaux",
-   "categorie": "FAIT DIVERS",
-   "lieu": "Nîmes (Gard)",
+   "t0": 581.7931034482758,
+   "t1": 717.103448275862,
+   "titre": "Gaz : la facture qui double",
+   "categorie": "ÉNERGIE",
+   "lieu": "France",
    "chiffre": {
-    "valeur": "22 ans",
-    "libelle": "Valentin, tué « pour une futilité »"
+    "valeur": "×2",
+    "libelle": "le gaz de chauffage en un an"
    },
    "faits": [
-    "Le couple mis en examen et écroué",
-    "Le père : « Mon fils est mort pour une futilité »",
-    "Il appelle à « rentrer les couteaux »",
-    "Hommage devant la mairie ce mardi"
+    "+3,9 % au 1er janvier, 5e hausse d'affilée",
+    "Kilowattheure : de 10 à près de 18 centimes",
+    "Plus de 2 000 € par an pour 10 000 kWh",
+    "1er janvier : fin du GNL russe par bateau"
    ],
    "sources": [
     {
-     "nom": "Ouest-France",
-     "url": "https://www.ouest-france.fr/societe/faits-divers/mon-fils-est-mort-pour-une-futilite-le-pere-de-valentin-tue-dans-une-rue-de-nimes-a-22-ans-appelle-a-rentrer-les-couteaux-64afdfd4-f30a-11f1-9da8-b471bf7a4477"
+     "nom": "Hello Watt (méthode CRE)"
     },
     {
-     "nom": "Actu17",
-     "url": "https://actu17.fr/enquetes/jeune-homme-poignarde-a-mort-a-nimes-le-petit-ami-d-une-femme-moquee-dans-la-rue-soupconne-d-avoir-porte-le-coup-mortel.html"
+     "nom": "Selectra"
     },
     {
-     "nom": "ICI Gard Lozère / franceinfo"
+     "nom": "Commission de régulation de l'énergie"
+    },
+    {
+     "nom": "Règlement (UE) 2026/261"
     }
    ],
-   "teaser": "Le couple mis en examen et écroué",
+   "teaser": "+3,9 % au 1er janvier, 5e hausse d'affilée",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
@@ -118,42 +120,30 @@
   {
    "type": "dossier",
    "n": 3,
-   "t0": 581.3793103448277,
-   "t1": 825.5172413793105,
-   "titre": "Ils truquent, ils paient, ils recommencent",
-   "categorie": "SCANDALE",
-   "lieu": "New York · Londres · Zurich",
+   "t0": 717.103448275862,
+   "t1": 905.7931034482758,
+   "titre": "49.3 : sans vote, et personne pour l'arrêter",
+   "categorie": "POLITIQUE",
+   "lieu": "Assemblée nationale",
    "chiffre": {
-    "valeur": "5,6 Md$",
-    "libelle": "d'amendes pour avoir truqué les devises"
+    "valeur": "289",
+    "libelle": "voix pour renverser le gouvernement"
    },
    "faits": [
-    "Cartel des devises : plaider-coupable en 2015",
-    "Les traders du « Cartel » acquittés en 2018",
-    "FinCEN Files : 2 000 Md$ suspects",
-    "Zurich 2011 : 147 entreprises, 40 % du réseau"
+    "8 décembre : 49.3 sur le budget de la Sécu",
+    "Le RN épargne le gouvernement, selon franceinfo",
+    "Motions ratées à 18 et 19 voix près",
+    "Barnier, seul censuré depuis 1962"
    ],
    "sources": [
     {
-     "nom": "Département de la Justice des États-Unis (mai 2015)"
-    },
-    {
-     "nom": "ICIJ / BuzzFeed News : FinCEN Files (2020)"
-    },
-    {
-     "nom": "ETH Zurich, « The Network of Global Corporate Control » (2011)"
-    },
-    {
-     "nom": "Vidéo « He Worked for the 8,000 People Who Run the World » (non vérifiable)"
-    },
-    {
-     "nom": "Vidéo « The Truth About Jensen Huang » (non vérifiable)"
+     "nom": "franceinfo"
     }
    ],
-   "teaser": "Cartel des devises : plaider-coupable en 2015",
+   "teaser": "8 décembre : 49.3 sur le budget de la Sécu",
    "rumeur": false,
    "revendication": false,
-   "unique": 0,
+   "unique": 1,
    "ecrans": [
     {
      "ecran": 7,
@@ -162,171 +152,346 @@
     {
      "ecran": 8,
      "focus": 0
-    },
-    {
-     "ecran": 9,
-     "focus": 1
     }
    ]
   },
   {
    "type": "dossier",
    "n": 4,
-   "t0": 825.5172413793105,
-   "t1": 1007.1724137931036,
-   "titre": "Karl Koch : le hacker retrouvé brûlé",
-   "categorie": "ENQUÊTE",
-   "lieu": "Basse-Saxe (Allemagne)",
+   "t0": 905.7931034482758,
+   "t1": 1265.7931034482758,
+   "titre": "Pendant ce temps, eux",
+   "categorie": "SCANDALE",
+   "lieu": "Assemblée nationale · Sénat",
    "chiffre": {
-    "valeur": "23",
-    "libelle": "le nombre qui l'obsédait, et son âge à sa mort"
+    "valeur": "6 353 €",
+    "libelle": "de frais de mandat par mois pour un député"
    },
    "faits": [
-    "Hacker allemand, il travaillait pour le KGB",
-    "Retrouvé brûlé dans un bois en 1989",
-    "Thèse officielle : suicide, sans lettre",
-    "Obsédé par les « Illuminati » et le chiffre 23"
+    "Frais de mandat : de 5 950 à 6 353 € par mois",
+    "Sénat : environ +700 € par mois fin 2023",
+    "1,9 million d'euros de courrier et de timbres",
+    "Un fauteuil à 34 000 €, selon Gérard Larcher"
    ],
    "sources": [
     {
-     "nom": "Vidéo « The Hacker Who Hunted the Illuminati… » (non vérifiable)"
+     "nom": "Assemblée nationale (avance de frais de mandat)"
     },
     {
-     "nom": "Clifford Stoll, « The Cuckoo's Egg » (1989)"
+     "nom": "Sénat, rapport n° 628"
     },
     {
-     "nom": "Film « 23 » de Hans-Christian Schmid (1998)"
+     "nom": "Le Canard enchaîné"
     }
    ],
-   "teaser": "Hacker allemand, il travaillait pour le KGB",
+   "teaser": "Frais de mandat : de 5 950 à 6 353 € par mois",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
    "ecrans": [
     {
-     "ecran": 10,
+     "ecran": 9,
      "focus": null
     },
     {
-     "ecran": 11,
+     "ecran": 10,
      "focus": 0
+    },
+    {
+     "ecran": 11,
+     "focus": 1
+    },
+    {
+     "ecran": 12,
+     "focus": 2
     }
    ]
   },
   {
    "type": "dossier",
    "n": 5,
-   "t0": 1007.1724137931036,
-   "t1": 1271.5862068965519,
-   "titre": "L'œil gauche : le sceau des puissants ?",
-   "categorie": "ENQUÊTE",
-   "lieu": "Bohemian Grove · Muno · ONU",
+   "t0": 1265.7931034482758,
+   "t1": 1573.2413793103447,
+   "titre": "Santé : votre mutuelle va exploser",
+   "categorie": "SANTÉ",
+   "lieu": "France",
    "chiffre": {
-    "valeur": "1",
-    "libelle": "marque, toujours au même endroit"
+    "valeur": "+10 %",
+    "libelle": "sur certaines mutuelles au 1er janvier"
    },
    "faits": [
-    "Un hématome, toujours au-dessus de l'œil gauche",
-    "La thèse du site theinvisiblepyramid.com",
-    "Bohemian Grove : un club fermé, bien réel",
-    "Aucune preuve publique des rituels"
+    "Mutuelles d'entreprise : +8 % (Addactis, AFP)",
+    "Taxe de 2,05 % reconduite : 1,1 milliard",
+    "Franchises : plafond de 100 à 140 € par an",
+    "Par décret du 11 septembre 2026, sans vote"
    ],
    "sources": [
     {
-     "nom": "theinvisiblepyramid.com (thèse non vérifiée)"
+     "nom": "Addactis, cité par l'AFP"
     },
     {
-     "nom": "Bohemian Club (San Francisco)"
+     "nom": "Institut de la protection sociale, via Europe 1"
     },
     {
-     "nom": "Groupe Bilderberg (réunions annuelles depuis 1954)"
+     "nom": "JeChange"
+    },
+    {
+     "nom": "Décret du 11 septembre 2026"
+    },
+    {
+     "nom": "Projet de loi de financement de la Sécurité sociale 2027"
     }
    ],
-   "teaser": "Un hématome, toujours au-dessus de l'œil gauche",
+   "teaser": "Mutuelles d'entreprise : +8 % (Addactis, AFP)",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
    "ecrans": [
     {
-     "ecran": 12,
+     "ecran": 13,
      "focus": null
     },
     {
-     "ecran": 13,
+     "ecran": 14,
      "focus": 0
     },
     {
-     "ecran": 14,
+     "ecran": 15,
      "focus": 1
+    },
+    {
+     "ecran": 16,
+     "focus": 2
     }
    ]
   },
   {
    "type": "dossier",
    "n": 6,
-   "t0": 1271.5862068965519,
-   "t1": 1510.7586206896553,
-   "titre": "Vous ne posséderez rien",
-   "categorie": "ENQUÊTE",
-   "lieu": "Davos · Rio · France",
+   "t0": 1573.2413793103447,
+   "t1": 1663.862068965517,
+   "titre": "Banque : même la mort devient payante",
+   "categorie": "ARGENT",
+   "lieu": "France",
    "chiffre": {
-    "valeur": "2030",
-    "libelle": "« You'll own nothing and you'll be happy »"
+    "valeur": "1 %",
+    "libelle": "sur les successions au-delà de 10 000 €"
    },
    "faits": [
-    "Slogan d'une vidéo du Forum de Davos, 2016",
-    "Chypre 2013 : les épargnants ponctionnés",
-    "Canada 2022 : comptes de manifestants gelés",
-    "France : logements G interdits à la location"
+    "La Banque Postale augmente presque tout",
+    "Successions : 1 % au-delà de 10 000 €",
+    "Transfert de PEA : de 7 à 15 € par ligne",
+    "Plus 114 % pour changer de banque"
    ],
    "sources": [
     {
-     "nom": "Vidéo « The Plan Was Never Secret. IT WAS ALL PUBLISHED » (non vérifiable)"
-    },
-    {
-     "nom": "Forum économique mondial (2016)"
-    },
-    {
-     "nom": "Cour fédérale du Canada (janvier 2024)"
-    },
-    {
-     "nom": "Loi Climat et résilience (France)"
-    },
-    {
-     "nom": "Club de Rome, « The First Global Revolution » (1991)"
+     "nom": "La Banque Postale, tarifs 2027"
     }
    ],
-   "teaser": "Slogan d'une vidéo du Forum de Davos, 2016",
+   "teaser": "La Banque Postale augmente presque tout",
+   "rumeur": false,
+   "revendication": false,
+   "unique": 1,
+   "ecrans": [
+    {
+     "ecran": 17,
+     "focus": null
+    }
+   ]
+  },
+  {
+   "type": "dossier",
+   "n": 7,
+   "t0": 1663.862068965517,
+   "t1": 1785.9310344827584,
+   "titre": "Voiture : le malus à 90 000 euros",
+   "categorie": "ARGENT",
+   "lieu": "France",
+   "chiffre": {
+    "valeur": "90 000 €",
+    "libelle": "plafond du malus écologique en 2027"
+   },
+   "faits": [
+    "Malus dès 103 g de CO2, contre 108",
+    "Plafond : de 80 000 à 90 000 €",
+    "7 voitures neuves sur 10 déjà taxées",
+    "L'occasion importée rattrapée en 2027"
+   ],
+   "sources": [
+    {
+     "nom": "L'argus, cité par Sud Radio"
+    },
+    {
+     "nom": "Barème du malus écologique 2027"
+    }
+   ],
+   "teaser": "Malus dès 103 g de CO2, contre 108",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
    "ecrans": [
     {
-     "ecran": 15,
+     "ecran": 18,
      "focus": null
     },
     {
-     "ecran": 16,
+     "ecran": 19,
+     "focus": 0
+    }
+   ]
+  },
+  {
+   "type": "dossier",
+   "n": 8,
+   "t0": 1785.9310344827584,
+   "t1": 1935.7241379310342,
+   "titre": "1er janvier : ce que vous ne pourrez plus faire",
+   "categorie": "INTERDICTIONS",
+   "lieu": "France · Union européenne",
+   "chiffre": {
+    "valeur": "5",
+    "libelle": "interdictions au 1er janvier"
+   },
+   "faits": [
+    "Pompes à chaleur au R32 retirées du marché",
+    "Engrais de synthèse : même la détention",
+    "Fin de la pub pour la mode ultra-express",
+    "Fin du GNL russe par bateau"
+   ],
+   "sources": [
+    {
+     "nom": "Règlement européen sur les gaz fluorés"
+    },
+    {
+     "nom": "Loi Climat et Résilience (2021)"
+    },
+    {
+     "nom": "Loi sur la mode ultra-express"
+    },
+    {
+     "nom": "Règlement (UE) 2026/261"
+    }
+   ],
+   "teaser": "Pompes à chaleur au R32 retirées du marché",
+   "rumeur": false,
+   "revendication": false,
+   "unique": 0,
+   "ecrans": [
+    {
+     "ecran": 20,
+     "focus": null
+    },
+    {
+     "ecran": 21,
+     "focus": 0
+    }
+   ]
+  },
+  {
+   "type": "dossier",
+   "n": 9,
+   "t0": 1935.7241379310342,
+   "t1": 2188.965517241379,
+   "titre": "L'addition, et ce que vous pouvez faire",
+   "categorie": "ARGENT",
+   "lieu": "France",
+   "chiffre": {
+    "valeur": "1 000 €",
+    "libelle": "le Navigo annuel dépasse ce cap"
+   },
+   "faits": [
+    "Lettre verte : de 1,52 à 1,67 €",
+    "Navigo toutes zones : 93,40 € par mois",
+    "Retraite : +1,8 %, si le budget passe",
+    "Mutuelle et banque : résiliables"
+   ],
+   "sources": [
+    {
+     "nom": "La Poste, tarifs 2027"
+    },
+    {
+     "nom": "Île-de-France Mobilités"
+    },
+    {
+     "nom": "Selectra"
+    },
+    {
+     "nom": "Texte voté au Sénat (revalorisation des retraites)"
+    }
+   ],
+   "teaser": "Lettre verte : de 1,52 à 1,67 €",
+   "rumeur": false,
+   "revendication": false,
+   "unique": 0,
+   "ecrans": [
+    {
+     "ecran": 22,
+     "focus": null
+    },
+    {
+     "ecran": 23,
      "focus": 0
     },
     {
-     "ecran": 17,
+     "ecran": 24,
      "focus": 1
     }
    ]
   },
   {
+   "type": "dossier",
+   "n": 10,
+   "t0": 2188.965517241379,
+   "t1": 2349.103448275862,
+   "titre": "Pourquoi tout tombe le même jour",
+   "categorie": "ANALYSE",
+   "lieu": "France",
+   "chiffre": {
+    "valeur": "1er janvier",
+    "libelle": "le jour où personne ne regarde"
+   },
+   "faits": [
+    "Le jour où personne ne regarde",
+    "Des hausses éparpillées, aucun responsable",
+    "Décrets, barèmes, tarifs : pas de vote",
+    "Le budget, lui, passe au 49.3"
+   ],
+   "sources": [
+    {
+     "nom": "Assemblée nationale (frais de mandat)"
+    }
+   ],
+   "teaser": "Le jour où personne ne regarde",
+   "rumeur": false,
+   "revendication": false,
+   "unique": 1,
+   "ecrans": [
+    {
+     "ecran": 25,
+     "focus": null
+    },
+    {
+     "ecran": 26,
+     "focus": 0
+    }
+   ]
+  },
+  {
    "type": "cloture",
-   "t0": 1510.7586206896553,
-   "t1": 1567.8620689655174
+   "t0": 2349.103448275862,
+   "t1": 2419.862068965517
   }
  ],
  "ticker": [
-  "Clichy : frappée au ventre, enceinte",
-  "Nîmes : rentrez les couteaux",
-  "Ils truquent, ils paient, ils recommencent",
-  "Karl Koch : le hacker retrouvé brûlé",
-  "L'œil gauche : le sceau des puissants ?",
-  "Vous ne posséderez rien"
+  "L'argent oublié : l'État se sert",
+  "Gaz : la facture qui double",
+  "49.3 : sans vote, et personne pour l'arrêter",
+  "Pendant ce temps, eux",
+  "Santé : votre mutuelle va exploser",
+  "Banque : même la mort devient payante",
+  "Voiture : le malus à 90 000 euros",
+  "1er janvier : ce que vous ne pourrez plus faire",
+  "L'addition, et ce que vous pouvez faire",
+  "Pourquoi tout tombe le même jour"
  ]
 }
