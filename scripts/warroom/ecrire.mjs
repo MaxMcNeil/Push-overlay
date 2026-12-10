@@ -350,7 +350,7 @@ async function contexteWiki(g) {
         const t = plat(h.title);
         if (!noms.some((n) => t.includes(plat(n)))) continue;            // sans nom propre commun : hors sujet
         const w = await wiki(h.title);
-        if (w && w.extrait.length >= 300) return { titre: w.titre, extrait: w.extrait.slice(0, 1800) };
+        if (w && w.extrait.length >= 300) return { titre: w.titre, extrait: w.extrait.slice(0, 3500) };   // l'historique : la valeur ajoutée
       }
     } catch {}
   }
@@ -703,17 +703,18 @@ tiède d'une dépêche ni la version des chaînes d'info répétée telle quelle
 C'EST UN RÉCIT, PAS UNE BRÈVE : le public doit COMPRENDRE comment on en est arrivé là. Déroulé obligatoire, sans titres ni étiquettes :
 RÈGLE DE RÉTENTION (mesurée sur les vrais lives : la moitié du public part en quelques minutes quand un dossier s'ouvre par une
 explication, et le spectateur qui arrive en plein milieu part en 20 s s'il tombe sur une explication) : LE CHOC D'ABORD, LE
-CONTEXTE APRÈS, et JAMAIS plus de 2 phrases d'explication d'affilée — après 2 phrases de contexte vient toujours une révélation,
-un chiffre ou une question.
+CONTEXTE APRÈS. Ce qui fait partir, c'est la définition sèche, le rappel que tout le monde connaît et le ton de cours — PAS
+l'histoire : un récit « comment on en est arrivé là » de 4 à 8 phrases est permis et attendu si CHAQUE phrase révèle un fait
+(date, montant, nom, décision) ; une question ou une relance toutes les 4 à 5 phrases.
 RELANCE POUR CEUX QUI ARRIVENT (mesuré : la plupart des spectateurs arrivent du flux Shorts EN PLEIN MILIEU et partent en ~30 s) :
 toutes les 150 à 220 mots, UNE phrase de 25 mots au plus qui redit à celui qui arrive de quoi parle CE dossier, en un choc
 (« Vous arrivez ? X vient de … ») — chaque fois formulée autrement, jamais « nous », jamais « likez / abonnez-vous ».
 PHRASES D'ORAL : une idée par phrase ; dans les 2 premières minutes du dossier, 20 mots au plus par phrase.
 1) ACCROCHE (1 à 2 phrases) : le fait le plus fort, tout de suite (qui, quoi, combien) — jamais une définition, jamais un rappel
    historique, jamais « pour comprendre… » en ouverture ;
-2) LE CONTEXTE, PAR PETITES TOUCHES : qui sont les acteurs, ce qui s'est passé AVANT, depuis quand, l'enjeu — tiré des sources (y
-   compris la partie « CONTEXTE » si elle existe), avec les dates — mais découpé en morceaux de 1 à 2 phrases glissés ENTRE les
-   faits du déroulement, jamais en un bloc ;
+2) COMMENT ON EN EST ARRIVÉ LÀ : qui sont les acteurs, ce qui s'est passé AVANT, depuis quand, les décisions qui ont rendu ça
+   possible — tiré des sources (y compris la partie « CONTEXTE » Wikipédia si elle existe), avec les dates, raconté comme une
+   enquête où chaque phrase apprend quelque chose (jamais une définition, jamais un cours) ;
 3) LE DÉROULEMENT : les faits dans l'ordre chronologique jusqu'à aujourd'hui, chaque étape reliée à la précédente (« c'est là que… »,
    « trois jours plus tard… », « et c'est précisément ce qui… »), chaque étape portant une révélation ;
 4) ${contre ? `LA CONTRE-LECTURE (obligatoire ici) : « voilà la version qu'on vous sert partout… maintenant, à qui profite ? » — ce que disent
@@ -721,7 +722,8 @@ les AUTRES LECTURES listées dans les sources (presse étrangère, indépendante
 et/ou ${g.precedents?.length ? `le PRÉCÉDENT HISTORIQUE retenu dans les sources (${g.precedents.map((f) => f.nom).join(" ; ")}) — en expliquant en une phrase le parallèle${g.precedents.some((f) => f.obligatoire) ? ` (OBLIGATOIRE ici : ${g.precedents.filter((f) => f.obligatoire).map((f) => f.nom).join(" ; ")})` : ""} ; AUCUN autre précédent historique` : "AUCUN précédent historique (aucun ne colle à ce dossier : n'en cite pas)"} ; une hypothèse
 dérangeante est permise si elle est présentée comme TA question ou comme ce qui circule (« et si… ? », « coïncidence ? », « je ne dis
 pas que c'est vrai, je dis que la question se pose »), jamais comme un fait établi ; ` : `L'ANGLE qui dérange — « ${ANGLES[rang % ANGLES.length]} » — vu depuis le public, pas depuis les institutions ; `}
-5) MON ANALYSE : l'indignation NAÎT des faits racontés juste avant (« et c'est là que ça devient insupportable : … »), elle vise
+5) MON ANALYSE — POURQUOI, COMMENT, ET APRÈS : le mécanisme (qui a laissé faire, à qui ça profite) et la projection (ce qui peut
+   arriver, ce qu'il faut surveiller), présentés comme ton avis ; l'indignation NAÎT des faits racontés juste avant (« et c'est là que ça devient insupportable : … »), elle vise
    les puissants, les institutions, l'hypocrisie, le deux poids deux mesures — ancrée dans un fait précis du récit (un délai, un écart,
    une contradiction) ; jamais une formule plaquée, jamais un slogan de plateau télé ; JAMAIS les victimes, JAMAIS une personne non
    condamnée présentée comme coupable ; dossier avec victimes : la colère vise le système, jamais une personne ;
@@ -747,10 +749,17 @@ vérifier »), au conditionnel, en disant l'orientation de la chaîne indiquée 
 théorie qui circule : raconte ce qui circule et pourquoi ça prend, puis ce qu'on sait vraiment d'après les vérifications.` : ""}${seule ? `
 SOURCE UNIQUE : aucun grand média ne rapporte ce sujet, seulement ${listeNoms(seule)}. Attribue CHAQUE fait à cette source (« selon
 ${seule[0]} », « d'après ${seule[0]} »), au conditionnel, et dis clairement qu'aucune autre rédaction ne le confirme à ce stade.` : ""}
-VALEUR AJOUTÉE (obligatoire) : le public a déjà vu les titres au JT et chez les autres youtubeurs. Ne résume PAS la dépêche :
-apporte au moins UN élément qu'ils n'ont pas eu, tiré des SOURCES ci-dessous — le détail enterré en bas d'article, le chiffre que
-personne ne met en avant, ce que dit la presse étrangère (si elle figure dans les sources), une contradiction entre deux sources,
-ou le lien avec un autre fait des sources — puis la question que personne ne pose (ton avis, présenté comme tel).
+VALEUR AJOUTÉE (obligatoire — c'est ce que le public venait chercher quand la chaîne faisait 14 000 à 24 000 vues : « merci, j'ai
+appris quelque chose », « je découvre ça ») : le public a déjà vu les titres au JT et chez les autres youtubeurs. Ne résume PAS la
+dépêche. Le dossier DOIT contenir, tirés des SOURCES ci-dessous :
+  • AU MOINS DEUX éléments qu'ils n'ont pas eus — le détail enterré en bas d'article, le chiffre que personne ne met en avant, ce
+    que dit la presse étrangère, une contradiction entre deux sources, une date ou une décision passée inaperçue ;
+  • l'HISTORIQUE (comment on en est arrivé là, daté) et les CORRÉLATIONS (qui gagne, qui paie, quel autre fait des sources ou quel
+    précédent ça rejoint) ;
+  • le MÉCANISME : pourquoi et comment c'est devenu possible (la règle, la faille, l'intérêt, l'argent) ;
+  • une PROJECTION rationnelle, présentée comme ton analyse : 2 scénarios possibles et le signe concret à surveiller ;
+puis la question que personne ne pose. L'indignation reste entière, mais elle S'APPUIE sur ce que le spectateur vient d'apprendre.
+TEST : qu'est-ce que le spectateur saura en partant qu'il ne trouvait pas en 30 s sur Google Actualités ? Si rien : creuse les sources.
 LONGUEUR : environ ${mots_cible} mots.
 ÉCRAN (affiché derrière le présentateur) : titre en 3 à 7 mots ; 3 faits clés de 4 à 10 mots chacun, dans l'ordre où tu en parles ;
 un chiffre clé SEULEMENT s'il est dans les sources ET mesure la gravité (morts, blessés, victimes, montant, peine,
@@ -789,7 +798,7 @@ Le texte doit se comprendre seul : présente les faits avant de les commenter. A
 SOURCE UNIQUE (${listeNoms(seule)}) : chaque fait est attribué à cette source, au conditionnel.` : ""}
 Mêmes règles qu'avant : jamais « nous / notre / nos », jamais « likez / partagez / abonnez-vous », pas de « Bienvenue »,
 ${victimes ? "AUCUN humour (dossier avec victimes), " : "humour noir jamais aux dépens des victimes, "}un RÉCIT : accroche, contexte (ce qui s'est passé avant),
-déroulement chronologique, puis ton analyse indignée qui découle des faits (jamais contre une victime ni contre une personne non
+déroulement chronologique avec au moins deux éléments que le public ignorait, le mécanisme et une projection (ton avis), puis ton analyse indignée qui découle des faits (jamais contre une victime ni contre une personne non
 condamnée, jamais « ${ED.signature} »${GOLFE ? ", jamais contre la personne d'un souverain du Golfe ou de sa famille" : ""}), puis une question ouverte au public à la fin.
 Environ ${Math.max(220, Math.min(450, 60 + 35 * Math.max(4, v.faits + 3)))} mots.
 Réponds : {"texte": "…"}

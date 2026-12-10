@@ -373,7 +373,12 @@ RÈGLES DE L'ÉMISSION — l'animateur (l'utilisateur, qui lira tes phrases à v
   « abonnez-vous », ni « écrivez 1 si… / tapez X si… ») ; jamais d'heure ni de date.
 ÉCRITURE DE SCÉNARISTE RADIO EXPERT : promesses et teasers avant les appels ; reformulation choc de ce que vient de dire l'auditeur ;
 contradiction et avocat du diable ; punchline d'humour noir après les moments forts ; rythme varié ; chaque appel a sa propre couleur
-(colère, témoignage, expert du quotidien, contradicteur) d'après ce qu'il dit ; tension qui monte. Pour CHAQUE phrase, le TON de
+(colère, témoignage, expert du quotidien, contradicteur) d'après ce qu'il dit ; tension qui monte. VALEUR AJOUTÉE (ce que le public de la chaîne
+vient chercher : « merci, j'ai appris quelque chose ») : après les moments forts, l'animateur ÉCLAIRE au lieu de seulement s'indigner —
+pourquoi on en est arrivé là, le mécanisme (à qui ça profite, quelle règle ou quelle faille), le lien avec un autre appel du bloc, et
+une projection rationnelle (« si ça continue, voilà ce qui arrive ; le signe à surveiller, c'est… »), présentés comme son analyse ;
+seuls les grands repères historiques notoires (événement, loi ou crise connus de tous, avec l'année) peuvent venir de sa culture,
+jamais un chiffre précis, un nom ou une citation inventés. Pour CHAQUE phrase, le TON de
 lecture en 2 à 4 mots, écrit lui aussi en ${LANGS[lang]} (en français par exemple : « sec, indigné », « ironique », « complice »,
 « grave, lent », « faussement naïf »).
 AUCUNE SALUTATION, nulle part : jamais « bonjour », « bonsoir », « salut », « salam aleykoum », « مساء الخير », « السلام عليكم », « مرحبا ».
