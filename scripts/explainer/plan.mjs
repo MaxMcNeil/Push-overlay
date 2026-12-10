@@ -1053,7 +1053,9 @@ async function main() {
   if (!ytRaw || !ytRaw.title || !ytRaw.description) ytRaw = (await askYoutube(sents, scenes, lang)) || ytRaw;
   const yt = youtubeMeta(ytRaw, { sents, scenes, lang, countries: th.countries, channel: ch.nom || "" });
   mkdirSync("output", { recursive: true });
-  writeFileSync("output/youtube-metadata.txt", `Titre: ${yt.title}\nDescription :\n${yt.description}\n`);
+  // Langue + Tags AVANT la description (les lecteurs prennent tout ce qui suit « Description » comme description) :
+  // le direct et la vidéo programmée reçoivent les mêmes mots-clés YouTube, la bonne langue et la catégorie Actualités
+  writeFileSync("output/youtube-metadata.txt", `Titre: ${yt.title}\nLangue: ${lang}\nTags: ${yt.tags.join(", ")}\nDescription :\n${yt.description}\n`);
   // miniatures (première + direct, toutes deux 16:9) : texte + la photo la plus forte du plan + logo → content/miniature.json
   {
     const imgs = [...new Set(scenes.filter((x) => x.type !== "outro").flatMap((x) => (x.data?.media || []).filter((d) => d.kind === "img" && d.image).map((d) => d.image)))];

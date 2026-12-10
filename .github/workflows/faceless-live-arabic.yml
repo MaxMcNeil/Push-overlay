@@ -426,6 +426,19 @@ jobs:
           done
           [ "$ok" = 1 ] || { echo "::error::Publication impossible après 3 essais."; exit 1; }
           bash scripts/release-status.sh "$SRC_TAG" ok "Vidéo prête : [🎙️ RÉSULTAT — Faceless live arabic](https://github.com/$REPO/releases/tag/out-explainer)" || true
+      - name: Programmer la vidéo horizontale sur YouTube (liveYOUTUBE-AUTO, privé programmé, fiche + miniature)
+        continue-on-error: true
+        env:
+          PUBLI_TOKEN: ${{ secrets.PUBLI_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          # seulement si une version horizontale existe (le direct, lui, reste lancé par toi avec la verticale)
+          ls output/explainer-horizontal-*.mp4 >/dev/null 2>&1 || { echo "Pas de version horizontale : rien à programmer."; exit 0; }
+          [ -n "$PUBLI_TOKEN" ] || { echo "::warning::Secret PUBLI_TOKEN absent : vidéo horizontale non programmée (lance « Vidéo programmée » dans liveYOUTUBE-AUTO)."; exit 0; }
+          curl -fsS -X POST -H "Authorization: Bearer $PUBLI_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository_owner }}/liveYOUTUBE-AUTO/dispatches" \
+            -d "{\"event_type\":\"video-programmee\",\"client_payload\":{\"source\":\"Faceless\",\"depot\":\"$REPO\",\"tag\":\"out-explainer\"}}" \
+            && echo "### 📅 Vidéo horizontale envoyée à « Vidéo programmée » (liveYOUTUBE-AUTO)" >> "$GITHUB_STEP_SUMMARY"
       - name: Garder le coût IA du run (tableau de bord YouTube → coûts vs revenus)
         if: always()
         continue-on-error: true
