@@ -1,0 +1,99 @@
+name: Sujets du jour Golfe (3 textes arabes à lire → vidéos Faceless)
+
+# 3 SUJETS CHOC POUR GULF THINK-TANK, PRÊTS À LIRE (aucun cron) :
+#   se lance tout seul après ton direct ARABE (liveYOUTUBE-AUTO « après le live » → ici) : les textes t'attendent le lendemain matin ;
+#   ou à la main : Run workflow.
+#   Même moteur que la War Room Golfe : actu des 6 pays du Golfe (Arabie saoudite d'abord, puis Oman, Koweït, Émirats…),
+#   seulement le plus choc et le plus solide (sources vérifiées), écrit avec la VALEUR AJOUTÉE (ce que le public ignorait,
+#   comment on en est arrivé là, à qui ça profite, ce qui peut arriver), en arabe standard SANS lettres latines.
+#   Résultat : release « sujets-golfe » → sujet-1.txt, sujet-2.txt, sujet-3.txt (4 à 7 min de lecture chacun).
+#   Tu lis un sujet, tu enregistres ta voix, tu la déposes dans « Faceless live arabic » : vidéo, miniatures, fiche, Première et
+#   direct suivent tout seuls. Le bas de chaque fichier (version française + sources) est pour toi, pas à lire.
+on:
+  workflow_dispatch:
+    inputs:
+      sujets:
+        description: "Sujets à inclure absolument (facultatif ; séparés par « ; »), ex. : Oman chômage ; NEOM retards"
+        type: string
+        default: ""
+      seuil:
+        description: "Niveau de choc minimum d'un sujet (0 à 10)"
+        type: choice
+        options: ["6", "5", "7", "8"]
+        default: "6"
+  repository_dispatch:
+    types: [sujets-golfe]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sujets-golfe
+  cancel-in-progress: false
+
+env:
+  # CLÉS DÉDIÉES à la War Room Golfe : secrets WARROOM_GOLFE_GEMINI_API_KEY, WARROOM_GOLFE_GROQ_API_KEY, WARROOM_GOLFE_OPENROUTER_API_KEY,
+  # WARROOM_GOLFE_CLOUDFLARE_AI_TOKEN + WARROOM_GOLFE_CLOUDFLARE_ACCOUNT_ID ; à défaut de chacune, celles de la
+  # chaîne du Golfe (Faceless : EXPLAINER_…), puis celles du dépôt (une ou plusieurs clés,
+  # séparées par des virgules). Si une clé dédiée existe, c'est la SEULE utilisée ici pour ce fournisseur : les quotas de Faceless,
+  # Build Video et des Shorts ne sont jamais entamés. Sans clé dédiée : les clés de Faceless, sinon celles du dépôt.
+  GEMINI_API_KEY: ${{ secrets.WARROOM_GOLFE_GEMINI_API_KEY || secrets.EXPLAINER_GEMINI_API_KEY || secrets.GEMINI_API_KEY }}
+  GEMINI_API_KEYS: ${{ secrets.WARROOM_GOLFE_GEMINI_API_KEY == '' && secrets.EXPLAINER_GEMINI_API_KEY == '' && secrets.GEMINI_API_KEYS || '' }}
+  GEMINI_API_KEYS_PLUS: ${{ secrets.WARROOM_GOLFE_GEMINI_API_KEY == '' && secrets.EXPLAINER_GEMINI_API_KEY == '' && secrets.GEMINI_API_KEYS_PLUS || '' }}
+  GROQ_API_KEY: ${{ secrets.WARROOM_GOLFE_GROQ_API_KEY || secrets.EXPLAINER_GROQ_API_KEY || secrets.GROQ_API_KEY }}
+  CLOUDFLARE_AI_TOKEN: ${{ secrets.WARROOM_GOLFE_CLOUDFLARE_AI_TOKEN || secrets.CLOUDFLARE_AI_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.WARROOM_GOLFE_CLOUDFLARE_AI_TOKEN != '' && secrets.WARROOM_GOLFE_CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+  OPENROUTER_API_KEY: ${{ secrets.WARROOM_GOLFE_OPENROUTER_API_KEY || secrets.OPENROUTER_API_KEY }}
+  CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}   # gpt-oss-120b gratuit (facultatif)
+  NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}       # gpt-oss-120b gratuit (facultatif)
+  MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+  COHERE_API_KEY: ${{ secrets.COHERE_API_KEY }}
+  GROQ_API_KEYS: ${{ secrets.WARROOM_GOLFE_GROQ_API_KEY == '' && secrets.EXPLAINER_GROQ_API_KEY == '' && secrets.GROQ_API_KEYS || '' }}
+  GROQ_API_KEYS_PLUS: ${{ secrets.WARROOM_GOLFE_GROQ_API_KEY == '' && secrets.EXPLAINER_GROQ_API_KEY == '' && secrets.GROQ_API_KEYS_PLUS || '' }}
+  ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+  WARROOM_SEUIL: ${{ inputs.seuil || '6' }}
+  WARROOM_MAX: "3"
+  WARROOM_SUJETS: ${{ inputs.sujets || '' }}
+  WARROOM_EDITION: golfe
+  WARROOM_FORMAT: sujets
+  WARROOM_BUDGET_MIN: "55"
+
+jobs:
+  sujets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    env:
+      COUT_IA_JSON: /tmp/cout-ia.json
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: Contrôle qualité sans IA (titres, mise en forme, accroche)
+        run: node scripts/warroom/hygiene.test.mjs
+      - name: Actu du Golfe + écriture des 3 sujets (arabe, valeur ajoutée, faits vérifiés)
+        timeout-minutes: 65
+        run: node scripts/warroom/ecrire.mjs
+      - name: Publication (release « sujets-golfe », remplacée à chaque fois)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          ls output/warroom/sujets/sujet-*.txt >/dev/null 2>&1 || { echo "::error::Aucun sujet écrit (actu trop pauvre ou IA saturée) : relance plus tard."; exit 1; }
+          TAG=sujets-golfe; [ "$GITHUB_REF_NAME" = "main" ] || TAG=sujets-golfe-essai
+          gh release delete "$TAG" --repo "$REPO" -y --cleanup-tag 2>/dev/null || true
+          N=$(ls output/warroom/sujets/sujet-*.txt | wc -l)
+          { echo "### 📝 $N sujet(s) Golfe prêts à lire"; for f in output/warroom/sujets/sujet-*.txt; do echo "- **$(basename "$f")** : $(head -n1 "$f")"; done; } >> "$GITHUB_STEP_SUMMARY"
+          gh release create "$TAG" --repo "$REPO" --target "$GITHUB_SHA" --title "📝 Sujets du jour Golfe — $(TZ=Europe/Paris date '+%d/%m/%Y %H:%M')" \
+            --notes "$N sujet(s) à lire, en arabe, 4 à 7 min chacun. Ouvre un sujet-N.txt, lis le texte du haut, enregistre ta voix et dépose-la dans « Faceless live arabic » : la vidéo, les miniatures, la fiche, la Première et le direct suivent tout seuls. Le bas du fichier (version française + sources) est pour toi, pas à lire." \
+            output/warroom/sujets/sujet-*.txt output/warroom/sources.md
+      - name: Garder le coût IA du run (tableau de bord YouTube → coûts vs revenus)
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v6
+        with:
+          name: cout-ia-sujets-golfe
+          path: /tmp/cout-ia.json
+          if-no-files-found: ignore
+          retention-days: 90

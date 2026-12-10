@@ -15,6 +15,9 @@ import { nomLisible, sourceCredible, plafonnerFaitsDivers, assemblerDossier, rep
 import { titreCourt, titreValide, sansMiseEnForme, accrocheDepuisTitre, accrochePerdue, affairePerimee } from "./hygiene.mjs";
 
 const OUT = "output/warroom";
+// FORMAT « sujets » (workflow « Sujets du jour Golfe ») : 3 dossiers longs, chacun un texte à lire tel quel pour une vidéo Faceless
+// (sujets/sujet-N.txt) — pas d'écrans, pas de découpe en Shorts, pas de youtube.txt (Faceless fait sa propre fiche)
+const SUJETS = process.env.WARROOM_FORMAT === "sujets";
 // ÉDITION : France (Le Journal du NON, défaut) ou Golfe (Gulf Think-Tank : écrit et vérifié en français, puis traduit en arabe standard)
 const ED = GOLFE ? {
   chaine: "Gulf Think-Tank",
@@ -688,7 +691,8 @@ async function ecrireDossier0(g, rang = 0, depart = 0) {
   const n = g.note, rev = g.revendication, rumeur = n.categorie === "RUMEUR", seule = seuleSource(g);
   const tg = [...new Set(g.items.filter((x) => x.origine === "telegram").map((x) => x.telegram || x.source))];
   const contre = CONTRE_CATS.includes(n.categorie);
-  const mots_cible = Math.round(Math.max(300, Math.min(650, 200 + g.texte.length / 25)));   // un récit avec contexte, pas une brève
+  const mots_cible = SUJETS ? Math.round(Math.max(550, Math.min(950, 350 + g.texte.length / 18)))   // une vidéo de 4 à 7 min : historique, mécanisme, projection
+    : Math.round(Math.max(300, Math.min(650, 200 + g.texte.length / 25)));   // un récit avec contexte, pas une brève
   const j = await ia(`Tu écris pour un live YouTube d'actualité choc (chaîne « ${ED.chaine} »). Réponds en JSON valide.`,
     `Écris le DOSSIER ci-dessous pour le présentateur, qui le lira au prompteur.${n.affaire_ancienne && n.fait_nouveau ? `
 AFFAIRE ANCIENNE : la PREMIÈRE PHRASE est le FAIT NOUVEAU du jour (« ${String(n.fait_nouveau).slice(0, 200)} »), daté (« ce samedi »,
@@ -800,7 +804,7 @@ Mêmes règles qu'avant : jamais « nous / notre / nos », jamais « likez / par
 ${victimes ? "AUCUN humour (dossier avec victimes), " : "humour noir jamais aux dépens des victimes, "}un RÉCIT : accroche, contexte (ce qui s'est passé avant),
 déroulement chronologique avec au moins deux éléments que le public ignorait, le mécanisme et une projection (ton avis), puis ton analyse indignée qui découle des faits (jamais contre une victime ni contre une personne non
 condamnée, jamais « ${ED.signature} »${GOLFE ? ", jamais contre la personne d'un souverain du Golfe ou de sa famille" : ""}), puis une question ouverte au public à la fin.
-Environ ${Math.max(220, Math.min(450, 60 + 35 * Math.max(4, v.faits + 3)))} mots.
+Environ ${SUJETS ? Math.max(450, Math.min(900, 150 + 60 * Math.max(4, v.faits + 3))) : Math.max(220, Math.min(450, 60 + 35 * Math.max(4, v.faits + 3)))} mots.
 Réponds : {"texte": "…"}
 
 TEXTE PRÉCÉDENT (après contrôle) :
@@ -850,7 +854,7 @@ comment on en est arrivé là (étapes datées, raconté comme une enquête), le
 projection présentée comme ton avis (« à mon sens, deux scénarios… ; le signe à surveiller : … »). Ce qui manque d'après la relecture : ${String(jv.manque || "").slice(0, 300)}
 Aucun fait, chiffre, nom ou date absent des sources ; tes avis présentés comme tels ; une personne non condamnée est « accusée », « soupçonnée ».
 Jamais « nous / notre / nos », jamais « likez / partagez / abonnez-vous », pas de « Bienvenue », jamais « ${ED.signature} »${victimes ? ", AUCUN humour (dossier avec victimes)" : ""}.
-Environ ${Math.max(260, Math.min(520, v.texte.split(/\s+/).length + 120))} mots.
+Environ ${Math.max(260, Math.min(SUJETS ? 1000 : 520, v.texte.split(/\s+/).length + 120))} mots.
 Réponds : {"texte": "…"}
 
 TITRES DU JOUR :
@@ -1566,7 +1570,7 @@ async function main() {
   });
   // LE LIVE PENSÉ POUR ÊTRE RECOUPÉ : passages 🎬 SHORT et 📼 VIDÉO marqués au prompteur (à lire mot pour mot) + decoupe.json
   let DECOUPE = { shorts: [], videos: [] };
-  try {
+  if (!SUJETS) try {
     DECOUPE = marquerDecoupe(ordre, await choisirDecoupe(ordre.map((d) => ({ titre: d.titre, texte: d.texte })), { ia, golfe: GOLFE, chaine: ED.chaine, log }));
     log(`Découpage préparé : ${DECOUPE.shorts.length} short(s), ${DECOUPE.videos.length} vidéo(s) marqués au prompteur`);
   } catch (e) { log(`  découpage Shorts/vidéos impossible (${String(e.message).slice(0, 80)}) → live sans passages marqués`); }
@@ -1582,6 +1586,16 @@ async function main() {
     segs.push({ type: "dossier", n: i + 1, t0, t1: t, ...d, ecrans: bloc.ecrans, texte: undefined, _src: undefined, _victimes: undefined, _seule: undefined, aVerifier: undefined });
     P.push(...bloc.lignes.map((l) => lignesPrompteur(l, GOLFE)));
   });
+  if (SUJETS) {   // un fichier par sujet, à lire tel quel (texte arabe seul en haut ; la version française en bas, pour toi)
+    mkdirSync(`${OUT}/sujets`, { recursive: true });
+    ordre.forEach((d, i) => {
+      const lu = sansMarques(d.texte);
+      writeFileSync(`${OUT}/sujets/sujet-${i + 1}.txt`, [d.titre, "", lu, "", "", "────────── NE PAS LIRE — pour toi ──────────",
+        `≈ ${Math.max(1, Math.round(lu.split(/\s+/).length / WPM))} min de lecture · ${d.lieu || ""}`, "", d.titre_fr || "", "", sansMarques(d.texte_fr || ""), "",
+        "Sources :", ...d.sources.map((x) => `- ${x.nom}${x.url ? ` — ${x.url}` : ""}`)].join("\n"));
+    });
+    log(`Sujets du jour : ${ordre.length} texte(s) à lire → ${OUT}/sujets/`);
+  }
   segs.push({ type: "cloture", t0: t, t1: (t += duree(cloture)) });
   P.push(`▶ CLÔTURE · ${mmss(segs[segs.length - 1].t0)}`, "", cloture, "");
   const spec = { version: 1, lang: GOLFE ? "ar" : "fr", edition: GOLFE ? "golfe" : "france", date: new Date().toISOString(), wpm: WPM, duree: t, segments: segs, ticker: ordre.map((d) => d.titre) };
@@ -1596,7 +1610,7 @@ async function main() {
     ...DECOUPE.shorts.flatMap((x) => [`## 🎬 ${x.id} — ${x.titre}`, x.description, x.hashtags.join(" "), "", `> ${x.texte}`, ""]),
     ...DECOUPE.videos.flatMap((x) => [`## 📼 ${x.id} — ${x.titre}`, x.description, x.hashtags.join(" "), "", `Début : ${x.debut}`, "", `Fin : ${x.fin}`, ""]),
   ].join("\n"));
-  { let yt = await youtube((GOLFE ? ordre.map((d) => ({ ...d, titre: d.titre_fr || d.titre, texte: d.texte_fr || d.texte })) : ordre).map((d) => ({ ...d, texte: sansMarques(d.texte) })));
+  if (!SUJETS) { let yt = await youtube((GOLFE ? ordre.map((d) => ({ ...d, titre: d.titre_fr || d.titre, texte: d.texte_fr || d.texte })) : ordre).map((d) => ({ ...d, texte: sansMarques(d.texte) })));
     if (GOLFE) {   // ligne par ligne : un seul gros texte revenait réduit au titre
       const L = yt.split("\n");
       const idx = L.map((x, i) => (x.trim() && !/^#/.test(x.trim()) ? i : -1)).filter((i) => i >= 0);
