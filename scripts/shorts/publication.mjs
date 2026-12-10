@@ -15,6 +15,7 @@ const desc = (d, h, t, lien) => [String(d || "").trim(), `▶ ${lien} : {LIEN}`,
 const videos = [];
 for (const r of R.reportages) {
   if (!r.fichier || !existsSync(`out-reportages/${r.fichier}`)) continue;
+  if (r.via_montage) continue;   // part en Montage horizontal (fond vert) puis en Première : jamais publié tel quel
   videos.push({ type: "reportage", fichier: r.fichier, miniature: r.miniature_fichier || "", titre: r.titre,
     description: desc(r.description, r.hashtags, r.tags, ar ? "البث المباشر الكامل" : "Le direct complet"), tags_yt: r.tags || [] });
 }

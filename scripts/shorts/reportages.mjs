@@ -51,8 +51,35 @@ while((t.scrollHeight>b.clientHeight||t.scrollWidth>b.clientWidth)&&s>40){s-=4;t
 }
 
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+// LIVE VERTICAL en français (fond vert derrière toi) : le reportage n'est JAMAIS publié « vertical au centre sur fond flou ».
+// Il est coupé tel quel (vertical, propre, écran du live coupé pendant le passage) sous le nom moi-reportage-… et part dans
+// la chaîne fond vert → Montage LV final HORIZONTAL (toi détouré sur ton décor 16:9, titres, chiffres, animations, miniature
+// avec ton visage) → Première programmée. Il n'entre donc pas dans la publication directe de l'après-live.
+let vertical = false;
+try {
+  const [w, h] = execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", src]).toString().trim().split(",").map(Number);
+  vertical = h > w * 1.05;
+} catch { /* format inconnu : comportement habituel */ }
+const viaMontage = vertical && !ar && (process.env.REPORTAGES_VIA_MONTAGE || "oui") !== "non";
+if (viaMontage) console.log("Live vertical (fr) : reportages coupés tels quels pour la chaîne fond vert → Montage horizontal → Première.");
 let ok = 0;
 for (const x of R.reportages) {
+  if (viaMontage) {
+    const base = `${OUT}/moi-reportage-${x.id}-${slug(x.titre)}`;
+    try {
+      const d = x.end - x.start;
+      execFileSync("ffmpeg", ["-y", "-v", "error", "-ss", x.start.toFixed(3), "-i", src, "-t", d.toFixed(3), "-map", "0:v:0", "-map", "0:a:0?",
+        "-af", `afade=t=in:d=0.3,afade=t=out:st=${Math.max(0, d - 0.4).toFixed(3)}:d=0.4`,
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", `${base}.mp4`], { stdio: "inherit" });
+      x.fichier = path.basename(`${base}.mp4`);
+      x.via_montage = true;
+      writeFileSync(`${base}.txt`, [`TITRE : ${x.titre}`, "", "DESCRIPTION :", x.description, "", (x.hashtags || []).join(" "), "", (x.tags || []).join(", "), "",
+        `(coupé de ${fmt(x.start)} à ${fmt(x.end)} dans l'enregistrement du live — ${fmt(d)}) — part en Montage LV final horizontal, puis en Première.`].join("\n") + "\n");
+      console.log(`  ✓ reportage ${x.id} « ${x.titre} » — ${fmt(d)} (pour Montage horizontal)`);
+      ok++;
+    } catch (e) { console.log(`::warning::Reportage ${x.id} non coupé (${String(e.message).slice(0, 160)})`); }
+    continue;
+  }
   const base = `${OUT}/reportage-${x.id}-${slug(x.titre)}`;
   try {
     // -ss avant -i + ré-encodage : coupe précise et rapide même dans un live de plusieurs heures ; fondus son 0,3 s

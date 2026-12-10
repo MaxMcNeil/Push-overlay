@@ -240,6 +240,7 @@ jobs:
           name: reportages
           path: |
             out-reportages/reportage-*
+            out-reportages/moi-reportage-*
             out-reportages/reportages.json
           if-no-files-found: ignore
           retention-days: 3
@@ -469,7 +470,7 @@ jobs:
         run: |
           shopt -s nullglob
           TAG=out-shorts; [ -n "$CHAINE_ID" ] && TAG="out-chaine-$CHAINE_ID"
-          F=(out-reportages/reportage-*)
+          F=(out-reportages/reportage-* out-reportages/moi-reportage-*)
           [ ${#F[@]} -gt 0 ] || { echo "Aucun reportage."; exit 0; }
           for f in "${F[@]}"; do
             mb=$(( $(stat -c %s "$f") / 1048576 ))
