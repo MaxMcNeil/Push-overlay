@@ -816,6 +816,58 @@ ${g.texte}`, { maxTokens: 3000, depart, temperature: 0.3 });
       if (v2?.ok && !maigre(v2) && (v2.faits > v.faits || maigre(v) || v2.retirees < v.retirees)) { v = v2; log(`    réécriture gardée (${v2.faits} fait(s) prouvé(s), ${v2.retirees} refusée(s))`); }
     } catch (e) { log(`    réécriture impossible (${String(e.message).slice(0, 80)})`); }
   }
+  // CONTRÔLE « VALEUR AJOUTÉE » (demandé le 10/12 : le public venait pour « apprendre quelque chose », le temps de visionnage chute
+  // quand un dossier ne fait que reprendre les titres). Un modèle léger juge le dossier contre les titres du jour ; s'il n'apprend
+  // rien de plus (moins de 2 éléments inédits, ou ni historique ni mécanisme / projection), UNE réécriture ajoute ce qui manque,
+  // tiré des sources, puis repasse le contrôle des faits ; elle n'est gardée que si elle reste aussi solide. Jamais bloquant.
+  if (v.ok && !maigre(v) && reste() > 8 * 60e3 && process.env.WARROOM_VALEUR !== "0") {
+    try {
+      const titresJour = g.items.slice(0, 8).map((x) => `• ${x.titre}`).join("\n");
+      const jv = await ia("Tu es un rédacteur en chef exigeant. Réponds en JSON valide.",
+        `TITRES DU JOUR (ce que le public a déjà vu partout) :
+${titresJour}
+
+DOSSIER LU À L'ANTENNE :
+${v.texte}
+
+Évalue le DOSSIER : "inedits" = nombre d'informations précises qui ne sont PAS dans les titres (chiffre, date, décision, nom, lien
+entre acteurs, détail de fond d'article) ; "historique" = true s'il raconte comment on en est arrivé là (au moins une étape
+antérieure, datée) ; "mecanisme" = true s'il explique pourquoi / comment c'est devenu possible ou à qui ça profite ; "projection" = true
+s'il dit ce qui peut arriver ensuite ; "manque" = en une phrase, ce qu'il faudrait ajouter, en cherchant dans ces SOURCES :
+${g.texte.slice(0, 6000)}
+Réponds : {"inedits": 0, "historique": false, "mecanisme": false, "projection": false, "manque": "…"}`,
+        { maxTokens: 700, depart: depart + 2, temperature: 0.1, fort: false, tours: 2 });
+      const nInedits = Number(jv.inedits) || 0;
+      const bon = nInedits >= 2 && jv.historique === true && (jv.mecanisme === true || jv.projection === true);
+      if (bon) log(`    valeur ajoutée ✓ (${nInedits} élément(s) inédit(s), historique${jv.mecanisme ? ", mécanisme" : ""}${jv.projection ? ", projection" : ""})`);
+      else {
+        log(`    valeur ajoutée insuffisante (${nInedits} inédit(s)${jv.historique ? "" : ", pas d'historique"}${jv.mecanisme || jv.projection ? "" : ", ni mécanisme ni projection"}) : réécriture`);
+        const j3 = await ia(`Tu écris pour un live YouTube d'actualité choc (chaîne « ${ED.chaine} »). Réponds en JSON valide.`,
+          `Réécris ce dossier pour qu'il APPRENNE quelque chose au public, qui a déjà vu les titres ci-dessous. Garde l'ouverture choc,
+le ton (indignation, ironie contre les puissants, rythme oral), les faits déjà présents et la question finale, et AJOUTE depuis les
+SOURCES uniquement : au moins deux éléments absents des titres (détail enterré, chiffre, date, décision, contradiction, presse étrangère),
+comment on en est arrivé là (étapes datées, raconté comme une enquête), le mécanisme (à qui ça profite, quelle faille), et une
+projection présentée comme ton avis (« à mon sens, deux scénarios… ; le signe à surveiller : … »). Ce qui manque d'après la relecture : ${String(jv.manque || "").slice(0, 300)}
+Aucun fait, chiffre, nom ou date absent des sources ; tes avis présentés comme tels ; une personne non condamnée est « accusée », « soupçonnée ».
+Jamais « nous / notre / nos », jamais « likez / partagez / abonnez-vous », pas de « Bienvenue », jamais « ${ED.signature} »${victimes ? ", AUCUN humour (dossier avec victimes)" : ""}.
+Environ ${Math.max(260, Math.min(520, v.texte.split(/\s+/).length + 120))} mots.
+Réponds : {"texte": "…"}
+
+TITRES DU JOUR :
+${titresJour}
+
+DOSSIER ACTUEL :
+${v.texte}
+
+SOURCES :
+${g.texte}`, { maxTokens: 3500, depart, temperature: 0.4 });
+        const t3 = nettoyer(j3.texte);
+        const v3 = t3 ? await verifierFaits(t3, g.texte, depart + 1, victimes) : null;
+        if (v3?.ok && !maigre(v3) && v3.faits >= v.faits && v3.retirees <= Math.max(1, v.retirees)) { v = v3; log(`    réécriture « valeur ajoutée » gardée (${v3.faits} fait(s) prouvé(s))`); }
+        else log(`    réécriture « valeur ajoutée » écartée (moins solide au contrôle des faits) : version précédente gardée`);
+      }
+    } catch (e) { log(`    contrôle « valeur ajoutée » impossible (${String(e.message).slice(0, 80)}) : dossier gardé tel quel`); }
+  }
   texte = sansRedites(v.texte);
   if (contre && v.ok) texte = await controlerPrecedents(texte, g, depart, victimes);
   if (maigre(v)) throw new Error(`trop peu de faits prouvés (${v.faits} fait(s), ${v.avis} avis) : dossier retiré`);
