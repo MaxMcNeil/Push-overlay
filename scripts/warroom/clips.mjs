@@ -69,6 +69,15 @@ await Promise.all(Array.from({ length: VOIES }, async () => {
     console.log(`  ✓ ${nom}.${VISIBLE ? "webm" : "mp4"} ${seg.type === "dossier" ? `— ${seg.titre}` : `(${seg.type})`}`);
   }
 }));
+// ÉCRAN VIDE wr-90 (VISIBLE) : posé par l'appli pendant les Shorts 🎬 et les vidéos 📼 (« ▶ DOSSIER 90 », voir ecran-coupe.mjs) :
+// caméra seule, aucun habillage du live incrusté dans ce qui sera recoupé
+if (VISIBLE) {
+  execFileSync("ffmpeg", ["-y", "-v", "error", "-f", "lavfi", "-i", "color=c=black@0.0:s=720x1280:r=15:d=2,format=yuva420p",
+    "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-auto-alt-ref", "0", "-b:v", "0", "-crf", "50", "-metadata:s:v:0", "alpha_mode=1", `${OUT}/ecrans/wr-90.webm`]);
+  mkdirSync(`${OUT}/ecrans/secours`, { recursive: true });
+  execFileSync("ffmpeg", ["-y", "-v", "error", "-f", "lavfi", "-i", "color=c=black@0.0:s=720x1280,format=rgba", "-frames:v", "1", `${OUT}/ecrans/secours/wr-90.png`]);
+  console.log("  ✓ wr-90.webm (écran vide : Shorts et vidéos sans habillage du live)");
+}
 // transition « ALERTE » : images PNG transparentes → WebM VP9 avec transparence (OBS la lit avec son alpha)
 {
   const D = 1.2, fps = 30, dir = `${OUT}/alerte-png`;

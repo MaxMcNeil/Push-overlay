@@ -105,6 +105,8 @@ jobs:
           if [ -z "$repris" ]; then node scripts/warroom/ecrire.mjs; fi
           # repère lu par l'appli Prompteur : écrans transparents (.webm) au lieu des .mp4
           sed -i '1s/^WAR ROOM\( VISIBLE\)\? —/WAR ROOM VISIBLE —/' "$D/prompteur.txt"
+          # écran coupé ~40 mots AVANT chaque Short 🎬 / vidéo 📼 et pendant toute vidéo : rien du live incrusté dans ce qui sera recoupé
+          node scripts/warroom/ecran-coupe.mjs "$D/prompteur.txt"
           head -1 "$D/prompteur.txt"
 
       - name: Écrans OBS transparents (un par dossier + transition ALERTE)

@@ -67,6 +67,14 @@ for (const x of R.reportages) {
   if (viaMontage) {
     const base = `${OUT}/moi-reportage-${x.id}-${slug(x.titre)}`;
     try {
+      // écran du live encore incrusté au début ? (le fond vert ne se détourerait pas) → on démarre juste après (8 s max)
+      try {
+        const o = execFileSync("python3", ["scripts/shorts/ecran_incruste.py", src, String(x.start), String(x.end), "8"]).toString().trim();
+        if (/^[\d.]+$/.test(o) && Number(o) > 0) {
+          if (Number(o) >= 8) console.log(`::warning::Reportage ${x.id} : l'écran du live reste incrusté plus de 8 s au début — à vérifier`);
+          else { x.start += Number(o) + 0.3; console.log(`  (reportage ${x.id} : ${o} s d'écran du live retirées au début)`); }
+        }
+      } catch { /* contrôle facultatif */ }
       const d = x.end - x.start;
       execFileSync("ffmpeg", ["-y", "-v", "error", "-ss", x.start.toFixed(3), "-i", src, "-t", d.toFixed(3), "-map", "0:v:0", "-map", "0:a:0?",
         "-af", `afade=t=in:d=0.3,afade=t=out:st=${Math.max(0, d - 0.4).toFixed(3)}:d=0.4`,

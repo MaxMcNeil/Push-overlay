@@ -177,7 +177,19 @@ for (const c of sel.clips) {
   const outroTail = best && c.outro_tail ? +Math.min(c.outro_tail, pieces.at(-1).dur * 0.6, 6.5).toFixed(2) : 0;
   writeFileSync(`${dir}/transcript.json`, JSON.stringify({ lang: tr.lang, duration: +newDur.toFixed(3), words, cuts: cutsAt, ...(best ? { moments } : {}), ...(outroTail ? { outro_tail: outroTail } : {}) }, null, 1));
   const theme = forced || styles[sel.clips.indexOf(c)];
-  writeFileSync(`${dir}/meta.json`, JSON.stringify({ ...c, final_duration: +newDur.toFixed(2), silences_removed: +(dur - newDur).toFixed(2), theme, channel, crop: vf ? ratio.join(":") : "none" }, null, 2));
+  // CONTRÔLE : écran du live encore incrusté au début du Short ? (live sur fond vert : bande du haut non verte)
+  // jamais coupé ici (ce serait couper tes premiers mots) : signalé dans le résumé du run pour que tu le voies
+  let ecranIncruste = 0;
+  try {
+    const o = execFileSync("python3", ["scripts/shorts/ecran_incruste.py", `${dir}/video.mp4`, "0", String(newDur), "30"]).toString().trim();
+    ecranIncruste = /^[\d.]+$/.test(o) ? Number(o) : 0;
+    if (ecranIncruste >= 1) {
+      const msg = `Short ${c.id} « ${(c.title || c.titre || "").slice(0, 60)} » : l'écran du live est encore incrusté pendant ${ecranIncruste.toFixed(0)} s au début`;
+      console.log(`::warning::${msg}`);
+      if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, `- ⚠️ ${msg} (à vérifier avant sa sortie)\n`, { flag: "a" });
+    }
+  } catch { /* contrôle facultatif */ }
+  writeFileSync(`${dir}/meta.json`, JSON.stringify({ ...c, final_duration: +newDur.toFixed(2), silences_removed: +(dur - newDur).toFixed(2), theme, channel, crop: vf ? ratio.join(":") : "none", ecran_incruste_s: ecranIncruste }, null, 2));
   console.log(`  #${c.id} : ${newDur.toFixed(1)} s (${best ? `${pieces.length} moments` : `passage ${dur.toFixed(1)} s`}), ${words.length} mots, thème ${theme}`);
   ids.push(c.id);
 }
