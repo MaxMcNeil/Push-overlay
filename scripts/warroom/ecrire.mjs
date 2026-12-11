@@ -273,16 +273,48 @@ ${blocs}`, { temperature: 0.1, maxTokens: 5000 });
   g.texte = `FAITHFUL ENGLISH TRANSLATION (automatic) OF THE ARABIC PASSAGES BELOW — same source, attribute it the same way :\n${fr}\n\nORIGINAL :\n${t}`.slice(0, 15000);
   log(`    sources en arabe traduites en anglais pour la vérification (${fr.split(/\s+/).length} mots)`);
 }
+// Articles directs via Bing Actualités (RSS, gratuit, sans clé) : complète GDELT quand la presse vient de Google News (liens
+// illisibles) — sans texte d'article, le contrôle des faits refuse presque tout et le dossier tombe à 1 minute.
+async function bingNews(q, n = 6) {
+  try {
+    const r = await fetch(`https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=rss&setlang=${GOLFE ? "en-US" : "fr-FR"}`,
+      { headers: { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36" }, signal: AbortSignal.timeout(20000) });
+    const t = r.ok ? await r.text() : "";
+    const un = (x) => String(x || "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+    const out = [];
+    for (const it of t.split("<item>").slice(1)) {
+      let url = un((it.match(/<link>([\s\S]*?)<\/link>/) || [])[1]).trim();
+      if (/bing\.com/.test(url) && /[?&]url=/.test(url)) { try { url = new URL(url).searchParams.get("url") || url; } catch {} }
+      const titre = un((it.match(/<title>([\s\S]*?)<\/title>/) || [])[1]).replace(/<[^>]+>/g, "").trim();
+      const resume = un((it.match(/<description>([\s\S]*?)<\/description>/) || [])[1]).replace(/<[^>]+>/g, "").trim().slice(0, 400);
+      let source = ""; try { source = new URL(url).hostname.replace(/^www\./, ""); } catch {}
+      if (url && !/bing\.com|wikipedia\.org/.test(url)) out.push({ titre, url, source, resume });
+      if (out.length >= n) break;
+    }
+    return out;
+  } catch { return []; }
+}
+
 async function enrichir(g) {
-  const urls = [...new Set(g.items.map((x) => x.url).filter((u) => u && !/news\.google\.com/.test(u)))].slice(0, 3);
-  if (urls.length < 2) {                // presse trouvée par Google News : liens directs cherchés via GDELT (mêmes mots-clés)
+  const CIBLE = SUJETS ? 5 : 3;           // sujets à lire (4 à 7 min) : plus d'articles, plus de faits prouvables
+  const urls = [...new Set(g.items.map((x) => x.url).filter((u) => u && !/news\.google\.com/.test(u)))].slice(0, CIBLE);
+  if (urls.length < (SUJETS ? CIBLE : 2)) {                // presse trouvée par Google News : liens directs cherchés via GDELT (mêmes mots-clés)
     const q = mots(g.items[0].titre).slice(0, 6).join(" ");
     try {
       const r = await fetch(`https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(q)}&mode=artlist&maxrecords=8&timespan=48h&format=json`, { signal: AbortSignal.timeout(30000) });
       const j = r.ok ? await r.json() : null;
-      for (const a of j?.articles || []) if (urls.length < 3 && a.url && !urls.includes(a.url)) { urls.push(a.url); g.items.push({ titre: a.title, url: a.url, source: a.domain, date: new Date().toISOString(), origine: "gdelt" }); }
+      for (const a of j?.articles || []) if (urls.length < CIBLE && a.url && !urls.includes(a.url)) { urls.push(a.url); g.items.push({ titre: a.title, url: a.url, source: a.domain, date: new Date().toISOString(), origine: "gdelt" }); }
     } catch {}
     await dormir(5.5);
+  }
+  if (urls.length < (SUJETS ? CIBLE : 2)) {   // toujours trop peu : Bing Actualités (sujet précis, dernières 48 h)
+    const q = String(g.note?.evenement || g.items[0].titre || "").replace(/[«»"“”]/g, " ").split(/\s+/).slice(0, 9).join(" ");
+    for (const a of await bingNews(q)) {
+      if (urls.length >= CIBLE) break;
+      if (urls.includes(a.url)) continue;
+      urls.push(a.url);
+      g.items.push({ titre: a.titre, url: a.url, source: a.source, resume: a.resume, date: new Date().toISOString(), origine: "bing-actualites" });
+    }
   }
   const textes = (await Promise.all(urls.map(lire))).filter(Boolean);
   g.texte = [g.items.map((x) => `• ${x.titre}${x.resume ? ` — ${x.resume}` : ""} (${x.source})`).join("\n"), ...textes].join("\n\n").slice(0, 9000);
@@ -1455,7 +1487,8 @@ async function main() {
       : "écarté : même émission qu'un autre sujet retenu, ou places émissions déjà prises";
     log(`    📻 « ${String(g.note?.evenement || g.items[0]?.titre || "").slice(0, 90)} » (${g.items[0]?.source || "?"}, ${g.note?.choc}/10) → ${pourquoi}`);
   }   // quelques réserves si un dossier ne tient pas
-  log(`  ${retenus.filter(enFrance).length} sujets France, ${retenus.filter((g) => !enFrance(g)).length} internationaux qui concernent la France`);
+  log(GOLFE ? `  ${retenus.filter(enFrance).length} sujets dans les pays du Golfe, ${retenus.filter((g) => !enFrance(g)).length} internationaux qui touchent le Golfe`
+    : `  ${retenus.filter(enFrance).length} sujets France, ${retenus.filter((g) => !enFrance(g)).length} internationaux qui concernent la France`);
   log(`${solides.length} sujets solides (≥ 2 sources ou source officielle), ${retenus.length} assez choc retenus`);
   // ÉCRITURE EN PARALLÈLE : WARROOM_VOIES dossiers à la fois (3 par défaut), répartis entre fournisseurs (Gemini / Groq) ;
   // un modèle saturé est mis en pause pour toutes les voies, qui passent alors au modèle suivant. L'ordre des dossiers est conservé.
@@ -1478,6 +1511,9 @@ async function main() {
           if (d.texte !== av) log(`    phrase(s) décrivant le moyen d'un suicide retirée(s) : ${d.titre}`); }
         if (GOLFE) { const tb = await tabouGolfe(d); if (tb) { log(`  ✗ ${d.titre} : ${tb} → écarté (jamais contre le Golfe)`); continue; } }
         if (ok >= MAX_DOSSIERS) break;
+        // sujet à lire pour une vidéo (4 à 7 min) : un texte d'une minute n'en fait pas une → sujet suivant
+        if (SUJETS && d.texte.split(/\s+/).length < Number(process.env.WARROOM_SUJET_MIN_MOTS || 300)) {
+          log(`  ✗ ${d.titre} : trop court pour une vidéo (${d.texte.split(/\s+/).length} mots, sources trop maigres) → sujet suivant`); continue; }
         if (d.unique) nUnique++;
         ok++; ecrits.set(i, d); log(`  ✓ [${d.categorie}] ${d.titre} (${d.texte.split(/\s+/).length} mots, ${g.nb_sources} sources)`);
       } catch (e) {
