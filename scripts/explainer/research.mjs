@@ -3,7 +3,7 @@
 //   - « download search pour montages.txt » : pour chaque moment fort de ta voix (avec son minutage) :
 //       vidéos YouTube + passage précis (lien qui démarre au bon endroit) à filmer en enregistrement d'écran,
 //       articles de presse (titre, média, date, lien), photos libres de droits téléchargées ;
-//   - photos/NN-sujet.jpg : photos LIBRES DE DROITS (Wikimedia Commons, licence et auteur notés) prêtes à monter.
+//   - photos/NN-site-sujet.jpg : PHOTOS DE PRESSE (jamais Wikipédia), le site source dans le nom, prêtes à monter.
 // Les photos de presse ne sont PAS téléchargées (droits d'auteur : risque de réclamation YouTube) : leurs articles sont en lien.
 // IA : Groq (puis Claude) — jamais la clé Gemini pour la recherche. Rien ici ne peut faire échouer le montage.
 import { existsSync, readFileSync, writeFileSync, mkdirSync, rmSync } from "fs";
@@ -45,7 +45,7 @@ export async function moments(sents, lang) {
 - "sujet" : 3 à 8 mots, en français, ce qu'il faut montrer ;
 - "youtube" : 2 requêtes YouTube courtes (2 à 6 mots) pour trouver la VIDÉO SOURCE (discours, interview, conférence de presse, reportage) : une dans la langue d'origine de la personne ou du pays concerné, une en anglais ;
 - "presse" : 2 requêtes de presse courtes (une en arabe si le sujet concerne le monde arabe, une en anglais) ;
-- "photo" : 1 ou 2 requêtes Wikimedia Commons en anglais (nom de la personne, du lieu, de l'institution) ;
+- "photo" : 1 ou 2 recherches de PHOTO DE PRESSE (jamais Wikipédia) qui montrent exactement ce qui est dit : le nom complet de la personne ; deux personnes citées ensemble : « Nom1 و Nom2 » (photo d'eux ensemble) ; un fait, une décision, un événement : les mots de l'actualité (ex. « مجلس الشورى يصوت على الضريبة » ou « Saudi cabinet approves tax ») — jamais un simple bâtiment ou un logo ;
 - "mots" : 6 à 12 mots-clés (noms propres, chiffres, mots rares) en arabe, en anglais ET en français, pour retrouver le passage exact dans la transcription d'une vidéo.
 Réponds UNIQUEMENT en JSON : {"moments":[{"phrase":n,"sujet":"…","youtube":["…"],"presse":["…"],"photo":["…"],"mots":["…"]}]}`;
   const out = [];
@@ -136,29 +136,68 @@ export async function presse(m, lang) {
   return out.slice(0, 4);
 }
 
-// ---------------------------------------------------------------- 4) photos LIBRES DE DROITS (Wikimedia Commons) téléchargées
-const LIBRE = /^(cc0|cc[- ]by(?:[- ]sa)?(?:[- ][\d.]+)?|public domain|pd[- ]|attribution|no restrictions)/i;
+// ---------------------------------------------------------------- 4) PHOTOS DE PRESSE (jamais Wikipédia / Wikimedia)
+// La photo la plus proche de ce que tu dis : la personne (deux personnes : « A و B » → ensemble), ou l'image principale des
+// articles qui parlent du fait. Jamais Wikipédia/Wikimedia, ni banques d'images à filigrane, ni réseaux sociaux.
+const NAV = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+const EXCLUS = /wikipedia\.|wikimedia\.|wikidata\.|wikiwand\.|shutterstock\.|alamy\.|gettyimages\.|istockphoto\.|dreamstime\.|depositphotos\.|123rf\.|stock\.adobe\.|pinterest\.|pinimg\.|facebook\.|fbcdn\.|instagram\.|tiktok\.|twimg\.|freepik\.|vectorstock\.|bigstockphoto\.|bing\.com|gstatic\./i;
+const nav = (url, t = 20000) => get(url, { timeout: t, headers: { "user-agent": NAV, "accept-language": "ar,en;q=0.8,fr;q=0.6" } });
+const unesc = (x) => String(x || "").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#39;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n));
+const hote = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
+const dejaPris = new Set();
+async function bingImages(q) {
+  const r = await nav(`https://www.bing.com/images/search?q=${encodeURIComponent(q)}&form=HDRSC2&first=1&qft=+filterui:imagesize-large+filterui:photo-photo`);
+  const t = r ? await r.text().catch(() => "") : "";
+  const out = [];
+  for (const m of t.matchAll(/\sm="(\{[^"]+\})"/g)) {
+    try { const j = JSON.parse(unesc(m[1])); if (j.murl && !EXCLUS.test(j.murl) && !EXCLUS.test(j.purl || "")) out.push({ img: j.murl, page: j.purl || "", titre: unesc(j.t || "") }); } catch { /* suivante */ }
+    if (out.length >= 14) break;
+  }
+  return out;
+}
+async function bingNews(q) {
+  const r = await nav(`https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=rss`);
+  const t = r ? await r.text().catch(() => "") : "";
+  const out = [];
+  for (const it of t.split("<item>").slice(1)) {
+    let url = unesc((it.match(/<link>([\s\S]*?)<\/link>/) || [])[1] || "").trim();
+    if (/bing\.com/.test(url) && /[?&]url=/.test(url)) { try { url = new URL(url).searchParams.get("url") || url; } catch { /* tel quel */ } }
+    if (url && !EXCLUS.test(url)) out.push({ page: url, titre: unesc((it.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || "").replace(/<[^>]+>/g, "").trim() });
+    if (out.length >= 8) break;
+  }
+  return out;
+}
+async function ogImage(page) {
+  const r = await nav(page, 15000);
+  const t = r ? (await r.text().catch(() => "")).slice(0, 400000) : "";
+  const m = t.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)(?::src)?["'][^>]+content=["']([^"']+)/i) || t.match(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:og:image|twitter:image)/i);
+  if (!m) return "";
+  try { return new URL(unesc(m[1]).replace(/^\/\//, "https://"), page).href; } catch { return ""; }
+}
+async function telecharge(u) {
+  if (!u || EXCLUS.test(u) || dejaPris.has(u)) return null;
+  const r = await nav(u, 30000);
+  if (!r || !/image/.test(r.headers.get("content-type") || "image")) return null;
+  const buf = Buffer.from(await r.arrayBuffer());
+  if (buf.length < 15000) return null;
+  // taille réelle (JPEG/PNG/WebP) : trop petite, logo ou bannière → refusée
+  let w = 0, h = 0;
+  if (buf[0] === 0x89 && buf[1] === 0x50) { w = buf.readUInt32BE(16); h = buf.readUInt32BE(20); }
+  else if (buf.slice(8, 12).toString() === "WEBP") { const k = buf.slice(12, 16).toString(); if (k === "VP8X") { w = 1 + buf.readUIntLE(24, 3); h = 1 + buf.readUIntLE(27, 3); } else if (k === "VP8 ") { w = buf.readUInt16LE(26) & 0x3fff; h = buf.readUInt16LE(28) & 0x3fff; } else if (k === "VP8L") { const b = buf.readUInt32LE(21); w = (b & 0x3fff) + 1; h = ((b >> 14) & 0x3fff) + 1; } }
+  else if (buf[0] === 0xff && buf[1] === 0xd8) { for (let i = 2; i < buf.length - 9;) { if (buf[i] !== 0xff) { i++; continue; } const mk = buf[i + 1]; if (mk >= 0xc0 && mk <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(mk)) { h = buf.readUInt16BE(i + 5); w = buf.readUInt16BE(i + 7); break; } i += 2 + buf.readUInt16BE(i + 2); } }
+  if (w < 560 || h < 315 || w / h < 0.5 || w / h > 2.4) return null;
+  dejaPris.add(u);
+  return { buf, ext: buf[0] === 0x89 ? "png" : buf.slice(8, 12).toString() === "WEBP" ? "webp" : "jpg" };
+}
 export async function photos(m, idx, dir, budget) {
   const out = [];
   for (const q of m.photo) {
     if (out.length >= 2 || budget.n <= 0) break;
-    const r = await get(`https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=6&gsrsearch=${encodeURIComponent(q + " filetype:bitmap")}&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=1920`);
-    const pages = Object.values((r ? await r.json().catch(() => ({})) : {}).query?.pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
-    for (const p of pages) {
-      if (out.length >= 2 || budget.n <= 0) break;
-      const ii = p.imageinfo?.[0], md = ii?.extmetadata || {};
-      const lic = clean(md.LicenseShortName?.value || "", 40);
-      if (!ii || !LIBRE.test(lic) || (ii.width || 0) < 600) continue;
-      const img = await get(ii.thumburl || ii.url, { timeout: 40000 });
-      if (!img) continue;
-      const buf = Buffer.from(await img.arrayBuffer());
-      if (buf.length < 15000) continue;
-      const name = `${String(idx).padStart(2, "0")}-${m.sujet.normalize("NFD").replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-").slice(0, 40) || "photo"}-${out.length + 1}.jpg`;
-      writeFileSync(path.join(dir, name), buf);
-      const auteur = clean(String(md.Artist?.value || "").replace(/<[^>]+>/g, ""), 80) || "auteur inconnu";
-      out.push({ fichier: name, auteur, licence: lic, page: ii.descriptionurl || "" });
-      budget.n--;
-    }
+    const personne = /^(?:\p{Lu}[\p{L}'’-]+\s+){1,3}\p{Lu}[\p{L}'’-]+(?:\s+(?:et|and|و)\s+.+)?$/u.test(q.trim()) || /\s+و\s+/.test(q);
+    const essais = async (f) => { for (const c of await f()) { if (out.length >= 2) return; for (const u of c.img ? [c.img] : [await ogImage(c.page)]) { const im = await telecharge(u); if (!im) continue; const name = `${String(idx).padStart(2, "0")}-${(hote(c.page) || hote(u)).replace(/[^\w.-]/g, "")}-${m.sujet.normalize("NFD").replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-").slice(0, 40) || "photo"}-${out.length + 1}.${im.ext}`; writeFileSync(path.join(dir, name), im.buf); out.push({ fichier: name, auteur: hote(c.page) || hote(u), licence: "photo de presse", page: c.page }); budget.n--; return; } } };
+    try {
+      for (const f of personne ? [() => bingImages(q), () => bingNews(q)] : [() => bingNews(q), () => bingImages(q)]) { if (out.length >= 2 || budget.n <= 0) break; const n0 = out.length; await essais(f); if (out.length > n0) break; }
+    } catch { /* jamais bloquant */ }
   }
   return out;
 }
@@ -169,8 +208,8 @@ export function render(list, { lang, yt, duree }) {
     `Vidéos : ouvre le lien (il démarre au bon passage), fais un enregistrement d'écran du passage indiqué, puis dépose-le avec ta voix.`,
     `  Enregistrement BRUT du téléphone accepté : le workflow recadre sur le lecteur (barres, titre, commentaires retirés) et coupe le début et la fin hors vidéo.`,
     `Pour la faire écouter avec son son, dis « اسمعوا » / « خلينا نسمع » juste avant dans ta voix : le workflow choisit la bonne vidéo selon son contenu.`,
-    `Photos libres de droits : déjà téléchargées dans la release « out-recherche » (crédits ci-dessous). Pour les monter : champ « photos » = out-recherche.`,
-    `Photos et articles de presse : non téléchargés automatiquement (droits d'auteur). Dépose tes captures avec ta voix :`,
+    `Photos de presse : déjà téléchargées dans la release « out-recherche » (source sous chaque photo). Pour les monter : champ « photos » = out-recherche.`,
+    `Autres photos ou captures d'articles : dépose-les avec ta voix :`,
     `  la SOURCE est affichée sous chaque média (« المصدر : … ») — lue sur l'image, ou dans le nom du fichier (ex. « reuters-ministre.jpg »).`, ``];
   if (!yt) L.push(`⚠ Pas de clé YouTube dans ce dépôt : vidéos non cherchées. Ajoute le secret YOUTUBE_API_KEYS (la même clé que dans OSINT-teleprompter).`, ``);
   if (!list.length) L.push("Aucun moment fort trouvé (IA indisponible et voix trop courte).");
@@ -187,10 +226,10 @@ export function render(list, { lang, yt, duree }) {
       L.push(``);
     } else if (yt) L.push(`▶ VIDÉOS : rien trouvé sur YouTube pour « ${m.youtube.join(" / ")} »`, ``);
     if (m.articles?.length) { L.push(`📰 PRESSE`); for (const a of m.articles) L.push(`- ${a.titre} — ${a.media || "?"}${a.date ? ` (${a.date})` : ""}`, `  ${a.lien}`); L.push(``); }
-    if (m.photos?.length) { L.push(`🖼 PHOTOS LIBRES (release out-recherche)`); for (const p of m.photos) L.push(`- ${p.fichier} — ${p.auteur} — ${p.licence} — ${p.page}`); L.push(``); }
+    if (m.photos?.length) { L.push(`🖼 PHOTOS DE PRESSE (release out-recherche)`); for (const p of m.photos) L.push(`- ${p.fichier} — ${p.auteur} — ${p.licence} — ${p.page}`); L.push(``); }
   });
   const cred = list.flatMap((m) => m.photos || []);
-  if (cred.length) L.push(`CRÉDITS PHOTOS (à coller dans la description YouTube) :`, ...new Set(cred.map((p) => `${p.auteur}, ${p.licence}, via Wikimedia Commons`)), ``);
+  if (cred.length) L.push(`SOURCES DES PHOTOS (à coller dans la description YouTube) :`, ...new Set(cred.map((p) => `${p.auteur}${p.page ? ` — ${p.page}` : ""}`)), ``);
   return L.join("\n");
 }
 
