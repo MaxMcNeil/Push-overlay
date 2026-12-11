@@ -318,6 +318,28 @@ jobs:
           echo "SHORT_HOOK=$(node -p "(require('./$D/meta.json').hook || '').replace(/[\\r\\n]+/g, ' ')")" >> "$GITHUB_ENV"
           echo "KEY_OFFSET=$((10#${{ matrix.id }} - 1))" >> "$GITHUB_ENV"
 
+      # ---------- Short d'un live sur FOND VERT : décor vertical, yeux bleu clair 45 %, vitesse 1,1 ----------
+      # Même outil que ta chaîne fond vert (vdo-BACKGROUND-replace-GREEN-). Passage sans fond vert : rien ne change.
+      # En cas de souci : Short rendu avec le passage d'origine + avertissement (jamais de Short cassé).
+      # Réglages (facultatifs) : variables SHORTS_FOND (day / night), SHORTS_VITESSE (1.1), SHORTS_YEUX (45).
+      - name: Fond vert, yeux et vitesse du passage ${{ matrix.id }} (live sur fond vert)
+        if: vars.SHORTS_PLATEAU != 'non'
+        timeout-minutes: 45
+        continue-on-error: true
+        env:
+          OWNER: ${{ github.repository_owner }}
+          SHORTS_FOND: ${{ vars.SHORTS_FOND || vars.REPORTAGES_FOND || 'day' }}
+          SHORTS_VITESSE: ${{ vars.SHORTS_VITESSE || '1.1' }}
+          SHORTS_YEUX: ${{ vars.SHORTS_YEUX || '45' }}
+        run: |
+          D="shorts/clip-${{ matrix.id }}"
+          cp "$D/transcript.json" "$D/video.mp4" "$RUNNER_TEMP/" 2>/dev/null || true
+          if bash scripts/shorts/plateau-short.sh "$D"; then
+            cp "$D/video.mp4" input/video.mp4
+            cp "$D/transcript.json" content/transcript.json
+            python3 scripts/face-box.py input/video.mp4 60 > content/face.json 2>/dev/null || echo '{"found":false}' > content/face.json
+          fi
+
       # ---------- musique de fond : retirée automatiquement (lancement à la main uniquement) ----------
       # Même outil que Build Video (scripts/remove-music.py, Demucs) : s'il y a de la musique dans le passage, même
       # 1 seconde, le son du short est remplacé par la voix seule (image intacte, même synchro). Sans musique : son
