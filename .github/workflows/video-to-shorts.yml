@@ -321,7 +321,8 @@ jobs:
       # ---------- Short d'un live sur FOND VERT : décor vertical, yeux bleu clair 45 %, vitesse 1,1 ----------
       # Même outil que ta chaîne fond vert (vdo-BACKGROUND-replace-GREEN-). Passage sans fond vert : rien ne change.
       # En cas de souci : Short rendu avec le passage d'origine + avertissement (jamais de Short cassé).
-      # Réglages (facultatifs) : variables SHORTS_FOND (day / night), SHORTS_VITESSE (1.1), SHORTS_YEUX (45).
+      # Réglages (facultatifs) : variables SHORTS_FOND (day / night), SHORTS_VITESSE (1.1), SHORTS_YEUX (60 : un live en 720p
+      # dilue le bleu ; 45 suffit sur une image 1080p).
       - name: Fond vert, yeux et vitesse du passage ${{ matrix.id }} (live sur fond vert)
         if: vars.SHORTS_PLATEAU != 'non'
         timeout-minutes: 45
@@ -330,7 +331,7 @@ jobs:
           OWNER: ${{ github.repository_owner }}
           SHORTS_FOND: ${{ vars.SHORTS_FOND || vars.REPORTAGES_FOND || 'day' }}
           SHORTS_VITESSE: ${{ vars.SHORTS_VITESSE || '1.1' }}
-          SHORTS_YEUX: ${{ vars.SHORTS_YEUX || '45' }}
+          SHORTS_YEUX: ${{ vars.SHORTS_YEUX || '60' }}
         run: |
           D="shorts/clip-${{ matrix.id }}"
           cp "$D/transcript.json" "$D/video.mp4" "$RUNNER_TEMP/" 2>/dev/null || true
@@ -516,6 +517,8 @@ jobs:
           CHAINE_ID: ${{ github.event.client_payload.chaine_id }}
           PUBLI_TOKEN: ${{ secrets.PUBLI_TOKEN }}
           FOND: ${{ vars.REPORTAGES_FOND || 'day' }}
+          VITESSE: ${{ vars.REPORTAGES_VITESSE || '1.1' }}
+          YEUX: ${{ vars.REPORTAGES_YEUX || '60' }}
         run: |
           shopt -s nullglob
           TAG="out-chaine-$CHAINE_ID"
@@ -528,7 +531,7 @@ jobs:
             gh release view "$TAG" --repo "$REPO" --json assets -q '.assets[].name' | grep -qxF "$n" \
               || { echo "::warning::$n absent de la release $TAG : pas de Première pour lui."; continue; }
             URL="https://github.com/$REPO/releases/download/$TAG/$n"
-            BODY=$(python3 -c 'import json,sys; print(json.dumps({"ref":"main","inputs":{"source":sys.argv[1],"cadre":"plateau horizontal","enchainer":"true","eye_strength":"45","eye_color":"bleu_clair","fond":sys.argv[2]}}))' "$URL" "$FOND")
+            BODY=$(python3 -c 'import json,sys; print(json.dumps({"ref":"main","inputs":{"source":sys.argv[1],"cadre":"plateau horizontal","enchainer":"true","eye_strength":sys.argv[4],"eye_color":"bleu_clair","fond":sys.argv[2],"vitesse":sys.argv[3]}}))' "$URL" "$FOND" "$VITESSE" "$YEUX")
             OK=0
             for i in 1 2 3; do
               if curl -fsS -X POST -H "Authorization: Bearer $PUBLI_TOKEN" -H "Accept: application/vnd.github+json" \

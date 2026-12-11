@@ -66,7 +66,7 @@ BG="$T/vdo/input/background-vertical.jpg"
 
 # 4) fond vert + yeux bleu clair 45 %
 "$T/venv/bin/python" "$T/vdo/scripts/beauty.py" --src "$V" --w "$OW" --h "$OH" --fps "$FPS" --bg "$BG" --key "$KEY" \
-  --skin 0 --eyes "${SHORTS_YEUX:-45}" --eye-color bleu_clair --clean-edges true --vert-interieur doux --contour fin \
+  --skin 0 --eyes "${SHORTS_YEUX:-60}" --eye-color bleu_clair --clean-edges true --vert-interieur doux --contour fin \
   --models "$M" --out "$T/k.mp4" 2>&1 | grep -v "^\s*$" | tail -6
 test -s "$T/k.mp4" || garde "fond vert en échec"
 
