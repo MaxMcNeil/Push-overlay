@@ -14,7 +14,81 @@
 
 Ta release affiche l'état dans son titre : **⏳ EN COURS** → **✅ TERMINÉ** ou **❌ ÉCHEC** (avec le lien).
 Plusieurs vidéos dans une release → montées séparément, en parallèle. Chaque nouveau résultat remplace le précédent.
-Seule exception au lancement manuel : la chaîne fond vert → Montage LV final → Shorts (lancée par Montage LV final).
+Exceptions au lancement manuel (déclenchements en chaîne, jamais d'horaire automatique) : la chaîne fond vert →
+Montage LV final → Shorts, et **l'après-live** ci-dessous (lancé par l'app Prompteur à la fin de ton live).
+
+## 🔴 Après le live : tout automatique jusqu'à la publication (depuis le 10/12/2026)
+
+Tu fais ton live (vertical, OBS, fond vert visible derrière toi). **Tu n'as plus rien à lancer** :
+
+| Étape | Qui | Ce qui se passe |
+|---|---|---|
+| 1. Fin du live | app **Prompteur** | 8 min après la ligne CLÔTURE, l'app déclenche **Après le live** (liveYOUTUBE-AUTO) |
+| 2. Replay | Termux → Google Drive `lives-obs` | YouTube bloque GitHub : le replay passe par ton Drive |
+| 3. Découpe | **Video to Shorts** (ici) | transcription, passages 🎬 (Shorts) et 📼 (reportages) retrouvés mot à mot dans le replay grâce à la feuille du prompteur |
+| 4. Shorts | **Video to Shorts** | chaque Short d'un live sur **fond vert** : décor vertical, **yeux bleu clair 45 %**, **vitesse ×1,1** (sous-titres recalés), puis le rendu habituel |
+| 5. Premières | **fond vert → Montage LV final** | chaque reportage 📼 devient une vraie vidéo **horizontale** : toi dans ton cadre arrondi + cartes, chiffres, photos de presse, transitions — jamais de plan large « collé » ni d'épaules coupées |
+| 6. Programmation | **liveYOUTUBE-AUTO** | Shorts : **1 par jour** au créneau top du jour ; Premières : meilleur créneau des 48 h, **jamais 2 le même jour** ; lien de la Première ajouté en tête de la description des Shorts du même sujet |
+
+**Ce qui garantit des Shorts et des Premières propres**
+- **L'écran du prompteur se coupe ~40 mots AVANT chaque passage 🎬 / 📼** (écran vide `wr-90`, flash d'alerte compris)
+  et revient juste après : jamais d'overlay dans un Short ou une Première (`scripts/warroom/ecran-coupe.mjs`, appelé par
+  *War Room visible* ; pour une feuille faite à la main : `node scripts/warroom/ecran-coupe.mjs output/warroom/prompteur.txt`).
+- **Contrôle à la découpe** (`scripts/shorts/ecran_incruste.py`) : sur un live sur fond vert, la bande du haut doit être
+  verte. Reportage : jusqu'à 8 s d'écran restant sont retirées au début, au-delà ⚠ dans le résumé. Short : jamais coupé
+  (ce serait couper tes mots), ⚠ « écran encore incrusté pendant N s » dans le résumé du run.
+- **Fin de phrase jamais coupée** : la découpe prend tous les mots du script qui restent, puis va jusqu'à ta vraie
+  pause (≥ 0,45 s, 4 s max).
+- **Les reportages ne sont plus publiés en vertical sur fond flou** : ils partent au fond vert en « plateau horizontal »
+  (fichiers `moi-reportage-…` dans la release `out-chaine-live-…`), avec `reportages.json` (Shorts liés à chaque reportage).
+
+**Réglages facultatifs** (*Settings → Secrets and variables → Actions → Variables*, ou Termux `gh variable set NOM -b valeur -R MaxMcNeil/Push-overlay`) :
+
+| Variable | Défaut | Effet |
+|---|---|---|
+| `SHORTS_PLATEAU` | (oui) | `non` = Shorts du live sans décor / yeux / vitesse |
+| `SHORTS_FOND` | `day` | décor des Shorts : `day` (bibliothèque) ou `night` (salon du soir) |
+| `SHORTS_VITESSE` | `1.1` | vitesse de ta voix dans les Shorts (0,8 à 1,5) |
+| `SHORTS_YEUX` | `45` | intensité du bleu des yeux (%) |
+| `REPORTAGES_VIA_MONTAGE` | (oui) | `non` = ancien comportement (reportage vertical sur fond flou) |
+| `REPORTAGES_FOND` | `day` | décor des Premières tirées d'un live |
+
+Secret nécessaire : `PUBLI_TOKEN` (déjà en place : `gh auth token | gh secret set PUBLI_TOKEN -R MaxMcNeil/Push-overlay`),
+pour lancer le fond vert depuis ici.
+
+**À savoir pour ton tournage** : recule-toi (ou dézoome DroidCam) pour garder environ une main de vert de chaque côté
+des épaules dans l'image verticale, et règle OBS en sortie **1080×1920** (QuickSync H.264, ~6000 kbps) : cadre plus
+large et plus net dans les Premières.
+
+## 🖼 Photos : presse, jamais Wikipédia (tous les workflows vidéo)
+
+Depuis le 11/12/2026, aucune image ne vient de Wikipédia / Wikimedia (Montage LV final, Faceless live arabic). La photo
+la plus proche de ce que tu dis : **la personne** ; **deux personnes citées ensemble** → leur photo ensemble ; **un fait,
+une décision** → la photo de l'article de presse qui en parle (jamais un simple bâtiment). Exclus aussi : banques
+d'images à filigrane (Getty, Shutterstock, Alamy…), réseaux sociaux, petites images et logos. Le site source est noté
+(sous la photo dans Montage ; dans le nom du fichier et la fiche pour Faceless). Aucune photo pertinente → pas de photo.
+
+## 🎛 War Room (live du jour, lancement manuel)
+
+| Workflow | Pour quoi |
+|---|---|
+| **War Room du jour** (`warroom.yml`) | ratisse l'actu des dernières 24 h, garde le plus choc et le plus solide, écrit le script du prompteur (repères `▶ DOSSIER n`), fabrique les écrans OBS (boucle par dossier + transition « ALERTE »), release `out-warroom-…` |
+| **War Room visible** (`warroom-visible.yml`) | même chose avec des écrans **transparents** posés sur ta caméra plein écran ; reprend le dernier script de moins de 18 h (aucun quota IA) ; ajoute l'écran vide `wr-90` et coupe les écrans pendant les passages 🎬 / 📼 |
+| **War Room Golfe** (`warroom-golfe.yml`) | version arabe pour Gulf Think-Tank |
+
+Règles d'écriture appliquées à tous les textes à lire (War Room, sujets, commentaires) : chaque dossier s'ouvre sur le
+fait choc en une phrase, le contexte vient ensuite par petites doses ; **valeur ajoutée** obligatoire (ce que le public
+ne savait pas, comment on en est arrivé là, corrélations, pourquoi / comment, projection rationnelle) ; indignation et
+lectures alternatives, jamais un résumé tiède des médias ; écran OBS qui change toutes les 60 à 90 s ; un suicide n'est
+cité que s'il est vrai, vérifié et sourcé. Dans OBS, les sources doivent s'appeler **WarRoom** et **WarRoom-Alerte**.
+
+## 📝 Sujets du jour Golfe (`sujets-golfe.yml`, lancement manuel)
+
+Écrit 3 textes **arabes** à lire (4 à 7 min), sans aucune lettre latine (noms de sites et de médias écrits en arabe),
+priorité Arabie saoudite > Oman > Koweït > Émirats, uniquement des nouvelles négatives, attribuées (« بحسب… »), jamais
+contre la personne des souverains, islam protégé. Résultat : release **sujets-golfe** (`sujet-N.txt` : texte à lire en
+haut, résumé français et sources sous « NE PAS LIRE »). Tu lis, tu enregistres ta voix, tu la déposes dans **Faceless
+live arabic**. Si les IA gratuites sont saturées (quota Gemini du jour), relance le lendemain.
 
 ## Ce que contient la vidéo finale
 - **Jamais 100 % de l'écran** : ta vidéo vit dans une fenêtre arrondie (halo néon) sur un fond animé (copie floutée + dérive de teinte).
