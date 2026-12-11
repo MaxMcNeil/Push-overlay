@@ -61,12 +61,17 @@ export function aligner(texte, apres = 0) {
   const score = pris.length / n;
   // début / fin du passage : on prolonge jusqu'aux mots du script qui manquent aux extrémités (mal transcrits)
   const i0 = Math.max(0, s0 + pris[g][1] - Math.min(3, pris[g][0]));
-  const i1 = Math.min(TT.length - 1, s0 + pris[h][1] + Math.min(3, n - 1 - pris[h][0]));
+  // fin : TOUS les mots du script qui restent après le dernier mot reconnu (jusqu'à 15 : une fin de phrase mal transcrite
+  // ou dite un peu autrement n'est plus coupée), la suite (jusqu'à la vraie pause) est ajoutée par bornes()
+  const i1 = Math.min(TT.length - 1, s0 + pris[h][1] + Math.min(15, n - 1 - pris[h][0]));
   return { i0, i1, score: +score.toFixed(3) };
 }
 
 // bornes de coupe : petite marge sans jamais mordre sur le mot voisin (même règle que best.mjs)
 function bornes(i0, i1) {
+  // jamais couper une phrase avant sa fin : on va jusqu'à ta prochaine vraie pause (≥ 0,45 s), au plus 4 s plus loin
+  const tFin = W[i1].t1;
+  while (i1 + 1 < W.length && W[i1 + 1].t0 - W[i1].t1 < 0.45 && W[i1 + 1].t1 - tFin <= 4) i1++;
   const t0 = W[i0].t0, t1 = W[i1].t1, prev = W[i0 - 1], next = W[i1 + 1];
   const start = Math.max(0, t0 - 0.15, prev ? prev.t1 + 0.04 : 0);
   let end = Math.min(DUR, t1 + 0.35);
