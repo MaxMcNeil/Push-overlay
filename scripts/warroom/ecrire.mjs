@@ -12,7 +12,7 @@ import { collecter, deshtml, GOLFE } from "./collect.mjs";
 import { blocDossier } from "./ecrans-dossier.mjs";
 import { choisir as choisirDecoupe, marquer as marquerDecoupe, lignesPrompteur, sansMarques } from "./decoupe.mjs";
 import { nomLisible, sourceCredible, plafonnerFaitsDivers, assemblerDossier, reparerSignature } from "./qualite.mjs";
-import { titreCourt, titreValide, sansMiseEnForme, accrocheDepuisTitre, accrochePerdue, affairePerimee } from "./hygiene.mjs";
+import { titreCourt, titreValide, sansMiseEnForme, accrocheDepuisTitre, accrochePerdue, affairePerimee, finitionOrale, mmss } from "./hygiene.mjs";
 
 const OUT = "output/warroom";
 // FORMAT « sujets » (workflow « Sujets du jour Golfe ») : 3 dossiers longs, chacun un texte à lire tel quel pour une vidéo Faceless
@@ -136,8 +136,16 @@ async function trier(groupes) {
   contesté, ou parce qu'il vient d'un média alternatif ou étranger. Seul compte le CHOC pour le public. La protection juridique se
   fait à l'écriture (tout est attribué : « selon X »), jamais en écartant le sujet. Un sujet tiède, consensuel ou institutionnel
   (annonce, réforme technique, cérémonie, déclaration sans conséquence) vaut 4 au plus, même s'il fait la une ailleurs.
-  Échelle MONDIALE : un accident ou un fait divers local avec une seule victime vaut 4 au plus (sauf circonstances inouïes) ;
-  une guerre qui s'étend, une catastrophe meurtrière, un scandale d'État, une fuite massive valent 8 à 10.
+${GOLFE ? `  Échelle MONDIALE : un accident ou un fait divers local avec une seule victime vaut 4 au plus (sauf circonstances inouïes) ;
+  une guerre qui s'étend, une catastrophe meurtrière, un scandale d'État, une fuite massive valent 8 à 10.` : `  BARÈME DE LA CHAÎNE (public français adulte, 40 ans et plus, qui veut comprendre et s'indigner — PAS une échelle mondiale) :
+  8 à 10 = ce dont la France entière parle et qui la met en colère ou l'inquiète : un crime qui émeut le pays (jeune tué pour rien,
+  marche blanche, couteau, balles, policier ou enfant victime), un élu ou un puissant mis en cause (révélations, messages, enquête,
+  privilèges, argent public, conflit d'intérêts), l'argent des Français (impôts, retraites, budget, taxes, prix, énergie, dette, aides
+  supprimées), la santé (fuite de dossiers médicaux, hôpital, pénurie, épidémie), la sécurité (cyberattaque d'un service public,
+  menace sur la France, guerre aux portes de l'Europe), un scandale d'État ou une justice incompréhensible.
+  Un fait divers en France vaut 8 à 10 s'il fait réagir tout le pays ; 4 au plus s'il reste local et sans écho.
+  Une décision budgétaire ou fiscale qui touche directement les retraités, les familles ou les salariés vaut 8 au moins.
+  Un événement lointain (Serbie, Nigeria, Asie…) sans conséquence pour la France vaut 5 au plus, même meurtrier, SAUF ampleur historique.`}
   CYBER (piratage, rançongiciel, fuite) : 7 à 10 SEULEMENT pour une très grosse affaire (un État, un ministère, une armée, un
   hôpital ou un service public paralysé, des millions de personnes touchées, une infrastructure vitale, une marque que tout le monde
   connaît) ; une revendication contre une petite entreprise inconnue vaut 2 au plus.
@@ -325,11 +333,16 @@ async function enrichir(g) {
     const autres = autresPour(g, POOL_AUTRES);
     if (autres.length) g.texte += `\n\nAUTRES LECTURES (presse étrangère et indépendante — à citer avec leur nom) :\n` + autres.map((x) => `• ${x.source} : ${x.titre}${x.resume ? ` — ${x.resume}` : ""}`).join("\n");
     const jugee = /condamn|verdict|jugement|prison ferme|cour d.assises|tribunal|relax|acquitt/.test(plat(g.items.map((x) => `${x.titre} ${x.resume || ""}`).join(" ")));
-    g.precedents = jugee ? [] : precedentsPour(g);       // affaire déjà jugée / fait divers : jamais de parallèle historique plaqué
-    if (!jugee && !g.precedents.length && ["GÉOPOLITIQUE", "GUERRE", "CYBER", "POLITIQUE", "CORRUPTION", "RÉVÉLATION"].includes(g.note?.categorie)) { try { g.precedents.push(...await precedentsDyn(g, 2 - g.precedents.length)); } catch (e) { log(`    précédents hors catalogue impossibles (${String(e.message).slice(0, 80)})`); } }
-    if (g.precedents.length) g.texte += `\n\nPRÉCÉDENTS HISTORIQUES AVÉRÉS RETENUS POUR CE DOSSIER :\n` + g.precedents.map((f) => `• ${f.fait} (Ce précédent illustre : ${f.type}.)`).join("\n");
+    g.precedents = jugee ? [] : precedentsPour(g);       // affaire déjà jugée : pas de fiche « démenti / aveu » du catalogue
+    if (!g.precedents.length && !SUJETS_SANS_PREC) { try { g.precedents.push(...await precedentsDyn(g, 2 - g.precedents.length)); } catch (e) { log(`    précédents hors catalogue impossibles (${String(e.message).slice(0, 80)})`); } }
     g.autres = autres.map((x) => ({ nom: x.source, url: x.url || "" }));
+  } else if (!SUJETS_SANS_PREC) {
+    // VALEUR AJOUTÉE (12/12/2026) : TOUT dossier (fait divers, santé, argent, société…) reçoit un parallèle historique VÉRIFIÉ —
+    // c'est la signature de la chaîne ; sans lui, le contrôle des faits retirait tout rappel historique écrit de mémoire.
+    g.precedents = [];
+    try { g.precedents.push(...await precedentsDyn(g, 2)); } catch (e) { log(`    précédents hors catalogue impossibles (${String(e.message).slice(0, 80)})`); }
   }
+  if (g.precedents?.length) g.texte += `\n\nPRÉCÉDENTS HISTORIQUES AVÉRÉS RETENUS POUR CE DOSSIER :\n` + g.precedents.map((f) => `• ${f.fait} (Ce précédent illustre : ${f.type}.)`).join("\n");
   return g;
 }
 
@@ -337,6 +350,7 @@ async function enrichir(g) {
 // Catégories où la contre-lecture est obligatoire ; précédents historiques AVÉRÉS (documentés, reconnus) que le texte peut citer :
 // ils sont ajoutés aux sources du dossier, donc la vérification des faits les accepte.
 let POOL_AUTRES = [];
+const SUJETS_SANS_PREC = String(process.env.WARROOM_PRECEDENTS ?? "1").trim() === "0";
 const CONTRE_CATS = ["GÉOPOLITIQUE", "GUERRE", "POLITIQUE", "SCANDALE", "CORRUPTION", "CYBER", "RÉVÉLATION"];
 // Catalogue des précédents (scripts/warroom/precedents.md, modifiable sans toucher au code). Le PROGRAMME choisit les fiches qui
 // collent au dossier ; l'IA ne reçoit que celles-là (0, 1 ou 2), donc elle ne peut ni oublier la bonne ni plaquer une fiche hors sujet.
@@ -399,9 +413,12 @@ async function precedentsDyn(g, n) {
     `Dossier d'actualité :
 ${dossier}
 
-Propose 0 à 2 précédents historiques RÉELS, célèbres, documentés, qui ont le MÊME MÉCANISME que ce dossier (une « preuve » ou une accusation
-démentie ensuite, un démenti officiel suivi d'un aveu, une alerte minimisée, un incident monté en épingle, une attribution hâtive, etc.).
-Le mécanisme doit être le même : pas un simple point commun de lieu, de pays ou de thème. Si rien ne colle vraiment, réponds [].
+Propose 0 à 2 précédents historiques RÉELS, documentés (récents ou anciens, en France ou ailleurs), qui ÉCLAIRENT ce dossier : le
+MÊME MÉCANISME (une alerte minimisée, un démenti suivi d'un aveu, une crise de la dette qui fait tomber un pouvoir, une fuite de données
+qui se répète, une violence de rue qui monte puis qu'une politique fait reculer, des privilèges d'élus révélés, une épidémie qui revient
+quand la vaccination baisse, une accusation servant de prétexte à une guerre…) ou la MÊME SITUATION dont l'issue connue dit ce qui
+risque d'arriver ensuite. Le parallèle doit APPRENDRE quelque chose au public (ce qui s'est passé, comment ça a fini, ce qui a marché ou
+échoué) ; pas un simple point commun de lieu, de pays ou de thème. Préfère ce que le grand public ignore ou a oublié. Si rien ne colle, réponds [].
 ${deja.length ? `Déjà retenus (ne pas les redonner) : ${deja.join(" ; ")}.\n` : ""}Pour chacun : "article" = titre EXACT de son article Wikipédia (français ou anglais), "mecanisme" = le mécanisme commun en une phrase.
 Réponds : {"precedents": [{"article": "…", "mecanisme": "…"}]}`, { maxTokens: 700, temperature: 0.2, tours: 2 });
   const out = [];
@@ -420,7 +437,7 @@ ${dossier}
 
 Mécanisme proposé : ${c.mecanisme}
 
-1) "fait" : le précédent en 1 à 2 phrases françaises (45 mots max), avec sa DATE, écrit UNIQUEMENT avec ce que dit l'extrait (aucun chiffre, nom ni date qui n'y figure).
+1) "fait" : le précédent en 2 à 3 phrases françaises (70 mots max) : sa DATE, ce qui s'est passé, et COMMENT ÇA A FINI, écrit UNIQUEMENT avec ce que dit l'extrait (aucun chiffre, nom ni date qui n'y figure).
 2) "pertinent" : true seulement si le dossier présente VRAIMENT le même mécanisme, sans accuser qui que ce soit.
 3) "force" : 1 (parallèle discutable), 2 (bon), 3 (évident : le MÊME mécanisme, qu'un historien validerait sans hésiter). Dans le doute, 1.
    Refuse (pertinent=false) tout parallèle qui assimile des personnes actuelles à un coupable historique, ou qui compare une simple affaire judiciaire ou un fait divers à un grand scandale d'État.
@@ -431,10 +448,10 @@ Réponds : {"fait": "…", "pertinent": true, "force": 2, "type": "…", "repere
     const fait = LATIN(String(j.fait || "").trim()), ext = plat(w.extrait), extN = chiffres(w.extrait);
     const noms = (fait.replace(/^\s*\S+/, "").match(/\b\p{Lu}[\p{L}’'-]{2,}/gu) || []).flatMap((m) => plat(m).split(" ")).filter((x) => x && !MAJ_COURANTS.has(x));
     const repere = (Array.isArray(j.repere) ? j.repere : []).map((x) => plat(x)).filter((x) => x.length >= 3 && (ext.includes(x) || plat(fait).includes(x))).slice(0, 3);
-    const sain = j.pertinent === true && Number(j.force) >= 3 && fait.length >= 40 && /\b(1[5-9]|20)\d\d\b/.test(fait) && repere.length
+    const sain = j.pertinent === true && Number(j.force) >= 2 && fait.length >= 40 && /\b(1[5-9]|20)\d\d\b/.test(fait) && repere.length
       && chiffres(fait).every((x) => extN.includes(x)) && noms.every((x) => ext.includes(x)) && !NOUS.test(fait);
     log(`    précédent hors catalogue « ${w.titre} » : ${sain ? "retenu" : "écarté"}${sain ? "" : j.pertinent === false ? " (parallèle non pertinent)" : " (non vérifiable dans la page)"}`);
-    if (sain) out.push({ nom: w.titre, repere, mots: [], forts: [], type: String(j.type || c.mecanisme || "").trim(), fait: `${fait} (Source : Wikipédia, article « ${w.titre} ».)`, obligatoire: Number(j.force) >= 3, dynamique: true });
+    if (sain) out.push({ nom: w.titre, repere, mots: [], forts: [], type: String(j.type || c.mecanisme || "").trim(), fait: `${fait} (Source : Wikipédia, article « ${w.titre} ».)`, obligatoire: true, dynamique: true });
   }
   return out;
 }
@@ -658,7 +675,8 @@ function seuleSource(g) {
   return noms.slice(0, 2);
 }
 // jamais une adresse « https://… » lue à l'antenne : nom lisible (« le site exemple »)
-const listeNoms = (n0) => { const n = [...new Set((n0 || []).map(nomLisible).filter(Boolean))]; return n.length > 1 ? `${n.slice(0, -1).join(", ")} et ${n[n.length - 1]}` : n[0] || "un seul site"; };
+const nomOral = (x) => nomLisible(String(x || "").replace(/\s*\([^)]*\)/g, "").replace(/[!?]+(?=\s|$)/g, "").replace(/\s{2,}/g, " ").trim());
+const listeNoms = (n0) => { const n = [...new Set((n0 || []).map(nomOral).filter(Boolean))]; return n.length > 1 ? `${n.slice(0, -1).join(", ")} et ${n[n.length - 1]}` : n[0] || "un seul site"; };
 
 // d) SUICIDE : un fait VRAI, vérifié et sourcé est dit à l'antenne (choix éditorial du 01/12/2026), comme tout autre fait ; mais
 //    jamais le MOYEN ni le détail de l'acte (règles de l'OMS pour les médias : c'est ce détail qui crée l'effet d'imitation et qui fait
@@ -724,7 +742,7 @@ async function ecrireDossier0(g, rang = 0, depart = 0) {
   const tg = [...new Set(g.items.filter((x) => x.origine === "telegram").map((x) => x.telegram || x.source))];
   const contre = CONTRE_CATS.includes(n.categorie);
   const mots_cible = SUJETS ? Math.round(Math.max(550, Math.min(950, 350 + g.texte.length / 18)))   // une vidéo de 4 à 7 min : historique, mécanisme, projection
-    : Math.round(Math.max(300, Math.min(650, 200 + g.texte.length / 25)));   // un récit avec contexte, pas une brève
+    : Math.round(Math.max(380, Math.min(800, 260 + g.texte.length / 25)));   // un récit avec contexte + parallèle historique (live ≈ 35 min)
   const j = await ia(`Tu écris pour un live YouTube d'actualité choc (chaîne « ${ED.chaine} »). Réponds en JSON valide.`,
     `Écris le DOSSIER ci-dessous pour le présentateur, qui le lira au prompteur.${n.affaire_ancienne && n.fait_nouveau ? `
 AFFAIRE ANCIENNE : la PREMIÈRE PHRASE est le FAIT NOUVEAU du jour (« ${String(n.fait_nouveau).slice(0, 200)} »), daté (« ce samedi »,
@@ -796,7 +814,12 @@ dépêche. Le dossier DOIT contenir, tirés des SOURCES ci-dessous :
   • l'HISTORIQUE (comment on en est arrivé là, daté) et les CORRÉLATIONS (qui gagne, qui paie, quel autre fait des sources ou quel
     précédent ça rejoint) ;
   • le MÉCANISME : pourquoi et comment c'est devenu possible (la règle, la faille, l'intérêt, l'argent) ;
-  • une PROJECTION rationnelle, présentée comme ton analyse : 2 scénarios possibles et le signe concret à surveiller ;
+  • ${g.precedents?.length ? `le PARALLÈLE HISTORIQUE fourni dans les sources (« PRÉCÉDENTS HISTORIQUES AVÉRÉS ») — OBLIGATOIRE : raconte-le en 2 à 4 phrases
+    (la date, ce qui s'est passé, comment ça a fini) puis dis en une phrase ce qu'il APPREND sur ce dossier ; aucun autre précédent` : "aucun précédent historique écrit de mémoire (il serait retiré par le contrôle des faits)"} ;
+  • une PROJECTION rationnelle présentée comme ton analyse, d'une forme qui VARIE d'un dossier à l'autre (une échéance datée, ce que le
+    précédent laisse prévoir, qui va payer, ce que personne ne fera) — jamais la formule « deux scénarios » ni « le signe à surveiller » ;
+  • ton analyse sans tic d'écriture : « à mon sens » / « je pense » UNE fois au plus dans le dossier ; ailleurs, l'avis se dit franchement
+    (« Regardez qui paie. », « C'est exactement la mécanique de 2013. ») ; jamais d'étiquettes (« Contexte. », « Mécanisme. », « Projection. ») ;
 puis la question que personne ne pose. L'indignation reste entière, mais elle S'APPUIE sur ce que le spectateur vient d'apprendre.
 TEST : qu'est-ce que le spectateur saura en partant qu'il ne trouvait pas en 30 s sur Google Actualités ? Si rien : creuse les sources.
 LONGUEUR : environ ${mots_cible} mots.
@@ -886,7 +909,7 @@ Réponds : {"inedits": 0, "historique": false, "mecanisme": false, "projection":
 le ton (indignation, ironie contre les puissants, rythme oral), les faits déjà présents et la question finale, et AJOUTE depuis les
 SOURCES uniquement : au moins deux éléments absents des titres (détail enterré, chiffre, date, décision, contradiction, presse étrangère),
 comment on en est arrivé là (étapes datées, raconté comme une enquête), le mécanisme (à qui ça profite, quelle faille), et une
-projection présentée comme ton avis (« à mon sens, deux scénarios… ; le signe à surveiller : … »). Ce qui manque d'après la relecture : ${String(jv.manque || "").slice(0, 300)}
+projection présentée comme ton avis (une échéance, ce que le précédent laisse prévoir, qui va payer — sans formule toute faite). Ce qui manque d'après la relecture : ${String(jv.manque || "").slice(0, 300)}
 Aucun fait, chiffre, nom ou date absent des sources ; tes avis présentés comme tels ; une personne non condamnée est « accusée », « soupçonnée ».
 Jamais « nous / notre / nos », jamais « likez / partagez / abonnez-vous », pas de « Bienvenue », jamais « ${ED.signature} »${victimes ? ", AUCUN humour (dossier avec victimes)" : ""}.
 Environ ${Math.max(260, Math.min(SUJETS ? 1000 : 520, v.texte.split(/\s+/).length + 120))} mots.
@@ -908,7 +931,7 @@ ${g.texte}`, { maxTokens: 3500, depart, temperature: 0.4 });
     } catch (e) { log(`    contrôle « valeur ajoutée » impossible (${String(e.message).slice(0, 80)}) : dossier gardé tel quel`); }
   }
   texte = sansRedites(v.texte);
-  if (contre && v.ok) texte = await controlerPrecedents(texte, g, depart, victimes);
+  if ((contre || g.precedents?.length) && v.ok) texte = await controlerPrecedents(texte, g, depart, victimes);
   if (maigre(v)) throw new Error(`trop peu de faits prouvés (${v.faits} fait(s), ${v.avis} avis) : dossier retiré`);
   // source unique : la précision est dite à l'antenne, mot pour mot, quoi qu'ait écrit l'IA
   if (seule && v.ok) texte = `Précision importante : cette information n'est rapportée que par ${listeNoms(seule)}, aucune autre rédaction ne la confirme à ce stade. ${texte}`;
@@ -948,7 +971,7 @@ ${g.texte}`, { maxTokens: 3500, depart, temperature: 0.4 });
   texte = recoller(texte, g.items.map((x) => x.titre));
   // phrases recollées sans point (« …pédopornographiques L'accusé a… » / « …Il a… ») : point remis avant un début de phrase évident
   texte = texte.replace(/([a-zà-ÿ0-9»”)%])\s+(?=(?:Il|Elle|Ils|Elles|Mais|Pourtant|Cette|Ces|Selon|L['’]accusé|L['’]enquête|Le parquet)\s+[a-zà-ÿ])/g, "$1. ");
-  texte = relancesEspacees(phrasesCourtes(texte));
+  texte = finitionOrale(relancesEspacees(phrasesCourtes(texte)));
   if (texte.split(/\s+/).length < 110) throw new Error("dossier trop court après contrôle (moins de 110 mots : une brève, pas un récit)");
   return {
     aVerifier: !v.ok, _src: g.texte, _victimes: victimes, _seule: seule,
@@ -1132,13 +1155,15 @@ async function habiller(dossiers) {
     hab = await ia(`Tu écris pour un live YouTube d'actualité choc (« ${ED.chaine} »). Réponds en JSON valide.`,
       `Voici les dossiers du live, dans l'ordre. Écris :
 TON : du feu, comme la chaîne — on pose les questions que personne ne pose ; jamais tiède, jamais de formule toute faite.
-- "ouverture" (90 à 150 mots) : la 1re phrase est le FAIT le plus choquant du dossier 1, concret (un chiffre, un nom, un lieu) —
-  jamais un slogan, une généralité ou « voilà ce qu'on vous raconte » ; puis le hook construit sur ce dossier 1, teaser du dossier 2 (la bombe de la soirée, « dans quelques
+- "ouverture" (90 à 150 mots) : la 1re phrase est une CITATION INDIGNÉE — reprise MOT POUR MOT, entre « », d'une des CITATIONS
+  DISPONIBLES ci-dessous, avec son auteur (« « … », a lancé le père de la victime. ») — puis le FAIT le plus choquant du dossier 1,
+  concret (un chiffre, un nom, un lieu) ; s'il n'y a aucune citation disponible, ouvre directement sur ce fait — jamais un slogan,
+  une généralité ou « voilà ce qu'on vous raconte » ; puis le hook construit sur ce dossier 1, teaser du dossier 2 (la bombe de la soirée, « dans quelques
   minutes ») sans la dévoiler,
   puis la phrase d'accueil exacte « ${ED.accueil} », puis une question ouverte au public ;
-- "transitions" : pour chaque dossier à partir du 2e, UNE phrase (10 à 25 mots) qui sert aussi de RELANCE pour les spectateurs qui
-  arrivent en cours de route depuis le fil des Shorts : elle annonce le dossier suivant par SON fait le plus choquant (jamais par du
-  contexte ou une explication), chaque fois formulée autrement ;
+- "transitions" : pour chaque dossier à partir du 2e, UNE phrase (10 à 25 mots) qui annonce le dossier suivant par SON fait le plus
+  choquant (jamais par du contexte ou une explication ; jamais « pour ceux qui arrivent » : le bandeau à l'écran dit déjà le sujet),
+  chaque fois formulée autrement, en le RELIANT si possible au dossier précédent (même mécanisme, mêmes perdants, même silence) ;
 - "cloture" (130 à 200 mots) : le dernier dossier vient d'être lu ; synthèse percutante du fil rouge de la soirée ; puis « ${ED.signature.toUpperCase()} », le
   moment fort de la chaîne, UN SEUL pour tout le live : choisis le fait le plus révoltant de la soirée, RAPPELLE-le en une phrase
   (le dossier d'où il vient), explique en deux phrases pourquoi il est inacceptable, puis la phrase qui commence EXACTEMENT par
@@ -1152,7 +1177,10 @@ Réponds : {"ouverture": "…", "transitions": ["…", …], "cloture": "…"}
 Les accroches et transitions ne s'appuient QUE sur les faits ci-dessous (déjà vérifiés) ; aucune exagération (« votre argent est en
 danger », « la ligne rouge est franchie ») qui ne figure pas dans ces faits. Français impeccable.
 
-${ordre.map((d, i) => `${i + 1}. [${d.categorie}] ${d.titre} — ${phrases(d.texte).slice(0, 3).join(" ")}`).join("\n")}`, { maxTokens: 3000 });
+${ordre.map((d, i) => `${i + 1}. [${d.categorie}] ${d.titre} — ${phrases(d.texte).slice(0, 3).join(" ")}`).join("\n")}
+
+CITATIONS DISPONIBLES (déjà vérifiées dans les sources ; n'en invente aucune autre) :
+${ordre.flatMap((d) => phrases(d.texte).filter((p) => /«[^»]{12,160}»/.test(p)).slice(0, 2)).slice(0, 8).map((p) => `• ${p}`).join("\n") || "(aucune)"}`, { maxTokens: 3000 });
   } catch (e) { log(`  ouverture/transitions impossibles (${e.message}) : repli sobre`); }
   const propre = (s, accueil = false) => String(s || "").split(/(?<=[.!?…])\s+/)
     .filter((p) => !NOUS.test(p) && !QUEMANDE.test(p) && !/dans les commentaires|en commentaire/i.test(p) && (accueil || !/\bbienvenue\b/i.test(p))).map(LATIN).filter(Boolean);
@@ -1357,7 +1385,7 @@ function youtubeSecoursAr(ordre) {
 const CAT_AR = { CATASTROPHE: "كارثة", ACCIDENT: "حادث", SCANDALE: "فضيحة", CORRUPTION: "فساد", POLITIQUE: "سياسة", "GÉOPOLITIQUE": "جيوسياسة",
   GUERRE: "حرب", "RÉVÉLATION": "كشف", CYBER: "سيبراني", "FAIT DIVERS": "حوادث", INSOLITE: "غرائب", RUMEUR: "شائعة" };
 
-const mmss = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+// mmss : voir hygiene.mjs (jamais « 08:60 »)
 const duree = (t) => (String(t).split(/\s+/).filter(Boolean).length / WPM) * 60;
 
 // ---------------------------------------------------------------- SUJETS IMPOSÉS (champ « sujets » du workflow, vide par défaut)
@@ -1378,7 +1406,16 @@ async function sujetsImposes(items) {
       for (const a of j?.articles || []) if (a.url && !trouves.some((x) => x.url === a.url)) trouves.push({ titre: deshtml(a.title || ""), url: a.url, source: a.domain, date: new Date().toISOString(), origine: "gdelt" });
     } catch {}
     await dormir(5.5);
-    if (!trouves.length) { console.log(`::warning::sujet imposé « ${q} » : aucun article trouvé dans les 48 dernières heures`); continue; }
+    if (!trouves.length) {     // sujet formulé comme un THÈME (« Soumission du RN au système ») : recherche élargie à 7 jours, puis Bing Actualités
+      try {
+        const r = await fetch(`https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(m.slice(0, 4).join(" "))}&mode=artlist&maxrecords=25&timespan=7d&sourcelang=french&format=json`, { signal: AbortSignal.timeout(30000) });
+        const j = r.ok ? await r.json() : null;
+        for (const a of j?.articles || []) if (a.url) trouves.push({ titre: deshtml(a.title || ""), url: a.url, source: a.domain, date: new Date().toISOString(), origine: "gdelt" });
+      } catch {}
+      if (!trouves.length) for (const a of await bingNews(q, 10)) trouves.push({ titre: a.titre, url: a.url, source: a.source, resume: a.resume, date: new Date().toISOString(), origine: "bing-actualites" });
+      if (trouves.length) log(`  sujet imposé « ${q} » : rien sur 48 h → ${trouves.length} article(s) trouvés en élargissant (7 jours / Bing)`);
+    }
+    if (!trouves.length) { console.log(`::warning::sujet imposé « ${q} » : aucun article trouvé, même sur 7 jours`); continue; }
     const g = { id: 9000 + i, items: trouves.slice(0, 12), mots: new Set(m), impose: true, officiel: false, revendication: false };
     g.nb_sources = new Set(g.items.map((x) => (x.source || "").toLowerCase().replace(/^www\./, "")).filter(Boolean)).size;
     let n = {};
@@ -1497,7 +1534,7 @@ async function main() {
   const ecrits = new Map();
   let suivant = 0, ok = 0, nUnique = 0;
   // plafond facultatif de dossiers d'une seule source (WARROOM_MAX_UNIQUE) ; par défaut aucun, comme l'édition française
-  const MAX_UNIQUE = Number(process.env.WARROOM_MAX_UNIQUE || 1e9);
+  const MAX_UNIQUE = Number(process.env.WARROOM_MAX_UNIQUE || (SUJETS ? 1e9 : 2));
   async function voie(v) {
     while (suivant < retenus.length && ok < MAX_DOSSIERS && reste() > (GOLFE ? 20 : 8) * 60e3) {   // Golfe : 20 min gardées pour habillage + traduction + YouTube
       const i = suivant++, g = retenus[i];
@@ -1608,7 +1645,8 @@ async function main() {
   // LE LIVE PENSÉ POUR ÊTRE RECOUPÉ : passages 🎬 SHORT et 📼 VIDÉO marqués au prompteur (à lire mot pour mot) + decoupe.json
   let DECOUPE = { shorts: [], videos: [] };
   if (!SUJETS) try {
-    DECOUPE = marquerDecoupe(ordre, await choisirDecoupe(ordre.map((d) => ({ titre: d.titre, texte: d.texte })), { ia, golfe: GOLFE, chaine: ED.chaine, log }));
+    // une info d'une SEULE source n'est jamais découpée (un Short qui dit « personne ne le confirme » ne marche pas, et circule seul)
+    DECOUPE = marquerDecoupe(ordre, await choisirDecoupe(ordre.map((d) => ({ titre: d.titre, texte: d.unique ? "" : d.texte })), { ia, golfe: GOLFE, chaine: ED.chaine, log }));
     log(`Découpage préparé : ${DECOUPE.shorts.length} short(s), ${DECOUPE.videos.length} vidéo(s) marqués au prompteur`);
   } catch (e) { log(`  découpage Shorts/vidéos impossible (${String(e.message).slice(0, 80)}) → live sans passages marqués`); }
   // RÉTENTION : plusieurs écrans par dossier (un changement toutes les 60 à 90 s) — voir ecrans-dossier.mjs
@@ -1670,6 +1708,22 @@ async function main() {
     if (process.env.GITHUB_STEP_SUMMARY) try { appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## ⚠ Édition incomplète — relance conseillée plus tard\n\n${ALERTES.map((x) => `- ${x}`).join("\n")}\n`); } catch {}
   }
   log(`\nWar Room prête : ${ordre.length} dossiers, ≈ ${Math.round(t / 60)} min de lecture (${WPM} mots/min). Sources : ${JSON.stringify(etat)}`);
+  // ÉDITION REFUSÉE (12/12/2026 : « pas de résultat médiocre fait avec des modèles de repli ; dis-le-moi et je relance demain ») :
+  // une édition dégradée n'est PAS publiée — sinon elle devient la « dernière War Room » et l'après-live découperait le live
+  // d'après elle. Le job s'arrête en erreur avec la raison ; WARROOM_PUBLIER_INCOMPLET=1 pour publier quand même.
+  const DUREE_MIN = Number(process.env.WARROOM_DUREE_MIN || (GOLFE ? 20 : 25));
+  const graves = [
+    ...ALERTES.filter((x) => /non vérifiables|saturée|quotas|de repli|seulement \d+ dossier/.test(x)),
+    ...(!SUJETS && t < DUREE_MIN * 60 ? [`live trop court : ≈ ${Math.round(t / 60)} min (minimum ${DUREE_MIN} min)`] : []),
+    ...(SUJETS && !ordre.length ? ["aucun sujet assez solide"] : []),
+  ];
+  if (graves.length && String(process.env.WARROOM_PUBLIER_INCOMPLET || "").trim() !== "1") {
+    const msg = `War Room NON PUBLIÉE (qualité insuffisante) : ${graves.join(" ; ")}. Le plus souvent : quotas IA épuisés → relance demain (ou après avoir rechargé les quotas).`;
+    writeFileSync(`${OUT}/REFUSEE.md`, `# ${msg}\n`);
+    if (process.env.GITHUB_STEP_SUMMARY) try { appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## ⛔ ${msg}\n`); } catch {}
+    console.log(`::error::${msg}`);
+    process.exit(1);
+  }
 }
 
 if (process.argv[1] && process.argv[1].endsWith("ecrire.mjs")) await main().catch((e) => { console.log(`::error::${e.message}`); process.exit(1); });
