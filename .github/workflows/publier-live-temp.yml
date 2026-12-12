@@ -13,6 +13,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="out-warroom-$(TZ=Europe/Paris date +%Y%m%d-%H%M)"
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target main --title "Live du 10/12/2026 — argent oublié + 1er janvier (fait main, écrans visibles)" \
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target main --title "Live du 12/12/2026 — War Room choc (fait main, écrans visibles)" \
             --notes "Télécharge **prompteur.txt** (appli Prompteur) et **WarRoom-ecrans.zip** (dossier War Room du PC). Titre/description : youtube.txt. Miniature : miniature-live.jpg. Shorts : decoupe.md. Sources : sources.md." \
             pub-live/*

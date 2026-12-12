@@ -2,60 +2,54 @@
 
 Les passages ci-dessous sont marqués 🎬 / 📼 au prompteur : les lire MOT POUR MOT pour que le découpage automatique les retrouve.
 
-## 🎬 S1 — Le Sénat vote : 35 % de votre argent oublié pour l'État
-8 milliards d'euros dorment à la Caisse des dépôts. Le Sénat a voté d'en prélever 35 %, au 1er janvier, sur l'argent présent au 31 décembre.
-#ArgentOublié #Budget2027 #Sénat #France
+## 🎬 S1 — « Rentrez vos couteaux » : le cri du père de Valentin
+Valentin, 22 ans, employé municipal, tué de deux coups de couteau à Nîmes. Son père s'adresse à toute une génération. 1 500 personnes à la marche blanche de Langlade.
+#Nîmes #Valentin #Insécurité #France
 
-> L'État veut se servir dans les 8 milliards d'euros d'argent oublié des Français, et le vendredi 27 novembre, en première lecture du budget, les sénateurs ont voté un amendement de la rapporteure générale, Christine Lavarde, au nom de la commission des finances. Il remplace 17 % par 35 %. Plus du double. Rendement espéré : 2,9 milliards d'euros. Et le gouvernement, face à ce doublement ? Selon MoneyVox, il n'a pas pris position. Il a laissé les sénateurs décider. Il n'a pas dit non. Il a laissé faire. Et aujourd'hui, le Premier ministre dit qu'il compte justement piocher dans les amendements du Sénat. Et le calendrier, écoutez bien. D'après le rapport de la commission des finances du Sénat, le prélèvement serait fait au 1er janvier 2027, sur l'argent présent au 31 décembre 2026. Le 31 décembre. Dans trois semaines. Pendant que vous préparez le réveillon.
+> Valentin, 22 ans, a été tué de deux coups de couteau à Nîmes, et voici ce qu'a dit son père, devant la mairie de Nîmes, mardi 8 décembre. « Rentrez vos couteaux, prenez les mots ». Rentrez vos couteaux, prenez les mots. Un père qui vient de perdre son fils, et qui trouve encore la force de parler à toute une génération. Ce jour-là, environ 500 personnes ont observé une minute de silence devant l'hôtel de ville, selon ICI. Et vendredi 11 décembre, dans son village de Langlade, dans le Gard, 2 500 habitants, ils étaient environ 1 500 à la marche blanche, selon France 3. Plus de la moitié d'un village.
 
-## 🎬 S2 — Le prix du gaz a presque doublé en un an
-De 10 centimes à près de 18 centimes le kilowattheure entre janvier 2026 et janvier 2027. Plus de 2 000 euros par an pour un foyer chauffé au gaz, selon Selectra.
-#Gaz #Énergie #Facture #France
+## 🎬 S2 — Ministères de la Santé piratés : 5 jours de silence
+Intrusion découverte le 6 décembre dans les ministères du Travail et de la Santé, révélée le 11. Après les quatre millions de dossiers du CHU de Bordeaux sur le dark web.
+#Cyberattaque #Santé #DonnéesPersonnelles #France
 
-> Le gaz de chauffage en France : le vrai choc, c'est sur un an. En janvier 2026, le kilowattheure de gaz de chauffage valait environ 10 centimes au prix repère. En janvier 2027, il pourrait approcher les 18 centimes. Presque le double. En un an. Le 1er décembre, la Commission de régulation de l'énergie a déjà fixé une hausse de 7,2 % pour le chauffage. Pour un foyer chauffé au gaz qui consomme 10 000 kilowattheures par an, la facture annuelle de référence dépasse désormais les 2 000 euros, selon Selectra.
+> Mais ce n'est pas tout. Écoutez bien. Les ministères du Travail et de la Santé ont découvert le dimanche 6 décembre une intrusion dans une plateforme d'hébergement de certaines de leurs applications. Et vous l'avez appris quand ? Le 11 décembre. Cinq jours plus tard, selon Clubic, qui cite franceinfo. Cinq jours de silence. Le cabinet de la ministre assure qu'à ce stade, les services essentiels demeurent opérationnels. À ce stade. Et une enquête avec l'ANSSI doit dire si des données ont été volées.
 
-## 🎬 S3 — 49.3 : le RN tient le gouvernement… et ne fait rien
-Pour renverser le gouvernement, il faut 289 voix. Sans le RN, c'est impossible. Selon franceinfo, la campagne présidentielle le pousse à épargner Lecornu.
-#49_3 #RN #Lecornu #France
+## 🎬 S3 — 91 milliards par an, juste pour les intérêts
+Selon l'AFP, la dette publique atteint 121,7 % du PIB en 2027 et ses seuls intérêts coûtent 91,2 milliards d'euros par an.
+#Dette #Budget2027 #Impôts #France
 
-> Le budget passe au 49.3, deux motions de censure sont déposées, et le Rassemblement national ? Selon franceinfo, le contexte de la campagne présidentielle le pousse à épargner le gouvernement. Pour faire tomber un gouvernement, il faut 289 voix. Sans le RN, c'est mathématiquement impossible. Le parti qui se dit premier opposant tient donc, de fait, la survie de ce gouvernement entre ses mains. Et il choisit de ne pas l'utiliser.
+> Le budget 2027 passe sans vote, et voici le chiffre qui devrait faire la une de tous les journaux. Selon l'AFP, reprise par Atlasinfo, la dette publique doit atteindre 121,7 % du PIB en 2027, contre 119,3 % en 2026. Et la charge de la dette, c'est-à-dire les seuls intérêts, 91,2 milliards d'euros. 91 milliards, chaque année, juste pour payer les intérêts. Pas pour rembourser. Pour payer les intérêts.
 
-## 🎬 S4 — Frais des élus en hausse, votre argent oublié ponctionné
-Les frais de mandat des députés passent à 6 353 euros par mois. Un fauteuil à 34 000 euros au Sénat. Et l'État ponctionne l'argent oublié des familles.
-#Députés #Sénat #DeuxPoidsDeuxMesures #France
+## 🎬 S4 — JO 2024 : 6 436 billets introuvables
+Selon l'opposition, 6 436 billets des Jeux de la Région Île-de-France n'ont pas de bénéficiaire connu : près de 300 000 euros. La CRC parle d'« opacité, source de dérives ».
+#JO2024 #Scandale #ÎledeFrance #France
 
-> Pendant que l'État cherche 2,9 milliards dans l'argent oublié des Français, l'avance de frais de mandat des députés, l'enveloppe mensuelle pour leurs frais, est passée de 5 950 euros à 6 353 euros par mois en 2025. Par mois. En plus de leur indemnité. Au Sénat, les frais de mandat ont été augmentés d'environ 700 euros par mois fin 2023. Et dans un rapport du Sénat lui-même, le rapport n° 628, figurent environ 1,9 million d'euros de dépenses de courrier et de timbres. Et un fauteuil à 34 000 euros, selon le président du Sénat Gérard Larcher lui-même. Le Canard enchaîné, lui, parlait de 40 000.
+> Et ce n'est pas fini. Selon Sud Radio, l'élue communiste Céline Malaisé, cheffe de file de l'opposition, parle d'un rapport au vitriol, d'une sévérité exceptionnelle. Et elle avance un chiffre : quelque 6 436 billets n'ont pas de bénéficiaire connu. Près de 300 000 euros dans la nature, selon elle. Six mille billets dont personne ne sait à qui ils sont allés.
 
-## 🎬 S5 — Mutuelle : +10 %, et une taxe d'État cachée dedans
-Hausse médiane de 8 % des mutuelles d'entreprise selon Addactis, jusqu'à 10 % pour certains contrats. Et une taxe de 2,05 % reconduite : 1,1 milliard d'euros.
-#Mutuelle #Santé #1erJanvier #France
+## 🎬 S5 — Kaliningrad : le Kremlin accuse la France
+Le Kremlin prétend que Paris et Londres veulent s'en prendre à Kaliningrad. Les deux pays démentent. Pourquoi ce genre d'accusation inquiète.
+#Poutine #Kaliningrad #Russie #France
 
-> Au 1er janvier, votre mutuelle va exploser. Selon le cabinet d'actuariat Addactis, cité par l'AFP, la hausse médiane des cotisations atteindrait 8 % en 2027 pour les mutuelles d'entreprise. La plus forte depuis 2023. Et pour certains contrats, une étude de l'Institut de la protection sociale, relayée par Europe 1, évoquait des hausses de 10 %, voire plus. Dix pour cent. Sur un poste que personne ne peut supprimer. Vous pouvez renoncer à un restaurant. Vous ne pouvez pas renoncer à vous soigner. Pourquoi ça flambe ? Une partie de la réponse vient de l'État lui-même. Le projet de budget de la Sécurité sociale pour 2027 prévoit de reconduire une taxe de 2,05 % sur les cotisations des mutuelles. Rendement attendu : 1,1 milliard d'euros, selon JeChange. L'État taxe la mutuelle. La mutuelle augmente votre cotisation. Et c'est vous qui payez la taxe, sans jamais la voir.
+> Poutine attend l'après-Macron, mais ce n'est pas le plus inquiétant. Le même jour, selon France 2, le Kremlin a prétendu que Paris et Londres voulaient s'en prendre à l'enclave russe de Kaliningrad. Les deux pays démentent. Kaliningrad. Écoutez bien ce nom. C'est l'ancienne Königsberg, prussienne pendant des siècles, devenue russe en 1945. Un morceau de Russie coincé entre la Pologne et la Lituanie, deux pays de l'Union européenne et de l'OTAN. Moscou y a installé des missiles capables de frapper une grande partie de l'Europe. Quand le Kremlin accuse la France de vouloir l'attaquer, c'est un message. Il désigne un agresseur imaginaire. Et dans l'histoire, ce genre d'accusation a souvent servi à justifier ce qui vient après.
 
-## 🎬 S6 — Même mourir va coûter plus cher : 1 % sur les successions
-Selon ses tarifs 2027, La Banque Postale facture de nouveau les successions : 1 % au-delà de 10 000 euros. Et le transfert de PEA passe de 7 à 15 euros par ligne.
-#BanquePostale #Succession #Banque #France
+## 🎬 S6 — Diphtérie : la maladie qui tuait des milliers d'enfants revient
+Troisième foyer de diphtérie dans le Nord depuis septembre, un enfant aux urgences du CHU de Lille. Ce qu'est cette maladie et pourquoi le vaccin compte.
+#Diphtérie #Santé #Lille #France
 
-> Au 1er janvier, chez La Banque Postale, les successions redeviennent payantes. Selon les tarifs publiés, les successions redeviennent payantes : 1 % au-delà de 10 000 euros. Votre mère meurt. Elle avait 30 000 euros sur son compte. Et avant même que vous ayez fini de pleurer, la banque prélève sa part. Et si vous voulez partir ailleurs ? Les frais de transfert d'un PEA passent de 7 à 15 euros par ligne. Plus 114 %. Le prix de la liberté de changer de banque vient de doubler.
+> La diphtérie revient dans le Nord, et pour ceux qui n'ont jamais entendu ce nom, voici ce que c'est. Une infection causée par une bactérie qui produit une toxine. Elle peut boucher la gorge et empêcher de respirer. Elle peut attaquer le cœur et les nerfs. Selon Europe 1, c'est une maladie rare, mais potentiellement mortelle. Au début du vingtième siècle, en France, la diphtérie tuait des milliers d'enfants chaque année. On l'appelait le croup. Des familles entières perdaient plusieurs enfants en quelques semaines. La vaccination contre la diphtérie est obligatoire en France depuis 1938. Et c'est elle qui a fait disparaître la maladie de notre quotidien.
 
-## 🎬 S7 — Malus jusqu'à 90 000 € : 7 voitures neuves sur 10 taxées
-Au 1er janvier 2027, malus dès 103 grammes de CO2 et plafond à 90 000 euros. C'est la date d'immatriculation qui compte, pas la date de commande.
-#Malus #Voiture #Automobile #France
+## 📼 VA — 4 millions de dossiers médicaux sur le dark web : la France perd le contrôle
+Les données médicales de près de quatre millions de patients du CHU de Bordeaux publiées sur le dark web. Les ministères de la Santé et du Travail piratés, révélé cinq jours plus tard. Laboratoires, oxygène, opticiens : la liste s'allonge. Pourquoi vos données de santé valent si cher, et qui est responsable.
+#Cyberattaque #CHUBordeaux #DonnéesDeSanté #France
 
-> Le 1er janvier, le malus écologique se durcit encore. Il s'appliquera dès 103 grammes de CO2 par kilomètre, contre 108 en 2026. Et son plafond passe de 80 000 à 90 000 euros. Quatre-vingt-dix mille euros de taxe. Pour une voiture. Et le piège du calendrier, écoutez bien : c'est la date d'immatriculation qui compte, pas la date de commande. Vous avez commandé en novembre ? Si la voiture est immatriculée le 2 janvier, vous payez le barème 2027. Selon L'argus, cité par Sud Radio, 72 % des voitures neuves subissaient déjà un malus écologique en 2026. Sept voitures neuves sur dix.
+Début : Les données médicales de près de quatre millions de patients du CHU de Bordeaux sont aujourd'hui publiées sur le dark web. Quatre millions.
 
-## 📼 VA — L'État veut 35 % de votre argent oublié : il parie que vous ne viendrez jamais
-8 milliards d'euros dorment à la Caisse des dépôts. Le Sénat vote d'en prélever 35 % dès le 1er janvier 2027, au lieu des 30 ans prévus. La loi Eckert devait vous rendre cet argent : elle devient le tiroir-caisse de Bercy. Et comment vérifier gratuitement sur Ciclade.
-#ArgentOublié #Budget2027 #Ciclade #France
+Fin : Et si vos données étaient dans ce lot, qu'est-ce que vous exigeriez ?
 
-Début : Le chiffre d'abord : environ 8 milliards d'euros. C'est ce qui dort aujourd'hui à la Caisse des dépôts, en comptes, livrets et assurances-vie jamais réclamés, selon les chiffres relayés par la presse spécialisée.
+## 📼 VB — Budget sans vote : les retraités paient la survie du gouvernement
+Le budget 2027 passe au 49.3 après le renoncement du RN à la censure. Abattement des retraités plafonné à 1 000 euros, réduction d'impôt pour enfant scolarisé supprimée, TVA en hausse, et 91 milliards d'intérêts de la dette par an.
+#Budget2027 #Retraités #493 #France
 
-Fin : Huit milliards d'argent oublié, une loi faite pour vous le rendre, et un État qui préfère le prendre. Alors, vous, vous trouvez normal que l'État encaisse votre argent en pariant que vous ne viendrez jamais le chercher ?
+Début : La France aura un budget avant Noël, sans vote, et ce sont les retraités et les familles qui vont régler la note. Selon franceinfo, le Rassemblement national a fait l'impasse sur une motion de censure : ni vote, ni dépôt.
 
-## 📼 VB — Mutuelle +10 %, franchises ×3 : se soigner devient un luxe
-Au 1er janvier 2027, les mutuelles augmentent de 8 à 10 %, avec une taxe d'État de 2,05 % reconduite. Les franchises médicales, créées à 50 centimes en 2008, atteignent un plafond de 140 euros par an, par simple décret.
-#Mutuelle #Santé #Franchises #France
-
-Début : D'abord, ce qui fait le plus peur : se soigner. Au 1er janvier, votre mutuelle va exploser.
-
-Fin : Une mutuelle qui flambe, une taxe d'État cachée dedans, et des franchises qui n'ont fait que monter depuis 2008. Quand le patient paie plus partout, qui, exactement, paie moins ?
+Fin : Et vous, à six mois de la présidentielle, qu'est-ce que ce budget vous dit de ceux qui vous gouvernent ?

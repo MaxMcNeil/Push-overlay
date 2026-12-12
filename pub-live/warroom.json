@@ -2,52 +2,48 @@
  "version": 1,
  "lang": "fr",
  "edition": "france",
- "date": "2026-12-10T19:00:00.000Z",
+ "date": "2026-12-12T19:00:00.000Z",
  "wpm": 145,
- "duree": 2419.862068965517,
+ "duree": 2208.8275862068963,
  "segments": [
   {
    "type": "ouverture",
    "t0": 0,
-   "t1": 103.86206896551724
+   "t1": 83.58620689655172
   },
   {
    "type": "dossier",
    "n": 1,
-   "t0": 103.86206896551724,
-   "t1": 581.7931034482758,
-   "titre": "L'argent oublié : l'État se sert",
-   "categorie": "SCANDALE",
-   "lieu": "Paris · Sénat · Caisse des dépôts",
+   "t0": 83.58620689655172,
+   "t1": 489.1034482758621,
+   "titre": "Nîmes : tué pour une moquerie",
+   "categorie": "INSÉCURITÉ",
+   "lieu": "Nîmes · Langlade · Saint-Nazaire",
    "chiffre": {
-    "valeur": "35 %",
-    "libelle": "de l'argent oublié des Français, voté au Sénat"
+    "valeur": "22 ans",
+    "libelle": "Valentin, employé municipal, deux coups de couteau"
    },
    "faits": [
-    "8 milliards d'argent oublié à la Caisse des dépôts",
-    "Sénat : prélèvement porté de 17 % à 35 %",
-    "2,9 milliards attendus, au 1er janvier 2027",
-    "Vérifiez gratuitement sur Ciclade"
+    "Deux coups de couteau, rue du Cirque Romain, à 1 h du matin",
+    "À l'origine, selon la presse locale : une moquerie",
+    "Deux suspects de 18 ans en détention provisoire",
+    "1 500 personnes à la marche blanche de Langlade"
    ],
    "sources": [
+    {
+     "nom": "France 3 Occitanie"
+    },
+    {
+     "nom": "ICI Gard Lozère (Radio France)"
+    },
     {
      "nom": "franceinfo"
     },
     {
-     "nom": "MoneyVox"
-    },
-    {
-     "nom": "Rapport de la commission des finances du Sénat (PLF 2027)"
-    },
-    {
-     "nom": "Caisse des dépôts — Ciclade",
-     "url": "https://www.ciclade.fr"
-    },
-    {
-     "nom": "Loi Eckert (2014)"
+     "nom": "Boulevard Voltaire"
     }
    ],
-   "teaser": "8 milliards d'argent oublié à la Caisse des dépôts",
+   "teaser": "Deux coups de couteau, rue du Cirque Romain, à 1 h du matin",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
@@ -73,36 +69,45 @@
   {
    "type": "dossier",
    "n": 2,
-   "t0": 581.7931034482758,
-   "t1": 717.103448275862,
-   "titre": "Gaz : la facture qui double",
-   "categorie": "ÉNERGIE",
-   "lieu": "France",
+   "t0": 489.1034482758621,
+   "t1": 844.551724137931,
+   "titre": "Votre dossier médical sur le dark web",
+   "categorie": "CYBER",
+   "lieu": "Bordeaux · Paris · France entière",
    "chiffre": {
-    "valeur": "×2",
-    "libelle": "le gaz de chauffage en un an"
+    "valeur": "4 millions",
+    "libelle": "de patients du CHU de Bordeaux exposés"
    },
    "faits": [
-    "+3,9 % au 1er janvier, 5e hausse d'affilée",
-    "Kilowattheure : de 10 à près de 18 centimes",
-    "Plus de 2 000 € par an pour 10 000 kWh",
-    "1er janvier : fin du GNL russe par bateau"
+    "Près de 4 millions de patients : données médicales publiées",
+    "Ministères de la Santé et du Travail : intrusion révélée 5 jours après",
+    "Laboratoires, oxygène à domicile, opticiens : la liste s'allonge",
+    "Escroqueries : le CHU lui-même met en garde"
    ],
    "sources": [
     {
-     "nom": "Hello Watt (méthode CRE)"
+     "nom": "CHU de Bordeaux (point de situation du 4 décembre)"
     },
     {
-     "nom": "Selectra"
+     "nom": "DSIH"
     },
     {
-     "nom": "Commission de régulation de l'énergie"
+     "nom": "Sud Radio / AFP"
     },
     {
-     "nom": "Règlement (UE) 2026/261"
+     "nom": "Gènéthique"
+    },
+    {
+     "nom": "Clubic / franceinfo"
+    },
+    {
+     "nom": "cyberattaque.org"
+    },
+    {
+     "nom": "Assemblée nationale (question écrite n° 13530)"
     }
    ],
-   "teaser": "+3,9 % au 1er janvier, 5e hausse d'affilée",
+   "teaser": "Près de 4 millions de patients : données médicales publiées",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
@@ -114,77 +119,56 @@
     {
      "ecran": 6,
      "focus": 0
+    },
+    {
+     "ecran": 7,
+     "focus": 1
+    },
+    {
+     "ecran": 8,
+     "focus": 2
     }
    ]
   },
   {
    "type": "dossier",
    "n": 3,
-   "t0": 717.103448275862,
-   "t1": 905.7931034482758,
-   "titre": "49.3 : sans vote, et personne pour l'arrêter",
-   "categorie": "POLITIQUE",
-   "lieu": "Assemblée nationale",
+   "t0": 844.551724137931,
+   "t1": 1214.896551724138,
+   "titre": "Budget : les retraités paient la survie du gouvernement",
+   "categorie": "ARGENT",
+   "lieu": "Paris · Assemblée nationale · Sénat",
    "chiffre": {
-    "valeur": "289",
-    "libelle": "voix pour renverser le gouvernement"
+    "valeur": "91 Md€",
+    "libelle": "rien que pour payer les intérêts de la dette en 2027"
    },
    "faits": [
-    "8 décembre : 49.3 sur le budget de la Sécu",
-    "Le RN épargne le gouvernement, selon franceinfo",
-    "Motions ratées à 18 et 19 voix près",
-    "Barnier, seul censuré depuis 1962"
+    "49.3 : le RN renonce à la censure, Lecornu reste",
+    "Abattement de 10 % des retraités plafonné à 1 000 €",
+    "Réduction d'impôt pour enfant scolarisé supprimée",
+    "Dette : 121,7 % du PIB, 91,2 milliards d'intérêts"
    ],
    "sources": [
     {
      "nom": "franceinfo"
-    }
-   ],
-   "teaser": "8 décembre : 49.3 sur le budget de la Sécu",
-   "rumeur": false,
-   "revendication": false,
-   "unique": 1,
-   "ecrans": [
-    {
-     "ecran": 7,
-     "focus": null
     },
     {
-     "ecran": 8,
-     "focus": 0
-    }
-   ]
-  },
-  {
-   "type": "dossier",
-   "n": 4,
-   "t0": 905.7931034482758,
-   "t1": 1265.7931034482758,
-   "titre": "Pendant ce temps, eux",
-   "categorie": "SCANDALE",
-   "lieu": "Assemblée nationale · Sénat",
-   "chiffre": {
-    "valeur": "6 353 €",
-    "libelle": "de frais de mandat par mois pour un député"
-   },
-   "faits": [
-    "Frais de mandat : de 5 950 à 6 353 € par mois",
-    "Sénat : environ +700 € par mois fin 2023",
-    "1,9 million d'euros de courrier et de timbres",
-    "Un fauteuil à 34 000 €, selon Gérard Larcher"
-   ],
-   "sources": [
-    {
-     "nom": "Assemblée nationale (avance de frais de mandat)"
+     "nom": "Public Sénat"
     },
     {
-     "nom": "Sénat, rapport n° 628"
+     "nom": "Atlasinfo / AFP"
     },
     {
-     "nom": "Le Canard enchaîné"
+     "nom": "Sénat — rapport sur le PLF 2027"
+    },
+    {
+     "nom": "Ouest-France"
+    },
+    {
+     "nom": "Yahoo / BFMTV"
     }
    ],
-   "teaser": "Frais de mandat : de 5 950 à 6 353 € par mois",
+   "teaser": "49.3 : le RN renonce à la censure, Lecornu reste",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
@@ -209,40 +193,40 @@
   },
   {
    "type": "dossier",
-   "n": 5,
-   "t0": 1265.7931034482758,
-   "t1": 1573.2413793103447,
-   "titre": "Santé : votre mutuelle va exploser",
-   "categorie": "SANTÉ",
-   "lieu": "France",
+   "n": 4,
+   "t0": 1214.896551724138,
+   "t1": 1488.8275862068965,
+   "titre": "JO 2024 : les billets des élus",
+   "categorie": "SCANDALE",
+   "lieu": "Île-de-France · Région",
    "chiffre": {
-    "valeur": "+10 %",
-    "libelle": "sur certaines mutuelles au 1er janvier"
+    "valeur": "6 436",
+    "libelle": "billets sans bénéficiaire connu, selon l'opposition"
    },
    "faits": [
-    "Mutuelles d'entreprise : +8 % (Addactis, AFP)",
-    "Taxe de 2,05 % reconduite : 1,1 milliard",
-    "Franchises : plafond de 100 à 140 € par an",
-    "Par décret du 11 septembre 2026, sans vote"
+    "55 870 billets des Jeux pour la Région Île-de-France",
+    "Chambre régionale des comptes : « opacité, source de dérives »",
+    "Billets onéreux pour une part marginale, notamment des élus",
+    "« Près de 300 000 euros dans la nature », selon l'opposition"
    ],
    "sources": [
     {
-     "nom": "Addactis, cité par l'AFP"
+     "nom": "Chambre régionale des comptes d'Île-de-France (rapport du 11 décembre)"
     },
     {
-     "nom": "Institut de la protection sociale, via Europe 1"
+     "nom": "franceinfo"
     },
     {
-     "nom": "JeChange"
+     "nom": "France 3 Paris Île-de-France"
     },
     {
-     "nom": "Décret du 11 septembre 2026"
+     "nom": "Sud Radio"
     },
     {
-     "nom": "Projet de loi de financement de la Sécurité sociale 2027"
+     "nom": "France Mag"
     }
    ],
-   "teaser": "Mutuelles d'entreprise : +8 % (Addactis, AFP)",
+   "teaser": "55 870 billets des Jeux pour la Région Île-de-France",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
@@ -267,231 +251,129 @@
   },
   {
    "type": "dossier",
-   "n": 6,
-   "t0": 1573.2413793103447,
-   "t1": 1663.862068965517,
-   "titre": "Banque : même la mort devient payante",
-   "categorie": "ARGENT",
-   "lieu": "France",
+   "n": 5,
+   "t0": 1488.8275862068965,
+   "t1": 1819.0344827586207,
+   "titre": "Poutine attend l'après-Macron",
+   "categorie": "GÉOPOLITIQUE",
+   "lieu": "Moscou · Kaliningrad · Paris",
    "chiffre": {
-    "valeur": "1 %",
-    "libelle": "sur les successions au-delà de 10 000 €"
+    "valeur": "2027",
+    "libelle": "la présidentielle française que regarde le Kremlin"
    },
    "faits": [
-    "La Banque Postale augmente presque tout",
-    "Successions : 1 % au-delà de 10 000 €",
-    "Transfert de PEA : de 7 à 15 € par ligne",
-    "Plus 114 % pour changer de banque"
+    "Poutine prêt à « rétablir des relations pleines et entières » avec la France",
+    "Il évoque des candidats « prêts » à renouer avec Moscou",
+    "Le Kremlin accuse Paris et Londres de viser Kaliningrad",
+    "Paris et Londres démentent"
    ],
    "sources": [
     {
-     "nom": "La Banque Postale, tarifs 2027"
+     "nom": "franceinfo / France 2 (Angélique Forget)"
+    },
+    {
+     "nom": "Le JDD"
+    },
+    {
+     "nom": "OJIM"
     }
    ],
-   "teaser": "La Banque Postale augmente presque tout",
+   "teaser": "Poutine prêt à « rétablir des relations pleines et entières » avec la France",
    "rumeur": false,
    "revendication": false,
-   "unique": 1,
+   "unique": 0,
    "ecrans": [
     {
      "ecran": 17,
      "focus": null
-    }
-   ]
-  },
-  {
-   "type": "dossier",
-   "n": 7,
-   "t0": 1663.862068965517,
-   "t1": 1785.9310344827584,
-   "titre": "Voiture : le malus à 90 000 euros",
-   "categorie": "ARGENT",
-   "lieu": "France",
-   "chiffre": {
-    "valeur": "90 000 €",
-    "libelle": "plafond du malus écologique en 2027"
-   },
-   "faits": [
-    "Malus dès 103 g de CO2, contre 108",
-    "Plafond : de 80 000 à 90 000 €",
-    "7 voitures neuves sur 10 déjà taxées",
-    "L'occasion importée rattrapée en 2027"
-   ],
-   "sources": [
-    {
-     "nom": "L'argus, cité par Sud Radio"
     },
     {
-     "nom": "Barème du malus écologique 2027"
-    }
-   ],
-   "teaser": "Malus dès 103 g de CO2, contre 108",
-   "rumeur": false,
-   "revendication": false,
-   "unique": 0,
-   "ecrans": [
-    {
      "ecran": 18,
-     "focus": null
+     "focus": 0
     },
     {
      "ecran": 19,
-     "focus": 0
-    }
-   ]
-  },
-  {
-   "type": "dossier",
-   "n": 8,
-   "t0": 1785.9310344827584,
-   "t1": 1935.7241379310342,
-   "titre": "1er janvier : ce que vous ne pourrez plus faire",
-   "categorie": "INTERDICTIONS",
-   "lieu": "France · Union européenne",
-   "chiffre": {
-    "valeur": "5",
-    "libelle": "interdictions au 1er janvier"
-   },
-   "faits": [
-    "Pompes à chaleur au R32 retirées du marché",
-    "Engrais de synthèse : même la détention",
-    "Fin de la pub pour la mode ultra-express",
-    "Fin du GNL russe par bateau"
-   ],
-   "sources": [
-    {
-     "nom": "Règlement européen sur les gaz fluorés"
+     "focus": 1
     },
-    {
-     "nom": "Loi Climat et Résilience (2021)"
-    },
-    {
-     "nom": "Loi sur la mode ultra-express"
-    },
-    {
-     "nom": "Règlement (UE) 2026/261"
-    }
-   ],
-   "teaser": "Pompes à chaleur au R32 retirées du marché",
-   "rumeur": false,
-   "revendication": false,
-   "unique": 0,
-   "ecrans": [
     {
      "ecran": 20,
-     "focus": null
-    },
-    {
-     "ecran": 21,
-     "focus": 0
+     "focus": 2
     }
    ]
   },
   {
    "type": "dossier",
-   "n": 9,
-   "t0": 1935.7241379310342,
-   "t1": 2188.965517241379,
-   "titre": "L'addition, et ce que vous pouvez faire",
-   "categorie": "ARGENT",
-   "lieu": "France",
+   "n": 6,
+   "t0": 1819.0344827586207,
+   "t1": 2119.448275862069,
+   "titre": "Diphtérie : le retour d'une maladie oubliée",
+   "categorie": "SANTÉ",
+   "lieu": "Lille · Dunkerque · Hauts-de-France",
    "chiffre": {
-    "valeur": "1 000 €",
-    "libelle": "le Navigo annuel dépasse ce cap"
+    "valeur": "3e foyer",
+    "libelle": "dans le Nord depuis septembre"
    },
    "faits": [
-    "Lettre verte : de 1,52 à 1,67 €",
-    "Navigo toutes zones : 93,40 € par mois",
-    "Retraite : +1,8 %, si le budget passe",
-    "Mutuelle et banque : résiliables"
+    "Lille : deux enfants et un adulte d'une même famille positifs",
+    "Un jeune enfant admis aux urgences pédiatriques du CHU",
+    "Troisième foyer dans le Nord depuis septembre",
+    "39 cas recensés en France en 2025"
    ],
    "sources": [
     {
-     "nom": "La Poste, tarifs 2027"
+     "nom": "ARS Hauts-de-France (communiqué du 5 décembre)"
     },
     {
-     "nom": "Île-de-France Mobilités"
+     "nom": "Ouest-France"
     },
     {
-     "nom": "Selectra"
+     "nom": "Europe 1"
     },
     {
-     "nom": "Texte voté au Sénat (revalorisation des retraites)"
+     "nom": "ICI Nord (Radio France)"
+    },
+    {
+     "nom": "Santé sur le Net"
+    },
+    {
+     "nom": "L'Express / Orange Actu"
     }
    ],
-   "teaser": "Lettre verte : de 1,52 à 1,67 €",
+   "teaser": "Lille : deux enfants et un adulte d'une même famille positifs",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
    "ecrans": [
     {
-     "ecran": 22,
+     "ecran": 21,
      "focus": null
+    },
+    {
+     "ecran": 22,
+     "focus": 0
     },
     {
      "ecran": 23,
-     "focus": 0
+     "focus": 1
     },
     {
      "ecran": 24,
-     "focus": 1
-    }
-   ]
-  },
-  {
-   "type": "dossier",
-   "n": 10,
-   "t0": 2188.965517241379,
-   "t1": 2349.103448275862,
-   "titre": "Pourquoi tout tombe le même jour",
-   "categorie": "ANALYSE",
-   "lieu": "France",
-   "chiffre": {
-    "valeur": "1er janvier",
-    "libelle": "le jour où personne ne regarde"
-   },
-   "faits": [
-    "Le jour où personne ne regarde",
-    "Des hausses éparpillées, aucun responsable",
-    "Décrets, barèmes, tarifs : pas de vote",
-    "Le budget, lui, passe au 49.3"
-   ],
-   "sources": [
-    {
-     "nom": "Assemblée nationale (frais de mandat)"
-    }
-   ],
-   "teaser": "Le jour où personne ne regarde",
-   "rumeur": false,
-   "revendication": false,
-   "unique": 1,
-   "ecrans": [
-    {
-     "ecran": 25,
-     "focus": null
-    },
-    {
-     "ecran": 26,
-     "focus": 0
+     "focus": 2
     }
    ]
   },
   {
    "type": "cloture",
-   "t0": 2349.103448275862,
-   "t1": 2419.862068965517
+   "t0": 2119.448275862069,
+   "t1": 2208.8275862068963
   }
  ],
  "ticker": [
-  "L'argent oublié : l'État se sert",
-  "Gaz : la facture qui double",
-  "49.3 : sans vote, et personne pour l'arrêter",
-  "Pendant ce temps, eux",
-  "Santé : votre mutuelle va exploser",
-  "Banque : même la mort devient payante",
-  "Voiture : le malus à 90 000 euros",
-  "1er janvier : ce que vous ne pourrez plus faire",
-  "L'addition, et ce que vous pouvez faire",
-  "Pourquoi tout tombe le même jour"
+  "Nîmes : tué pour une moquerie",
+  "Votre dossier médical sur le dark web",
+  "Budget : les retraités paient la survie du gouvernement",
+  "JO 2024 : les billets des élus",
+  "Poutine attend l'après-Macron",
+  "Diphtérie : le retour d'une maladie oubliée"
  ]
 }

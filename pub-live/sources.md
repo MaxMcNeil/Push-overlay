@@ -1,51 +1,44 @@
-# Sources — live du 10 décembre 2026
+# Sources — live du 12 décembre 2026
 
-## 1. L'argent oublié : l'État se sert
+## 1. Nîmes : tué pour une moquerie
+- France 3 Occitanie
+- ICI Gard Lozère (Radio France)
 - franceinfo
-- MoneyVox
-- Rapport de la commission des finances du Sénat (PLF 2027)
-- Caisse des dépôts — Ciclade — https://www.ciclade.fr
-- Loi Eckert (2014)
+- Boulevard Voltaire
 
-## 2. Gaz : la facture qui double
-- Hello Watt (méthode CRE)
-- Selectra
-- Commission de régulation de l'énergie
-- Règlement (UE) 2026/261
+## 2. Votre dossier médical sur le dark web
+- CHU de Bordeaux (point de situation du 4 décembre)
+- DSIH
+- Sud Radio / AFP
+- Gènéthique
+- Clubic / franceinfo
+- cyberattaque.org
+- Assemblée nationale (question écrite n° 13530)
 
-## 3. 49.3 : sans vote, et personne pour l'arrêter
+## 3. Budget : les retraités paient la survie du gouvernement
 - franceinfo
+- Public Sénat
+- Atlasinfo / AFP
+- Sénat — rapport sur le PLF 2027
+- Ouest-France
+- Yahoo / BFMTV
 
-## 4. Pendant ce temps, eux
-- Assemblée nationale (avance de frais de mandat)
-- Sénat, rapport n° 628
-- Le Canard enchaîné
+## 4. JO 2024 : les billets des élus
+- Chambre régionale des comptes d'Île-de-France (rapport du 11 décembre)
+- franceinfo
+- France 3 Paris Île-de-France
+- Sud Radio
+- France Mag
 
-## 5. Santé : votre mutuelle va exploser
-- Addactis, cité par l'AFP
-- Institut de la protection sociale, via Europe 1
-- JeChange
-- Décret du 11 septembre 2026
-- Projet de loi de financement de la Sécurité sociale 2027
+## 5. Poutine attend l'après-Macron
+- franceinfo / France 2 (Angélique Forget)
+- Le JDD
+- OJIM
 
-## 6. Banque : même la mort devient payante
-- La Banque Postale, tarifs 2027
-
-## 7. Voiture : le malus à 90 000 euros
-- L'argus, cité par Sud Radio
-- Barème du malus écologique 2027
-
-## 8. 1er janvier : ce que vous ne pourrez plus faire
-- Règlement européen sur les gaz fluorés
-- Loi Climat et Résilience (2021)
-- Loi sur la mode ultra-express
-- Règlement (UE) 2026/261
-
-## 9. L'addition, et ce que vous pouvez faire
-- La Poste, tarifs 2027
-- Île-de-France Mobilités
-- Selectra
-- Texte voté au Sénat (revalorisation des retraites)
-
-## 10. Pourquoi tout tombe le même jour
-- Assemblée nationale (frais de mandat)
+## 6. Diphtérie : le retour d'une maladie oubliée
+- ARS Hauts-de-France (communiqué du 5 décembre)
+- Ouest-France
+- Europe 1
+- ICI Nord (Radio France)
+- Santé sur le Net
+- L'Express / Orange Actu
