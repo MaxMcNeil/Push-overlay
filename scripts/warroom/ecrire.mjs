@@ -61,7 +61,7 @@ et donnent du piquant : raconte-les comme des faits, avec leur gravité, au cond
 };
 const SIGN = new RegExp(`^${ED.signature}`, "i");
 const WPM = Number(process.env.WARROOM_WPM || (GOLFE ? 105 : 145));          // l'arabe se lit plus lentement
-const MAX_DOSSIERS = Number(process.env.WARROOM_MAX || 15);
+const MAX_DOSSIERS = Number(process.env.WARROOM_MAX || (process.env.WARROOM_FORMAT === "sujets" ? 15 : 8));   // live : 6 à 8 dossiers profonds, pas 15 brèves
 const T0 = Date.now(), BUDGET = Number(process.env.WARROOM_BUDGET_MIN || 120) * 60e3;
 const reste = () => BUDGET - (Date.now() - T0);
 const dormir = (s) => new Promise((r) => setTimeout(r, s * 1000));
@@ -283,6 +283,42 @@ ${blocs}`, { temperature: 0.1, maxTokens: 5000 });
 }
 // Articles directs via Bing Actualités (RSS, gratuit, sans clé) : complète GDELT quand la presse vient de Google News (liens
 // illisibles) — sans texte d'article, le contrôle des faits refuse presque tout et le dossier tombe à 1 minute.
+// FOND (12/12/2026, audit : « une agence de presse, pas un analyste ») : AVANT d'écrire, la même affaire dans la presse des 30
+// derniers jours — comment on en est arrivé là, les épisodes précédents, les chiffres déjà publiés. Ces faits passent le contrôle
+// parce qu'ils sont DANS les sources, au lieu d'être écrits de mémoire puis retirés. WARROOM_FOND=0 pour couper.
+const FOND_OFF = String(process.env.WARROOM_FOND ?? "1").trim() === "0";
+async function fondPresse(g, deja = []) {
+  const noms = [...new Set((g.items.slice(0, 6).map((x) => x.titre).join(" ").match(/(?<!\p{L})\p{Lu}[\p{L}'’-]{2,}/gu) || [])
+    .filter((w) => !MAJ_COURANTS.has(plat(w))))].slice(0, 4);
+  const cle = (g.note?.evenement || "").split(/\s+/).slice(0, 8).join(" ");
+  const q = noms.length >= 2 ? noms.join(" ") : cle || mots(g.items[0].titre).slice(0, 5).join(" ");
+  if (!q) return "";
+  const lignes = [], vus = new Set(g.items.map((x) => plat(x.titre).slice(0, 60)));
+  try {        // Google Actualités, 30 jours : les titres datés racontent la chronologie de l'affaire
+    const hl = GOLFE ? "hl=en-US&gl=US&ceid=US:en" : "hl=fr&gl=FR&ceid=FR:fr";
+    const r = await fetch(`https://news.google.com/rss/search?q=${encodeURIComponent(q + " when:30d")}&${hl}`, { signal: AbortSignal.timeout(20000) });
+    const t = r.ok ? await r.text() : "";
+    for (const it of t.split("<item>").slice(1, 25)) {
+      const titre = deshtml((it.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || "").replace(/<!\[CDATA\[|\]\]>/g, "").trim();
+      const date = Date.parse((it.match(/<pubDate>([\s\S]*?)<\/pubDate>/) || [])[1] || "");
+      const k = plat(titre).slice(0, 60);
+      if (!titre || vus.has(k) || !isFinite(date)) continue;
+      vus.add(k); lignes.push([date, `• ${new Date(date).toISOString().slice(0, 10)} — ${titre}`]);
+    }
+  } catch {}
+  const lus = [];
+  for (const a of await bingNews(q, 8)) {          // 2 articles plus anciens lus en entier (le récit, pas seulement le titre)
+    if (lus.length >= 2) break;
+    if (deja.includes(a.url) || vus.has(plat(a.titre).slice(0, 60))) continue;
+    const x = await lire(a.url).catch(() => null);
+    if (x && x.length > 600) lus.push(`[${a.source}] ${a.titre}\n${x.slice(0, 2200)}`);
+  }
+  lignes.sort((a, b) => a[0] - b[0]);
+  if (!lignes.length && !lus.length) return "";
+  log(`    fond : ${lignes.length} titre(s) sur 30 jours, ${lus.length} article(s) de fond lus (« ${q} »)`);
+  return [`FOND — LA MÊME AFFAIRE DANS LA PRESSE DES 30 DERNIERS JOURS (chronologie, épisodes précédents) :`,
+    ...lignes.slice(-18).map((x) => x[1]), ...lus].join("\n").slice(0, 6500);
+}
 async function bingNews(q, n = 6) {
   try {
     const r = await fetch(`https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=rss&setlang=${GOLFE ? "en-US" : "fr-FR"}`,
@@ -329,6 +365,7 @@ async function enrichir(g) {
   g.nb_sources = new Set(g.items.map((x) => (x.source || "").toLowerCase().replace(/^www\./, ""))).size;
   try { await traduireSources(g); } catch (e) { log(`    traduction des sources en arabe impossible (${String(e.message).slice(0, 80)}) : dossier écrit sur l'original`); }
   try { const ctx = await contexteWiki(g); if (ctx) g.texte += `\n\nCONTEXTE (Wikipédia, article « ${ctx.titre} ») :\n${ctx.extrait}`; } catch {}
+  if (!FOND_OFF) try { const f = await fondPresse(g, urls); if (f) g.texte += `\n\n${f}`; } catch {}
   if (CONTRE_CATS.includes(g.note?.categorie)) {
     const autres = autresPour(g, POOL_AUTRES);
     if (autres.length) g.texte += `\n\nAUTRES LECTURES (presse étrangère et indépendante — à citer avec leur nom) :\n` + autres.map((x) => `• ${x.source} : ${x.titre}${x.resume ? ` — ${x.resume}` : ""}`).join("\n");
@@ -370,14 +407,14 @@ const catalogue = () => _cat || (_cat = (() => {
 // L'IA PROPOSE un précédent réel (titre d'article Wikipédia) ; le PROGRAMME vérifie que la page existe et en lit l'extrait officiel ;
 // une AUTRE IA écrit le fait UNIQUEMENT à partir de cet extrait et juge le parallèle ; le programme revérifie que dates, chiffres et noms
 // du fait figurent bien dans l'extrait. Rien d'inventé ni de plaqué à contresens ne passe : au moindre doute, aucun précédent.
-async function wiki(titre) {
+async function wiki(titre, complet = false) {
   for (const l of ["fr", "en"]) {
     try {
-      const r = await fetch(`https://${l}.wikipedia.org/w/api.php?action=query&prop=extracts|pageprops&exintro=1&explaintext=1&exchars=1800&redirects=1&ppprop=disambiguation&format=json&titles=${encodeURIComponent(titre)}`,
+      const r = await fetch(`https://${l}.wikipedia.org/w/api.php?action=query&prop=extracts|pageprops${complet ? "" : "&exintro=1&exchars=1800"}&explaintext=1&exsectionformat=plain&redirects=1&ppprop=disambiguation&format=json&titles=${encodeURIComponent(titre)}`,
         { headers: { "user-agent": "JournalDuNon-WarRoom/1.0 (veille d'actualite)" }, signal: AbortSignal.timeout(15000) });
       if (!r.ok) continue;
       const p = Object.values((await r.json()).query?.pages || {})[0];
-      const ext = String(p?.extract || "").trim();
+      const ext = String(p?.extract || "").trim().replace(/\n(?:Voir aussi|Notes et références|Références|Bibliographie|Liens externes|See also|References|External links|Further reading)\n[\s\S]*$/, "").slice(0, complet ? 9000 : 1800);
       if (!p || p.missing !== undefined || p.pageprops?.disambiguation !== undefined || ext.length < 200) continue;
       return { titre: p.title, extrait: ext, langue: l, url: `https://${l}.wikipedia.org/wiki/${encodeURIComponent(p.title.replace(/ /g, "_"))}` };
     } catch {}
@@ -398,8 +435,8 @@ async function contexteWiki(g) {
       for (const h of res) {
         const t = plat(h.title);
         if (!noms.some((n) => t.includes(plat(n)))) continue;            // sans nom propre commun : hors sujet
-        const w = await wiki(h.title);
-        if (w && w.extrait.length >= 300) return { titre: w.titre, extrait: w.extrait.slice(0, 3500) };   // l'historique : la valeur ajoutée
+        const w = await wiki(h.title, true);
+        if (w && w.extrait.length >= 300) return { titre: w.titre, extrait: w.extrait.slice(0, 5000) };   // l'historique : la valeur ajoutée
       }
     } catch {}
   }
@@ -413,18 +450,22 @@ async function precedentsDyn(g, n) {
     `Dossier d'actualité :
 ${dossier}
 
-Propose 0 à 2 précédents historiques RÉELS, documentés (récents ou anciens, en France ou ailleurs), qui ÉCLAIRENT ce dossier : le
+Propose 0 à 4 précédents historiques RÉELS, documentés (récents ou anciens, en France ou ailleurs), qui ÉCLAIRENT ce dossier : le
 MÊME MÉCANISME (une alerte minimisée, un démenti suivi d'un aveu, une crise de la dette qui fait tomber un pouvoir, une fuite de données
 qui se répète, une violence de rue qui monte puis qu'une politique fait reculer, des privilèges d'élus révélés, une épidémie qui revient
 quand la vaccination baisse, une accusation servant de prétexte à une guerre…) ou la MÊME SITUATION dont l'issue connue dit ce qui
 risque d'arriver ensuite. Le parallèle doit APPRENDRE quelque chose au public (ce qui s'est passé, comment ça a fini, ce qui a marché ou
-échoué) ; pas un simple point commun de lieu, de pays ou de thème. Préfère ce que le grand public ignore ou a oublié. Si rien ne colle, réponds [].
-${deja.length ? `Déjà retenus (ne pas les redonner) : ${deja.join(" ; ")}.\n` : ""}Pour chacun : "article" = titre EXACT de son article Wikipédia (français ou anglais), "mecanisme" = le mécanisme commun en une phrase.
-Réponds : {"precedents": [{"article": "…", "mecanisme": "…"}]}`, { maxTokens: 700, temperature: 0.2, tours: 2 });
+échoué) ; pas un simple point commun de lieu, de pays ou de thème. Choisis pour la LEÇON, pas pour le thème : pour un jeune tué au
+couteau, pas un attentat terroriste, mais une ville ou un pays qui a connu la même vague et ce qui l'a fait reculer ou empirer ; pour
+une fuite de données, la fuite précédente et ce qu'elle a changé (ou pas) ; pour un budget, une crise de la dette et sa suite.
+Préfère ce que le grand public ignore ou a oublié. Si rien ne colle, réponds [].
+${deja.length ? `Déjà retenus (ne pas les redonner) : ${deja.join(" ; ")}.\n` : ""}Pour chacun : "article" = titre EXACT de son article Wikipédia (français ou anglais), "mecanisme" = le mécanisme commun en une phrase,
+"lecon" = ce que son issue apprend sur la suite de ce dossier, en une phrase.
+Réponds : {"precedents": [{"article": "…", "mecanisme": "…", "lecon": "…"}]}`, { maxTokens: 900, temperature: 0.2, tours: 2 });
   const out = [];
-  for (const c of (prop.precedents || []).slice(0, 2)) {
+  for (const c of (prop.precedents || []).slice(0, 4)) {
     if (out.length >= n) break;
-    const w = await wiki(String(c.article || "").trim());
+    const w = await wiki(String(c.article || "").trim(), true);      // article COMPLET : l'issue est rarement dans le chapeau
     if (!w || deja.some((d) => plat(d) === plat(w.titre))) continue;
     let j;
     try {
@@ -436,12 +477,14 @@ Dossier d'actualité à rapprocher :
 ${dossier}
 
 Mécanisme proposé : ${c.mecanisme}
+Leçon proposée : ${c.lecon || "—"}
 
 1) "fait" : le précédent en 2 à 3 phrases françaises (70 mots max) : sa DATE, ce qui s'est passé, et COMMENT ÇA A FINI, écrit UNIQUEMENT avec ce que dit l'extrait (aucun chiffre, nom ni date qui n'y figure).
 2) "pertinent" : true seulement si le dossier présente VRAIMENT le même mécanisme, sans accuser qui que ce soit.
 3) "force" : 1 (parallèle discutable), 2 (bon), 3 (évident : le MÊME mécanisme, qu'un historien validerait sans hésiter). Dans le doute, 1.
-   Refuse (pertinent=false) tout parallèle qui assimile des personnes actuelles à un coupable historique, ou qui compare une simple affaire judiciaire ou un fait divers à un grand scandale d'État.
-4) "type" : ce que le précédent illustre, en une phrase.
+   Refuse (pertinent=false) tout parallèle qui assimile des personnes actuelles (suspects, élus, victimes) à un coupable historique ;
+   un fait divers peut être rapproché d'une VAGUE du même type et de la politique qui y a répondu, jamais d'un attentat ou d'un crime d'État.
+4) "type" : ce que le précédent APPREND sur la suite de ce dossier, en une phrase (la leçon, pas un résumé).
 5) "repere" : 1 à 3 mots-clés (minuscules) par lesquels un texte le nommerait (ex. un nom de lieu ou de personne de l'extrait).
 Réponds : {"fait": "…", "pertinent": true, "force": 2, "type": "…", "repere": ["…"]}`, { maxTokens: 500, depart: 1, temperature: 0.1, tours: 2 });
     } catch { continue; }
@@ -582,7 +625,12 @@ async function verifierPhrases(phr, source, depart, victimes = false) {
     j = await ia("Tu es vérificateur de faits (fact-checker) et juriste pour une émission d'actualité. Réponds en JSON valide.",
       `Voici les phrases numérotées d'un texte, puis ses SOURCES. Pour CHAQUE phrase, donne :
 - "type" : "fait" (affirme quelque chose sur le réel : événement, action, présence, nom, chiffre, date, lieu, cause, conséquence,
-  qualification, comparaison, déduction, menace, danger), "avis" (jugement personnel SANS aucun fait nouveau), "question", ou "humour" ;
+  qualification, comparaison, déduction, menace, danger), "analyse", "avis" (jugement personnel SANS aucun fait nouveau), "question",
+  ou "humour" ;
+  "analyse" = un RAISONNEMENT d'analyste construit sur des faits DÉJÀ présents dans le texte ou les sources : le mécanisme (« c'est la
+  même mécanique qu'en 2013 »), qui gagne et qui paie, ce que le précédent laisse prévoir, une projection présentée comme telle
+  (« ce qui risque d'arriver… »), un lien logique entre deux faits prouvés — À CONDITION de n'introduire AUCUN nom, chiffre, date,
+  événement, accusation ou culpabilité nouveaux (sinon c'est un "fait") ; la valeur ajoutée de l'émission, à NE PAS traiter comme un fait ;
 - "affirme_un_fait" : true si la phrase, même présentée comme un avis, une image, une punchline ou de l'humour, laisse entendre
   quelque chose sur le réel qui n'est pas déjà prouvé ailleurs (une action, une présence, un danger, une culpabilité) ; sinon false ;
 - pour un "fait" (ou "affirme_un_fait": true) : "preuve" = un extrait COPIÉ MOT POUR MOT des sources (4 à 50 mots ; un titre d'article
@@ -615,7 +663,7 @@ ${source}`, { maxTokens: 6000, depart, temperature: 0.1, tours: 2 });
     if (!r) { if (question || MARQUE_AVIS.test(p)) { st.sorties.push(p); st.avis++; } else non(p); return; }
     // un avis / une image / de l'humour sans fait : gardé (sauf humour sur un dossier à victimes), à condition de n'introduire
     // ni nom propre ni chiffre absents des sources (contrôle mécanique, indépendant de l'IA)
-    if ((type === "question" || type === "avis" || type === "humour") && r.affirme_un_fait !== true) {
+    if ((type === "question" || type === "avis" || type === "humour" || type === "analyse") && r.affirme_un_fait !== true) {
       if (type === "humour" && victimes) return non(p);
       if (!nomsConnus(p, source) || !chiffresSurs(p, source)) return non(p);
       st.sorties.push(p); if (!question) st.avis++; return;
@@ -742,7 +790,9 @@ async function ecrireDossier0(g, rang = 0, depart = 0) {
   const tg = [...new Set(g.items.filter((x) => x.origine === "telegram").map((x) => x.telegram || x.source))];
   const contre = CONTRE_CATS.includes(n.categorie);
   const mots_cible = SUJETS ? Math.round(Math.max(550, Math.min(950, 350 + g.texte.length / 18)))   // une vidéo de 4 à 7 min : historique, mécanisme, projection
-    : Math.round(Math.max(380, Math.min(800, 260 + g.texte.length / 25)));   // un récit avec contexte + parallèle historique (live ≈ 35 min)
+    // MOINS DE DOSSIERS, PLUS PROFONDS (audit du 12/12) : les 2 plus forts sont de vrais récits d'enquête (≈ 6 min), les autres ≈ 3-4 min
+    : rang < 2 ? Math.round(Math.max(650, Math.min(1000, 400 + g.texte.length / 25)))
+    : Math.round(Math.max(420, Math.min(750, 280 + g.texte.length / 30)));
   const j = await ia(`Tu écris pour un live YouTube d'actualité choc (chaîne « ${ED.chaine} »). Réponds en JSON valide.`,
     `Écris le DOSSIER ci-dessous pour le présentateur, qui le lira au prompteur.${n.affaire_ancienne && n.fait_nouveau ? `
 AFFAIRE ANCIENNE : la PREMIÈRE PHRASE est le FAIT NOUVEAU du jour (« ${String(n.fait_nouveau).slice(0, 200)} »), daté (« ce samedi »,
@@ -812,7 +862,10 @@ dépêche. Le dossier DOIT contenir, tirés des SOURCES ci-dessous :
   • AU MOINS DEUX éléments qu'ils n'ont pas eus — le détail enterré en bas d'article, le chiffre que personne ne met en avant, ce
     que dit la presse étrangère, une contradiction entre deux sources, une date ou une décision passée inaperçue ;
   • l'HISTORIQUE (comment on en est arrivé là, daté) et les CORRÉLATIONS (qui gagne, qui paie, quel autre fait des sources ou quel
-    précédent ça rejoint) ;
+    précédent ça rejoint) — ta matière est dans les blocs « FOND — LA MÊME AFFAIRE DANS LA PRESSE DES 30 DERNIERS JOURS » et
+    « CONTEXTE (Wikipédia) » : raconte la chronologie avec ses DATES (épisodes précédents, promesses, alertes ignorées) — c'est prouvé ;
+  • ton ANALYSE d'expert (le mécanisme, qui gagne et qui paie, ce que le précédent laisse prévoir) : elle est attendue et gardée tant
+    qu'elle raisonne sur les faits des sources sans ajouter de nom, de chiffre ou d'événement ;
   • le MÉCANISME : pourquoi et comment c'est devenu possible (la règle, la faille, l'intérêt, l'argent) ;
   • ${g.precedents?.length ? `le PARALLÈLE HISTORIQUE fourni dans les sources (« PRÉCÉDENTS HISTORIQUES AVÉRÉS ») — OBLIGATOIRE : raconte-le en 2 à 4 phrases
     (la date, ce qui s'est passé, comment ça a fini) puis dis en une phrase ce qu'il APPREND sur ce dossier ; aucun autre précédent` : "aucun précédent historique écrit de mémoire (il serait retiré par le contrôle des faits)"} ;
@@ -862,7 +915,7 @@ Mêmes règles qu'avant : jamais « nous / notre / nos », jamais « likez / par
 ${victimes ? "AUCUN humour (dossier avec victimes), " : "humour noir jamais aux dépens des victimes, "}un RÉCIT : accroche, contexte (ce qui s'est passé avant),
 déroulement chronologique avec au moins deux éléments que le public ignorait, le mécanisme et une projection (ton avis), puis ton analyse indignée qui découle des faits (jamais contre une victime ni contre une personne non
 condamnée, jamais « ${ED.signature} »${GOLFE ? ", jamais contre la personne d'un souverain du Golfe ou de sa famille" : ""}), puis une question ouverte au public à la fin.
-Environ ${SUJETS ? Math.max(450, Math.min(900, 150 + 60 * Math.max(4, v.faits + 3))) : Math.max(220, Math.min(450, 60 + 35 * Math.max(4, v.faits + 3)))} mots.
+Environ ${SUJETS ? Math.max(450, Math.min(900, 150 + 60 * Math.max(4, v.faits + 3))) : Math.round(mots_cible * 0.85)} mots (récit complet : faits prouvés + chronologie du FOND + analyse ; pas une brève).
 Réponds : {"texte": "…"}
 
 TEXTE PRÉCÉDENT (après contrôle) :
@@ -1164,7 +1217,11 @@ TON : du feu, comme la chaîne — on pose les questions que personne ne pose ; 
 - "transitions" : pour chaque dossier à partir du 2e, UNE phrase (10 à 25 mots) qui annonce le dossier suivant par SON fait le plus
   choquant (jamais par du contexte ou une explication ; jamais « pour ceux qui arrivent » : le bandeau à l'écran dit déjà le sujet),
   chaque fois formulée autrement, en le RELIANT si possible au dossier précédent (même mécanisme, mêmes perdants, même silence) ;
-- "cloture" (130 à 200 mots) : le dernier dossier vient d'être lu ; synthèse percutante du fil rouge de la soirée ; puis « ${ED.signature.toUpperCase()} », le
+- "cloture" (220 à 330 mots) : le dernier dossier vient d'être lu. D'ABORD « JE RELIE LES POINTS » — le passage où l'analyste montre
+  ce que personne d'autre ne montre : annonce-le (« Et maintenant, je relie les points. »), puis 2 ou 3 LIENS entre des dossiers
+  DIFFÉRENTS de la soirée (le même mécanisme, les mêmes perdants, le même silence des responsables, la même promesse non tenue, une
+  cause commune), chacun en 2 phrases qui citent les deux dossiers par leur fait concret — uniquement avec les faits ci-dessous, aucun
+  fait nouveau ; ENSUITE la synthèse percutante du fil rouge de la soirée ; puis « ${ED.signature.toUpperCase()} », le
   moment fort de la chaîne, UN SEUL pour tout le live : choisis le fait le plus révoltant de la soirée, RAPPELLE-le en une phrase
   (le dossier d'où il vient), explique en deux phrases pourquoi il est inacceptable, puis la phrase qui commence EXACTEMENT par
   « ${GOLFE ? "La position du jour :" : "Le NON du jour : NON à"} » — une charge qui découle de ce qui précède, jamais un slogan de plateau télé, jamais contre une victime
@@ -1177,7 +1234,7 @@ Réponds : {"ouverture": "…", "transitions": ["…", …], "cloture": "…"}
 Les accroches et transitions ne s'appuient QUE sur les faits ci-dessous (déjà vérifiés) ; aucune exagération (« votre argent est en
 danger », « la ligne rouge est franchie ») qui ne figure pas dans ces faits. Français impeccable.
 
-${ordre.map((d, i) => `${i + 1}. [${d.categorie}] ${d.titre} — ${phrases(d.texte).slice(0, 3).join(" ")}`).join("\n")}
+${ordre.map((d, i) => `${i + 1}. [${d.categorie}] ${d.titre} — ${phrases(d.texte).slice(0, 3).join(" ")}${(d.faits || []).length ? `\n   Faits clés : ${d.faits.join(" ; ")}` : ""}`).join("\n")}
 
 CITATIONS DISPONIBLES (déjà vérifiées dans les sources ; n'en invente aucune autre) :
 ${ordre.flatMap((d) => phrases(d.texte).filter((p) => /«[^»]{12,160}»/.test(p)).slice(0, 2)).slice(0, 8).map((p) => `• ${p}`).join("\n") || "(aucune)"}`, { maxTokens: 3000 });

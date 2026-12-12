@@ -1,5 +1,6 @@
 // node scripts/warroom/hygiene.test.mjs — cas RÉELS de la War Room du 05/12/2026 + cas limites. Échec = code de sortie 1.
 import assert from "node:assert/strict";
+import { regrouperSemaine } from "./collect.mjs";
 import { titreCourt, titreValide, sansMiseEnForme, accrocheDepuisTitre, accrochePerdue, affairePerimee, finitionOrale, mmss } from "./hygiene.mjs";
 
 let n = 0;
@@ -79,5 +80,14 @@ t("attribution orpheline (« Selon Democracy Now! ») retirée, le fait reste", 
 });
 t("une vraie phrase « Selon X, … » est gardée", () => assert.equal(finitionOrale("Selon l'AFP, deux suspects ont été mis en examen."), "Selon l'AFP, deux suspects ont été mis en examen."));
 t("minutage : jamais 08:60", () => { assert.equal(mmss(539.6), "09:00"); assert.equal(mmss(659.7), "11:00"); assert.equal(mmss(61.2), "01:01"); });
+
+// ---- affaires chaudes de la semaine (audit 12/12/2026)
+t("affaire suivie par 5 médias dans la semaine avec un fait nouveau < 36 h → gardée ; vieille affaire sans fait nouveau → non", () => {
+  const h = (n) => new Date(Date.now() - n * 3600e3).toISOString();
+  const A = ["Le Figaro", "Mediapart", "BFMTV", "Le Monde", "CNews"].map((src, i) => ({ titre: `Mort de Quentin Deranque : le député Raphaël Arnault sous pression ${i}`, source: src, date: h(i ? 70 + i : 10) }));
+  const B = ["Libération", "TF1", "France 2", "RTL", "Europe 1", "LCI"].map((src, i) => ({ titre: `Billets des JO : la Région Île-de-France épinglée par la chambre régionale ${i}`, source: src, date: h(80 + i) }));
+  const r = regrouperSemaine([...A, ...B]);
+  assert.equal(r.length, 1); assert.match(r[0].items[0].titre, /Quentin/);
+});
 
 console.log(process.exitCode ? "ÉCHECS ci-dessus" : `✓ ${n} tests réussis`);

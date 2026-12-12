@@ -83,6 +83,50 @@ async function googleNews() {
   return out;
 }
 
+// AFFAIRES CHAUDES DE LA SEMAINE (audit du 12/12/2026 : avec 24 h seulement, un live du samedi ratait les affaires dont la France
+// parle depuis des jours — Arnault/Quentin, billets des JO, Poutine — dès qu'elles avaient quitté la une de la veille).
+// Google Actualités sur 7 jours, regroupé par sujet : gardé si ≥ 5 médias différents en ont parlé dans la semaine ET qu'au moins un
+// article date de moins de 36 h (un FAIT NOUVEAU, pas une vieille affaire réchauffée). WARROOM_SEMAINE=0 pour couper.
+const Q_SEMAINE = ["mis en examen", "révélations", "scandale", "polémique", "démission", "garde à vue", "enquête ouverte", "Assemblée nationale",
+  "Sénat", "gouvernement", "budget", "impôts", "retraites", "Cour des comptes", "marche blanche", "tué", "cyberattaque", "Kremlin France", "Élysée", "député"];
+const VIDES_S = new Set("le la les de des du un une et en au aux a à pour sur par dans avec qui que quoi est sont après avant contre plus son sa ses leur leurs ce cette ces il elle ils elles on se ne pas d l qu y été être fait faire selon face entre sans sous vers chez lors dont comme mais ou où".split(" "));
+const motsS = (t) => String(t).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 3 && !VIDES_S.has(w));
+export function regrouperSemaine(items) {
+  for (const it of items) if (!it.m) it.m = new Set(motsS(it.titre));
+  // regroupement glouton : même sujet = au moins 3 mots significatifs communs (ou 2 dont un nom propre rare)
+  const grp = [];
+  for (const it of items) {
+    let best = null, bs = 0;
+    for (const g of grp) { let c = 0; for (const w of it.m) if (g.m.has(w)) c++; if (c > bs) { bs = c; best = g; } }
+    if (best && bs >= 3) { best.items.push(it); for (const w of it.m) best.m.add(w); } else grp.push({ items: [it], m: new Set(it.m) });
+  }
+  const chauds = grp.filter((g) => {
+    const srcs = new Set(g.items.map((x) => x.source.toLowerCase()));
+    return srcs.size >= 5 && g.items.some((x) => recent(x.date, 36));
+  }).sort((a, b) => new Set(b.items.map((x) => x.source)).size - new Set(a.items.map((x) => x.source)).size).slice(0, 15);
+  return chauds;
+}
+async function affairesSemaine() {
+  if (GOLFE || String(process.env.WARROOM_SEMAINE ?? "1").trim() === "0") return [];
+  const items = [];
+  for (const q of Q_SEMAINE) {
+    const x = await get(`https://news.google.com/rss/search?q=${encodeURIComponent(q + " when:7d")}&hl=fr&gl=FR&ceid=FR:fr`);
+    if (!x) continue;
+    for (const it of x.split("<item>").slice(1, 40)) {
+      const date = tag(it, "pubDate"), source = txt(tag(it, "source")), titre0 = txt(tag(it, "title"));
+      if (!titre0 || !recent(date, 7 * 24)) continue;
+      const titre = titre0.replace(new RegExp(`\\s+-\\s+${source.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`), "");
+      items.push({ titre, url: txt(tag(it, "link")), source, date: new Date(date).toISOString(), resume: txt(tag(it, "description")).slice(0, 300), origine: "semaine", theme: "France", langue: "fr", m: new Set(motsS(titre)) });
+    }
+    await dormir(400);
+  }
+  const chauds = regrouperSemaine(items);
+  etat.semaine = chauds.length;
+  console.log(`  affaires chaudes de la semaine : ${chauds.length} (≥ 5 médias sur 7 jours + fait nouveau < 36 h)` + (chauds.length ? ` — ${chauds.slice(0, 6).map((g) => g.items[0].titre.slice(0, 50)).join(" | ")}` : ""));
+  // on garde les articles les plus récents de chaque affaire (le fait nouveau d'abord), sans le champ interne m
+  return chauds.flatMap((g) => g.items.sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, 6)).map(({ m, ...x }) => x);
+}
+
 // GDELT répond parfois en texte (limite de débit, requête refusée) : le motif est écrit dans le journal, et un essai de plus
 async function getGdelt(url, o) {
   for (let k = 0; k < 2; k++) {
@@ -537,7 +581,7 @@ export async function collecter() {
   // les émissions indépendantes servent aussi de contre-lectures (toujours citées avec leur nom)
   try { contre.push(...(await radios()).map((x) => ({ source: x.source, titre: x.titre, resume: x.resume.slice(0, 400), url: x.url }))); } catch {}
   writeFileSync(`${OUT}/autres.json`, JSON.stringify(contre, null, 1));
-  const parts = await Promise.all([presseFr(), googleNews(), gdelt(), cyber(), catastrophes(), tendances(), rappelConso(), declarations(), radios(), process.env.WARROOM_TELEGRAM_OFF === "1" ? Promise.resolve([]) : telegram()].map((p) => p.catch((e) => { console.log(`  source en panne : ${e.message}`); return []; })));
+  const parts = await Promise.all([presseFr(), googleNews(), affairesSemaine(), gdelt(), cyber(), catastrophes(), tendances(), rappelConso(), declarations(), radios(), process.env.WARROOM_TELEGRAM_OFF === "1" ? Promise.resolve([]) : telegram()].map((p) => p.catch((e) => { console.log(`  source en panne : ${e.message}`); return []; })));
   const tout = parts.flat();
   // doublons exacts (même lien ou même titre)
   const vus = new Set(), uniq = [];
