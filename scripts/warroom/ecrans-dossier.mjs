@@ -56,8 +56,8 @@ export function focusPour(p, nbFaits) {
 // RÉTENTION — MICRO-RELANCE À CHAQUE CHANGEMENT D'ÉCRAN (toutes les 60 à 90 s) : le spectateur qui arrive du fil des Shorts au
 // milieu d'un dossier décide en quelques secondes ; il entend donc, au début de chaque écran « (suite) », UNE phrase qui lui dit
 // de quoi on parle (le titre du dossier) et le fait mis en avant à l'écran au même moment. Formules en rotation, jamais « nous ».
-// WARROOM_RELANCE_ECRAN=0 : désactivée.
-const RELANCE_ON = String(process.env.WARROOM_RELANCE_ECRAN ?? "1").trim() !== "0";
+// DÉSACTIVÉE par défaut depuis le 12/12 (le bandeau overlay dit déjà le sujet) ; WARROOM_RELANCE_ECRAN=1 pour la réactiver.
+const RELANCE_ON = String(process.env.WARROOM_RELANCE_ECRAN ?? "0").trim() === "1";   // 12/12 : désactivée par défaut (le bandeau suffit)
 const INTROS = {
   fr: ["Vous arrivez ? Le dossier :", "Pour ceux qui viennent d'arriver :", "Je le redis pour ceux qui arrivent :", "Vous venez d'arriver ? En deux mots :"],
   ar: ["وصلتم للتو؟ الملف:", "لمن وصل الآن:", "أعيد لمن انضم للتو:", "باختصار لمن يتابع الآن:"],
