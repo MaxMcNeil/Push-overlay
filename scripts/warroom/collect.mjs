@@ -460,6 +460,62 @@ async function catastrophes() {
   return out;
 }
 
+// ---------------------------------------------------------------- 📈 TENDANCES GOOGLE (ce que le public cherche en masse)
+// Flux RSS public « Trending now » (gratuit, sans clé). Chaque tendance arrive avec les articles de presse qui l'expliquent :
+// on garde l'article (titre, lien, média) et on note le volume de recherches. Sport et loisirs écartés ; le reste passe le tri
+// habituel (choc, intérêt pour ton public) comme n'importe quel article.
+const SPORT = /\b(foot|ligue|match|psg|om\b|ol\b|rugby|tennis|biathlon|ski|nba|nfl|ufc|mma|boxe|f1|formule 1|moto ?gp|cyclisme|tour de france|handball|basket|coupe d|champions league|ligue des champions|euro 20|mondial|jo 20|eurovision|star academy|koh-lanta|loto|euromillions|horoscope|recette|météo du jour|saison \d|épisode)\b/i;
+const MATCH = /\s[–-]\s|\bvs\.?\b/i;   // « paris fc – le mans » : un match (seulement sur la recherche, pas sur les titres d'articles)
+async function tendances() {
+  const out = [];
+  const geos = GOLFE ? ["SA", "OM", "KW", "AE", "QA", "BH"] : ["FR"];
+  await Promise.all(geos.map(async (geo) => {
+    const x = await get(`https://trends.google.com/trending/rss?geo=${geo}`, { timeout: 20000 });
+    for (const it of (x || "").split(/<item[\s>]/).slice(1, 40)) {
+      const q = txt(tag(it, "title")), trafic = txt(tag(it, "ht:approx_traffic")), date = tag(it, "pubDate");
+      if (!q || SPORT.test(q) || MATCH.test(q) || (date && !recent(date, 30))) continue;
+      const news = it.split(/<ht:news_item[\s>]/).slice(1).map((n) => ({ titre: txt(tag(n, "ht:news_item_title")), url: txt(tag(n, "ht:news_item_url")), source: txt(tag(n, "ht:news_item_source")), extrait: txt(tag(n, "ht:news_item_snippet")) })).filter((n) => n.titre && n.url);
+      if (!news.length || SPORT.test(news[0].titre)) continue;
+      const n0 = news[0];
+      out.push({ titre: n0.titre, url: n0.url, source: n0.source || "presse", date: new Date(date || Date.now()).toISOString(),
+        resume: `Tendance Google ${GOLFE ? `(${geo})` : "en France"} : « ${q} », ${trafic || "forte hausse"} recherches. ${n0.extrait || ""}`.slice(0, 450),
+        origine: "google-trends", tendance: q, recherches: trafic, langue: GOLFE ? (/[\u0600-\u06FF]/.test(n0.titre) ? "ar" : "en") : "fr", autres_articles: news.slice(1, 4) });
+    }
+  }));
+  etat.tendances = out.length;
+  return out;
+}
+
+// ---------------------------------------------------------------- 🚨 RAPPELCONSO (rappels de produits dangereux, France)
+// Données officielles DGCCRF / DGAL (mises à jour toutes les heures, gratuites, sans clé). On ne garde que les rappels graves
+// (bactérie, toxine, corps étranger, incendie, électrocution, produit chimique) des dernières 48 h.
+const GRAVE = /listeria|salmonell|e\.? ?coli|botuli|toxine|mycotoxine|norovirus|hépatite|corps étranger|morceaux? de (verre|métal|plastique)|verre|métal|incendie|brûlure|électrocution|électrique|explosion|intoxication|chimique|plomb|cadmium|oxyde d'éthylène|étouffement|asphyxie|décès|mortel/i;
+async function rappelConso() {
+  if (GOLFE) return [];
+  const j = await get("https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/rappelconso-v2-gtin-trie/records?limit=100&order_by=date_publication%20desc", { json: true })
+    || await get("https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/rappelconso-v2-gtin-trie/records?limit=100", { json: true });
+  const champ = (r, ...noms) => { for (const n of noms) for (const k of Object.keys(r)) if (k.toLowerCase().includes(n) && r[k]) return Array.isArray(r[k]) ? r[k].join(" ") : String(r[k]); return ""; };
+  const vus = new Set(), out = [];
+  for (const r of j?.results || []) {
+    const date = champ(r, "date_publication", "date_de_publication", "date");
+    if (!recent(date, 48)) continue;
+    const produit = champ(r, "libelle", "nom_du_produit", "nom_produit", "titre", "modeles");
+    const marque = champ(r, "marque");
+    const motif = champ(r, "motif", "risques_encourus", "risque");
+    const risques = champ(r, "risques_encourus", "risque", "description_complementaire");
+    if (!produit || !GRAVE.test(`${motif} ${risques}`)) continue;
+    const cle = `${marque}|${produit}`.toLowerCase().slice(0, 80);
+    if (vus.has(cle)) continue; vus.add(cle);
+    out.push({ titre: `Rappel produit : ${produit}${marque ? ` (${marque})` : ""} — ${(motif || risques).slice(0, 120)}`,
+      url: champ(r, "lien_vers_la_fiche", "fiche_rappel", "lien") || "https://rappel.conso.gouv.fr/",
+      source: "RappelConso (DGCCRF / DGAL)", date: new Date(date).toISOString(),
+      resume: `Catégorie : ${champ(r, "categorie")} · Motif : ${motif} · Risques : ${risques} · Conduite à tenir : ${champ(r, "conduite", "preconisations")}`.slice(0, 500),
+      origine: "rappelconso", theme: "sante", officiel: true });
+  }
+  etat.rappels = out.length;
+  return out;
+}
+
 // ---------------------------------------------------------------- 📻 radios et émissions (menu du workflow, « non » par défaut)
 // Les transcriptions sont faites AVANT, en parallèle, par les machines d'écoute (scripts/warroom/ecoute) ; ici on ne fait que les lire.
 let _radios = null;
@@ -480,7 +536,7 @@ export async function collecter() {
   // les émissions indépendantes servent aussi de contre-lectures (toujours citées avec leur nom)
   try { contre.push(...(await radios()).map((x) => ({ source: x.source, titre: x.titre, resume: x.resume.slice(0, 400), url: x.url }))); } catch {}
   writeFileSync(`${OUT}/autres.json`, JSON.stringify(contre, null, 1));
-  const parts = await Promise.all([presseFr(), googleNews(), gdelt(), cyber(), catastrophes(), declarations(), radios(), process.env.WARROOM_TELEGRAM_OFF === "1" ? Promise.resolve([]) : telegram()].map((p) => p.catch((e) => { console.log(`  source en panne : ${e.message}`); return []; })));
+  const parts = await Promise.all([presseFr(), googleNews(), gdelt(), cyber(), catastrophes(), tendances(), rappelConso(), declarations(), radios(), process.env.WARROOM_TELEGRAM_OFF === "1" ? Promise.resolve([]) : telegram()].map((p) => p.catch((e) => { console.log(`  source en panne : ${e.message}`); return []; })));
   const tout = parts.flat();
   // doublons exacts (même lien ou même titre)
   const vus = new Set(), uniq = [];
