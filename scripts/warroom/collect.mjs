@@ -465,6 +465,7 @@ async function catastrophes() {
 // on garde l'article (titre, lien, média) et on note le volume de recherches. Sport et loisirs écartés ; le reste passe le tri
 // habituel (choc, intérêt pour ton public) comme n'importe quel article.
 const SPORT = /\b(foot|ligue|match|psg|om\b|ol\b|rugby|tennis|biathlon|ski|nba|nfl|ufc|mma|boxe|f1|formule 1|moto ?gp|cyclisme|tour de france|handball|basket|coupe d|champions league|ligue des champions|euro 20|mondial|jo 20|eurovision|star academy|koh-lanta|loto|euromillions|horoscope|recette|météo du jour|saison \d|épisode)\b/i;
+const SPORT_AR = /مباراة|مباريات|كأس|دوري|منتخب|كرة|الهلال|النصر|الاتحاد|الأهلي|ريال مدريد|برشلونة|فورمولا|ملاكمة|مسلسل|أغنية|برنامج المواهب/;
 const MATCH = /\s[–-]\s|\bvs\.?\b/i;   // « paris fc – le mans » : un match (seulement sur la recherche, pas sur les titres d'articles)
 async function tendances() {
   const out = [];
@@ -473,9 +474,9 @@ async function tendances() {
     const x = await get(`https://trends.google.com/trending/rss?geo=${geo}`, { timeout: 20000 });
     for (const it of (x || "").split(/<item[\s>]/).slice(1, 40)) {
       const q = txt(tag(it, "title")), trafic = txt(tag(it, "ht:approx_traffic")), date = tag(it, "pubDate");
-      if (!q || SPORT.test(q) || MATCH.test(q) || (date && !recent(date, 30))) continue;
+      if (!q || SPORT.test(q) || SPORT_AR.test(q) || MATCH.test(q) || (date && !recent(date, 30))) continue;
       const news = it.split(/<ht:news_item[\s>]/).slice(1).map((n) => ({ titre: txt(tag(n, "ht:news_item_title")), url: txt(tag(n, "ht:news_item_url")), source: txt(tag(n, "ht:news_item_source")), extrait: txt(tag(n, "ht:news_item_snippet")) })).filter((n) => n.titre && n.url);
-      if (!news.length || SPORT.test(news[0].titre)) continue;
+      if (!news.length || SPORT.test(news[0].titre) || SPORT_AR.test(news[0].titre)) continue;
       const n0 = news[0];
       out.push({ titre: n0.titre, url: n0.url, source: n0.source || "presse", date: new Date(date || Date.now()).toISOString(),
         resume: `Tendance Google ${GOLFE ? `(${geo})` : "en France"} : « ${q} », ${trafic || "forte hausse"} recherches. ${n0.extrait || ""}`.slice(0, 450),
