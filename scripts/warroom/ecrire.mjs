@@ -742,9 +742,12 @@ explication, et le spectateur qui arrive en plein milieu part en 20 s s'il tombe
 CONTEXTE APRÈS. Ce qui fait partir, c'est la définition sèche, le rappel que tout le monde connaît et le ton de cours — PAS
 l'histoire : un récit « comment on en est arrivé là » de 4 à 8 phrases est permis et attendu si CHAQUE phrase révèle un fait
 (date, montant, nom, décision) ; une question ou une relance toutes les 4 à 5 phrases.
-RELANCE POUR CEUX QUI ARRIVENT (mesuré : la plupart des spectateurs arrivent du flux Shorts EN PLEIN MILIEU et partent en ~30 s) :
-toutes les 150 à 220 mots, UNE phrase de 25 mots au plus qui redit à celui qui arrive de quoi parle CE dossier, en un choc
-(« Vous arrivez ? X vient de … ») — chaque fois formulée autrement, jamais « nous », jamais « likez / abonnez-vous ».
+JAMAIS DE RAPPEL « POUR CEUX QUI ARRIVENT » (« Vous arrivez ? », « Pour ceux qui viennent d'arriver… », « Je le redis… ») : le bandeau
+à l'écran dit déjà le sujet en cours ; ces phrases font revue de presse et font perdre du temps. À la place, la VALEUR AJOUTÉE de la
+chaîne, ce qui fait que le public reste scotché ET apprend ce qu'aucun autre YouTubeur ne lui dit : PARALLÈLE HISTORIQUE (c'est la signature de la chaîne) : au moins UN précédent, récent ou ancien, que tu connais avec CERTITUDE (date, lieu, acteurs, issue vérifiables ; jamais inventé ni approximatif ; si tu as un doute, n'en mets pas), relié au dossier en une phrase qui dit ce que le précédent APPREND sur la suite. 
+Puis le MÉCANISME (pourquoi, comment, qui gagne, qui paie, les intérêts cachés), les CORRÉLATIONS avec d'autres faits, et la PROJECTION
+rationnelle (ce qui va probablement arriver, présenté comme ton analyse). TEST : qu'est-ce que le spectateur saura en partant qu'il ne
+trouvait pas en 30 secondes sur Google Actualités ? Jamais « nous », jamais « likez / abonnez-vous ».
 PHRASES D'ORAL : une idée par phrase ; dans les 2 premières minutes du dossier, 20 mots au plus par phrase.
 1) ACCROCHE (1 à 2 phrases) : le fait le plus fort, tout de suite (qui, quoi, combien) — jamais une définition, jamais un rappel
    historique, jamais « pour comprendre… » en ouverture ;
@@ -755,7 +758,7 @@ PHRASES D'ORAL : une idée par phrase ; dans les 2 premières minutes du dossier
    « trois jours plus tard… », « et c'est précisément ce qui… »), chaque étape portant une révélation ;
 4) ${contre ? `LA CONTRE-LECTURE (obligatoire ici) : « voilà la version qu'on vous sert partout… maintenant, à qui profite ? » — ce que disent
 les AUTRES LECTURES listées dans les sources (presse étrangère, indépendante, l'autre camp), CITÉES PAR LEUR NOM (« selon Al Jazeera… »),
-et/ou ${g.precedents?.length ? `le PRÉCÉDENT HISTORIQUE retenu dans les sources (${g.precedents.map((f) => f.nom).join(" ; ")}) — en expliquant en une phrase le parallèle${g.precedents.some((f) => f.obligatoire) ? ` (OBLIGATOIRE ici : ${g.precedents.filter((f) => f.obligatoire).map((f) => f.nom).join(" ; ")})` : ""} ; AUCUN autre précédent historique` : "AUCUN précédent historique (aucun ne colle à ce dossier : n'en cite pas)"} ; une hypothèse
+et/ou ${g.precedents?.length ? `le PRÉCÉDENT HISTORIQUE retenu dans les sources (${g.precedents.map((f) => f.nom).join(" ; ")}) — en expliquant en une phrase le parallèle${g.precedents.some((f) => f.obligatoire) ? ` (OBLIGATOIRE ici : ${g.precedents.filter((f) => f.obligatoire).map((f) => f.nom).join(" ; ")})` : ""} ; AUCUN autre précédent historique` : "un précédent historique que tu connais avec CERTITUDE (daté, vérifiable ; aucun si tu as un doute), en expliquant en une phrase le parallèle"} ; une hypothèse
 dérangeante est permise si elle est présentée comme TA question ou comme ce qui circule (« et si… ? », « coïncidence ? », « je ne dis
 pas que c'est vrai, je dis que la question se pose »), jamais comme un fait établi ; ` : `L'ANGLE qui dérange — « ${ANGLES[rang % ANGLES.length]} » — vu depuis le public, pas depuis les institutions ; `}
 5) MON ANALYSE — POURQUOI, COMMENT, ET APRÈS : le mécanisme (qui a laissé faire, à qui ça profite) et la projection (ce qui peut
@@ -1069,9 +1072,8 @@ export function phrasesCourtes(texte, limite = 300) {
   }).join(" ");
 }
 
-// RELANCES « Vous arrivez ? » : certaines IA en mettent toutes les 2 phrases, ou dès l'ouverture (vu le 03/12). Gardées seulement
-// après les 120 premiers mots du dossier et à 140 mots au moins de la précédente ; une relance réduite à la question seule
-// (« Vous arrivez ? ») trop tôt ou trop près est retirée, sinon seul son début est retiré et la phrase reste.
+// RELANCES « Vous arrivez ? » : TOUJOURS retirées (12/12 : le bandeau à l'écran dit déjà le sujet, ces phrases font revue de presse).
+// Une relance réduite à la question seule disparaît ; sinon seul son début est retiré et la phrase reste.
 const RELANCE = /^(vous arrivez( en plein milieu| à l['’]instant)?|vous venez d['’]arriver|pour ceux qui (arrivent|viennent d['’]arriver|nous rejoignent)|je le redis pour ceux qui arrivent)\b[^.?!:]*[?:!.]?\s*/i;
 export function relancesEspacees(texte) {
   let mots = 0, derniere = -1e9;
@@ -1079,7 +1081,6 @@ export function relancesEspacees(texte) {
     const n = p.split(/\s+/).filter(Boolean).length, ici = mots;
     mots += n;
     if (!RELANCE.test(p)) return p;
-    if (ici >= 120 && ici - derniere >= 140) { derniere = ici; return p; }
     const reste = p.replace(RELANCE, "").trim();
     return reste.split(/\s+/).length >= 4 ? reste[0].toUpperCase() + reste.slice(1) : "";
   }).filter(Boolean).join(" ");
