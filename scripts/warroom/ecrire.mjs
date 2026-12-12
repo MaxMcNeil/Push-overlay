@@ -742,7 +742,7 @@ async function ecrireDossier0(g, rang = 0, depart = 0) {
   const tg = [...new Set(g.items.filter((x) => x.origine === "telegram").map((x) => x.telegram || x.source))];
   const contre = CONTRE_CATS.includes(n.categorie);
   const mots_cible = SUJETS ? Math.round(Math.max(550, Math.min(950, 350 + g.texte.length / 18)))   // une vidéo de 4 à 7 min : historique, mécanisme, projection
-    : Math.round(Math.max(300, Math.min(650, 200 + g.texte.length / 25)));   // un récit avec contexte, pas une brève
+    : Math.round(Math.max(380, Math.min(800, 260 + g.texte.length / 25)));   // un récit avec contexte + parallèle historique (live ≈ 35 min)
   const j = await ia(`Tu écris pour un live YouTube d'actualité choc (chaîne « ${ED.chaine} »). Réponds en JSON valide.`,
     `Écris le DOSSIER ci-dessous pour le présentateur, qui le lira au prompteur.${n.affaire_ancienne && n.fait_nouveau ? `
 AFFAIRE ANCIENNE : la PREMIÈRE PHRASE est le FAIT NOUVEAU du jour (« ${String(n.fait_nouveau).slice(0, 200)} »), daté (« ce samedi »,
