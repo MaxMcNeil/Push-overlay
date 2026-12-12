@@ -94,3 +94,20 @@ export function affairePerimee(note, maintenant = Date.now()) {
   if (isFinite(d) && maintenant - d > 3 * 86400e3) return `fait daté du ${String(n.date_fait).slice(0, 10)}`;
   return "";
 }
+
+// FINITION ORALE (12/12/2026, vue sur l'édition du jour : « Contexte. », « Mécanisme. », « Projection. » lus à l'antenne ;
+// « À mon sens… Je pense… Deux scénarios… Le signe à surveiller… » dans CHAQUE dossier ; « Selon Democracy Now! » phrase orpheline).
+const ETIQ_SEULE = /^(?:le |la |l'|mon |ma )?(contexte|m[ée]canisme|projection|analyse|historique|parall[èe]le(?: historique)?|corr[ée]lations?|d[ée]cryptage|d[ée]roul[ée]|enjeux?|bilan|perspective|conclusion|r[ée]v[ée]lation|accroche)\s*[.:]\s*/i;
+const TIC = /^(?:à mon sens|à mon avis|selon moi|je pense (?:également |aussi )?que|je pense|je crois que|mon analyse est la suivante|il me semble que)\s*[:,]?\s*/i;
+const ORPHELINE = /^(?:selon|d['’]apr[èe]s|source|sources)\b[^,;:.!?…]{0,40}[.!?…]$/i;   // « Selon X ! » seul : pas de virgule, 6 mots au plus
+export function finitionOrale(texte) {
+  let tics = 0;
+  const ps = String(texte || "").split(/(?<=[.!?…])\s+(?=[\p{Lu}«"“0-9])/u).map((p) => {
+    let x = p.replace(ETIQ_SEULE, "");
+    if (TIC.test(x) && tics++ >= 1) x = x.replace(TIC, "");
+    return x ? x.charAt(0).toUpperCase() + x.slice(1) : x;
+  }).filter((p) => p && p.split(/\s+/).length >= 2 && !(ORPHELINE.test(p.trim()) && p.trim().split(/\s+/).length <= 6) && !/^[a-z(]/.test(p.trim()));
+  return ps.join(" ").replace(/\s{2,}/g, " ").trim();
+}
+/** Minutage du prompteur : jamais « 08:60 » (l'arrondi se fait AVANT le découpage en minutes). */
+export const mmss = (s) => { const r = Math.round(s); return `${String(Math.floor(r / 60)).padStart(2, "0")}:${String(r % 60).padStart(2, "0")}`; };

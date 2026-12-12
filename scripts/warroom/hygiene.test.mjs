@@ -1,6 +1,6 @@
 // node scripts/warroom/hygiene.test.mjs — cas RÉELS de la War Room du 05/12/2026 + cas limites. Échec = code de sortie 1.
 import assert from "node:assert/strict";
-import { titreCourt, titreValide, sansMiseEnForme, accrocheDepuisTitre, accrochePerdue, affairePerimee } from "./hygiene.mjs";
+import { titreCourt, titreValide, sansMiseEnForme, accrocheDepuisTitre, accrochePerdue, affairePerimee, finitionOrale, mmss } from "./hygiene.mjs";
 
 let n = 0;
 const t = (nom, f) => { try { f(); n++; } catch (e) { console.error(`✗ ${nom}\n  ${e.message}`); process.exitCode = 1; } };
@@ -63,5 +63,21 @@ t("affaire ancienne AVEC fait nouveau du jour → gardée", () => assert.equal(a
 t("fait daté de février → écarté même si l'IA dit fait nouveau", () => assert.ok(affairePerimee({ affaire_ancienne: true, fait_nouveau: "mise en examen", date_fait: "2026-02-14" }, AUJ)));
 t("info du jour ordinaire → gardée", () => { assert.equal(affairePerimee({ affaire_ancienne: false, date_fait: "2026-12-06" }, AUJ), ""); assert.equal(affairePerimee({}, AUJ), ""); });
 t("date illisible → pas de faux rejet", () => assert.equal(affairePerimee({ date_fait: "hier" }, AUJ), ""));
+
+// ---- finition orale (constat de la War Room du 12/12/2026)
+t("étiquettes « Contexte. / Mécanisme. / Projection. » jamais lues", () => {
+  const r = finitionOrale("Deux agents sont suspendus. Contexte. Selon la Ville, 184 écoles sont concernées. Mécanisme. Le système repose sur la sous-traitance. Projection. L'enquête va remonter.");
+  assert.ok(!/Contexte|Mécanisme|Projection/.test(r), r); assert.ok(r.includes("184 écoles"), r); assert.ok(r.startsWith("Deux agents"), r);
+});
+t("« À mon sens / Je pense » : une seule fois par dossier", () => {
+  const r = finitionOrale("À mon sens, la mairie a failli. Je pense que l'enquête ira loin. Je pense également que d'autres écoles sont touchées.");
+  assert.equal((r.match(/à mon sens|je pense/gi) || []).length, 1, r); assert.ok(r.includes("L'enquête ira loin"), r); assert.ok(r.includes("D'autres écoles"), r);
+});
+t("attribution orpheline (« Selon Democracy Now! ») retirée, le fait reste", () => {
+  const r = finitionOrale("Selon Democracy Now! Des tempêtes ont inondé 120 000 tentes à Gaza.");
+  assert.equal(r, "Des tempêtes ont inondé 120 000 tentes à Gaza.");
+});
+t("une vraie phrase « Selon X, … » est gardée", () => assert.equal(finitionOrale("Selon l'AFP, deux suspects ont été mis en examen."), "Selon l'AFP, deux suspects ont été mis en examen."));
+t("minutage : jamais 08:60", () => { assert.equal(mmss(539.6), "09:00"); assert.equal(mmss(659.7), "11:00"); assert.equal(mmss(61.2), "01:01"); });
 
 console.log(process.exitCode ? "ÉCHECS ci-dessus" : `✓ ${n} tests réussis`);
