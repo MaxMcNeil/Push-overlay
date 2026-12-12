@@ -4,18 +4,18 @@
  "edition": "france",
  "date": "2026-12-12T19:00:00.000Z",
  "wpm": 145,
- "duree": 2208.8275862068963,
+ "duree": 2360.689655172414,
  "segments": [
   {
    "type": "ouverture",
    "t0": 0,
-   "t1": 83.58620689655172
+   "t1": 95.17241379310346
   },
   {
    "type": "dossier",
    "n": 1,
-   "t0": 83.58620689655172,
-   "t1": 489.1034482758621,
+   "t0": 95.17241379310346,
+   "t1": 500.68965517241384,
    "titre": "Nîmes : tué pour une moquerie",
    "categorie": "INSÉCURITÉ",
    "lieu": "Nîmes · Langlade · Saint-Nazaire",
@@ -69,8 +69,66 @@
   {
    "type": "dossier",
    "n": 2,
-   "t0": 489.1034482758621,
-   "t1": 844.551724137931,
+   "t0": 500.68965517241384,
+   "t1": 927.3103448275863,
+   "titre": "Mort de Quentin : « Supp la conv stp »",
+   "categorie": "SCANDALE",
+   "lieu": "Lyon · Assemblée nationale",
+   "chiffre": {
+    "valeur": "82 %",
+    "libelle": "des sondés veulent la démission du député Arnault (CSA)"
+   },
+   "faits": [
+    "Quentin Deranque, 23 ans, mort après un lynchage à Lyon",
+    "Deux ex-collaborateurs du député mis en examen",
+    "Messages attribués au député : « Supp la conv stp »",
+    "Arnault : « Je ne suis responsable de rien »"
+   ],
+   "sources": [
+    {
+     "nom": "Le Figaro (4 décembre)"
+    },
+    {
+     "nom": "Mediapart (8 décembre)"
+    },
+    {
+     "nom": "AFP"
+    },
+    {
+     "nom": "Ouest-France"
+    },
+    {
+     "nom": "Sondage CSA pour CNews, Europe 1 et le JDD (10-11 décembre)"
+    }
+   ],
+   "teaser": "Quentin Deranque, 23 ans, mort après un lynchage à Lyon",
+   "rumeur": false,
+   "revendication": false,
+   "unique": 0,
+   "ecrans": [
+    {
+     "ecran": 5,
+     "focus": null
+    },
+    {
+     "ecran": 6,
+     "focus": 0
+    },
+    {
+     "ecran": 7,
+     "focus": 1
+    },
+    {
+     "ecran": 8,
+     "focus": 2
+    }
+   ]
+  },
+  {
+   "type": "dossier",
+   "n": 3,
+   "t0": 927.3103448275863,
+   "t1": 1282.7586206896553,
    "titre": "Votre dossier médical sur le dark web",
    "categorie": "CYBER",
    "lieu": "Bordeaux · Paris · France entière",
@@ -113,28 +171,28 @@
    "unique": 0,
    "ecrans": [
     {
-     "ecran": 5,
+     "ecran": 9,
      "focus": null
     },
     {
-     "ecran": 6,
+     "ecran": 10,
      "focus": 0
     },
     {
-     "ecran": 7,
+     "ecran": 11,
      "focus": 1
     },
     {
-     "ecran": 8,
+     "ecran": 12,
      "focus": 2
     }
    ]
   },
   {
    "type": "dossier",
-   "n": 3,
-   "t0": 844.551724137931,
-   "t1": 1214.896551724138,
+   "n": 4,
+   "t0": 1282.7586206896553,
+   "t1": 1653.1034482758623,
    "titre": "Budget : les retraités paient la survie du gouvernement",
    "categorie": "ARGENT",
    "lieu": "Paris · Assemblée nationale · Sénat",
@@ -174,28 +232,28 @@
    "unique": 0,
    "ecrans": [
     {
-     "ecran": 9,
+     "ecran": 13,
      "focus": null
     },
     {
-     "ecran": 10,
+     "ecran": 14,
      "focus": 0
     },
     {
-     "ecran": 11,
+     "ecran": 15,
      "focus": 1
     },
     {
-     "ecran": 12,
+     "ecran": 16,
      "focus": 2
     }
    ]
   },
   {
    "type": "dossier",
-   "n": 4,
-   "t0": 1214.896551724138,
-   "t1": 1488.8275862068965,
+   "n": 5,
+   "t0": 1653.1034482758623,
+   "t1": 1927.034482758621,
    "titre": "JO 2024 : les billets des élus",
    "categorie": "SCANDALE",
    "lieu": "Île-de-France · Région",
@@ -232,28 +290,28 @@
    "unique": 0,
    "ecrans": [
     {
-     "ecran": 13,
+     "ecran": 17,
      "focus": null
     },
     {
-     "ecran": 14,
+     "ecran": 18,
      "focus": 0
     },
     {
-     "ecran": 15,
+     "ecran": 19,
      "focus": 1
     },
     {
-     "ecran": 16,
+     "ecran": 20,
      "focus": 2
     }
    ]
   },
   {
    "type": "dossier",
-   "n": 5,
-   "t0": 1488.8275862068965,
-   "t1": 1819.0344827586207,
+   "n": 6,
+   "t0": 1927.034482758621,
+   "t1": 2257.241379310345,
    "titre": "Poutine attend l'après-Macron",
    "categorie": "GÉOPOLITIQUE",
    "lieu": "Moscou · Kaliningrad · Paris",
@@ -284,67 +342,6 @@
    "unique": 0,
    "ecrans": [
     {
-     "ecran": 17,
-     "focus": null
-    },
-    {
-     "ecran": 18,
-     "focus": 0
-    },
-    {
-     "ecran": 19,
-     "focus": 1
-    },
-    {
-     "ecran": 20,
-     "focus": 2
-    }
-   ]
-  },
-  {
-   "type": "dossier",
-   "n": 6,
-   "t0": 1819.0344827586207,
-   "t1": 2119.448275862069,
-   "titre": "Diphtérie : le retour d'une maladie oubliée",
-   "categorie": "SANTÉ",
-   "lieu": "Lille · Dunkerque · Hauts-de-France",
-   "chiffre": {
-    "valeur": "3e foyer",
-    "libelle": "dans le Nord depuis septembre"
-   },
-   "faits": [
-    "Lille : deux enfants et un adulte d'une même famille positifs",
-    "Un jeune enfant admis aux urgences pédiatriques du CHU",
-    "Troisième foyer dans le Nord depuis septembre",
-    "39 cas recensés en France en 2025"
-   ],
-   "sources": [
-    {
-     "nom": "ARS Hauts-de-France (communiqué du 5 décembre)"
-    },
-    {
-     "nom": "Ouest-France"
-    },
-    {
-     "nom": "Europe 1"
-    },
-    {
-     "nom": "ICI Nord (Radio France)"
-    },
-    {
-     "nom": "Santé sur le Net"
-    },
-    {
-     "nom": "L'Express / Orange Actu"
-    }
-   ],
-   "teaser": "Lille : deux enfants et un adulte d'une même famille positifs",
-   "rumeur": false,
-   "revendication": false,
-   "unique": 0,
-   "ecrans": [
-    {
      "ecran": 21,
      "focus": null
     },
@@ -364,16 +361,16 @@
   },
   {
    "type": "cloture",
-   "t0": 2119.448275862069,
-   "t1": 2208.8275862068963
+   "t0": 2257.241379310345,
+   "t1": 2360.689655172414
   }
  ],
  "ticker": [
   "Nîmes : tué pour une moquerie",
+  "Mort de Quentin : « Supp la conv stp »",
   "Votre dossier médical sur le dark web",
   "Budget : les retraités paient la survie du gouvernement",
   "JO 2024 : les billets des élus",
-  "Poutine attend l'après-Macron",
-  "Diphtérie : le retour d'une maladie oubliée"
+  "Poutine attend l'après-Macron"
  ]
 }

@@ -11,6 +11,28 @@
  "shorts": [
   {
    "id": "S1",
+   "dossier": 2,
+   "titre_dossier": "Mort de Quentin : « Supp la conv stp »",
+   "texte": "Après la mort de Quentin Deranque, 23 ans, à Lyon, le 4 décembre, Le Figaro attribue au député Raphaël Arnault des messages dans deux conversations Signal de militants antifascistes, après les faits. Après une vidéo des affrontements, il aurait écrit : « C'est sympa l'assemblée hein mais bordel c'est quand même plus concret la rue ». Puis : « Force en vrai ». Et quand on l'interroge sur une alerte de la direction de son parti, il aurait répondu qu'il allait voir avec un certain « Manu ». Avant d'ajouter : « Supp la conv stp ». Supprime la conversation.",
+   "titre": "Mort de Quentin : « Supp la conv stp »",
+   "description": "Selon Le Figaro, des messages Signal attribués au député LFI Raphaël Arnault après la mort de Quentin Deranque à Lyon. Le député n'est pas poursuivi et dit n'être « responsable de rien ».",
+   "hashtags": [
+    "#QuentinDeranque",
+    "#Arnault",
+    "#LFI",
+    "#France"
+   ],
+   "tags": [
+    "Quentin Deranque",
+    "Raphaël Arnault",
+    "Supp la conv",
+    "Le Figaro Signal",
+    "Jeune Garde",
+    "Journal du NON"
+   ]
+  },
+  {
+   "id": "S2",
    "dossier": 1,
    "titre_dossier": "Nîmes : tué pour une moquerie",
    "texte": "Valentin, 22 ans, a été tué de deux coups de couteau à Nîmes, et voici ce qu'a dit son père, devant la mairie de Nîmes, mardi 8 décembre. « Rentrez vos couteaux, prenez les mots ». Rentrez vos couteaux, prenez les mots. Un père qui vient de perdre son fils, et qui trouve encore la force de parler à toute une génération. Ce jour-là, environ 500 personnes ont observé une minute de silence devant l'hôtel de ville, selon ICI. Et vendredi 11 décembre, dans son village de Langlade, dans le Gard, 2 500 habitants, ils étaient environ 1 500 à la marche blanche, selon France 3. Plus de la moitié d'un village.",
@@ -32,8 +54,8 @@
    ]
   },
   {
-   "id": "S2",
-   "dossier": 2,
+   "id": "S3",
+   "dossier": 3,
    "titre_dossier": "Votre dossier médical sur le dark web",
    "texte": "Mais ce n'est pas tout. Écoutez bien. Les ministères du Travail et de la Santé ont découvert le dimanche 6 décembre une intrusion dans une plateforme d'hébergement de certaines de leurs applications. Et vous l'avez appris quand ? Le 11 décembre. Cinq jours plus tard, selon Clubic, qui cite franceinfo. Cinq jours de silence. Le cabinet de la ministre assure qu'à ce stade, les services essentiels demeurent opérationnels. À ce stade. Et une enquête avec l'ANSSI doit dire si des données ont été volées.",
    "titre": "Ministères de la Santé piratés : 5 jours de silence",
@@ -54,8 +76,8 @@
    ]
   },
   {
-   "id": "S3",
-   "dossier": 3,
+   "id": "S4",
+   "dossier": 4,
    "titre_dossier": "Budget : les retraités paient la survie du gouvernement",
    "texte": "Le budget 2027 passe sans vote, et voici le chiffre qui devrait faire la une de tous les journaux. Selon l'AFP, reprise par Atlasinfo, la dette publique doit atteindre 121,7 % du PIB en 2027, contre 119,3 % en 2026. Et la charge de la dette, c'est-à-dire les seuls intérêts, 91,2 milliards d'euros. 91 milliards, chaque année, juste pour payer les intérêts. Pas pour rembourser. Pour payer les intérêts.",
    "titre": "91 milliards par an, juste pour les intérêts",
@@ -76,8 +98,8 @@
    ]
   },
   {
-   "id": "S4",
-   "dossier": 4,
+   "id": "S5",
+   "dossier": 5,
    "titre_dossier": "JO 2024 : les billets des élus",
    "texte": "Et ce n'est pas fini. Selon Sud Radio, l'élue communiste Céline Malaisé, cheffe de file de l'opposition, parle d'un rapport au vitriol, d'une sévérité exceptionnelle. Et elle avance un chiffre : quelque 6 436 billets n'ont pas de bénéficiaire connu. Près de 300 000 euros dans la nature, selon elle. Six mille billets dont personne ne sait à qui ils sont allés.",
    "titre": "JO 2024 : 6 436 billets introuvables",
@@ -97,8 +119,8 @@
    ]
   },
   {
-   "id": "S5",
-   "dossier": 5,
+   "id": "S6",
+   "dossier": 6,
    "titre_dossier": "Poutine attend l'après-Macron",
    "texte": "Poutine attend l'après-Macron, mais ce n'est pas le plus inquiétant. Le même jour, selon France 2, le Kremlin a prétendu que Paris et Londres voulaient s'en prendre à l'enclave russe de Kaliningrad. Les deux pays démentent. Kaliningrad. Écoutez bien ce nom. C'est l'ancienne Königsberg, prussienne pendant des siècles, devenue russe en 1945. Un morceau de Russie coincé entre la Pologne et la Lituanie, deux pays de l'Union européenne et de l'OTAN. Moscou y a installé des missiles capables de frapper une grande partie de l'Europe. Quand le Kremlin accuse la France de vouloir l'attaquer, c'est un message. Il désigne un agresseur imaginaire. Et dans l'histoire, ce genre d'accusation a souvent servi à justifier ce qui vient après.",
    "titre": "Kaliningrad : le Kremlin accuse la France",
@@ -116,33 +138,12 @@
     "présidentielle 2027",
     "Journal du NON"
    ]
-  },
-  {
-   "id": "S6",
-   "dossier": 6,
-   "titre_dossier": "Diphtérie : le retour d'une maladie oubliée",
-   "texte": "La diphtérie revient dans le Nord, et pour ceux qui n'ont jamais entendu ce nom, voici ce que c'est. Une infection causée par une bactérie qui produit une toxine. Elle peut boucher la gorge et empêcher de respirer. Elle peut attaquer le cœur et les nerfs. Selon Europe 1, c'est une maladie rare, mais potentiellement mortelle. Au début du vingtième siècle, en France, la diphtérie tuait des milliers d'enfants chaque année. On l'appelait le croup. Des familles entières perdaient plusieurs enfants en quelques semaines. La vaccination contre la diphtérie est obligatoire en France depuis 1938. Et c'est elle qui a fait disparaître la maladie de notre quotidien.",
-   "titre": "Diphtérie : la maladie qui tuait des milliers d'enfants revient",
-   "description": "Troisième foyer de diphtérie dans le Nord depuis septembre, un enfant aux urgences du CHU de Lille. Ce qu'est cette maladie et pourquoi le vaccin compte.",
-   "hashtags": [
-    "#Diphtérie",
-    "#Santé",
-    "#Lille",
-    "#France"
-   ],
-   "tags": [
-    "diphtérie Lille",
-    "diphtérie France 2026",
-    "vaccin diphtérie",
-    "rappel DTP",
-    "Journal du NON"
-   ]
   }
  ],
  "videos": [
   {
    "id": "VA",
-   "dossier": 2,
+   "dossier": 3,
    "titre_dossier": "Votre dossier médical sur le dark web",
    "debut": "Les données médicales de près de quatre millions de patients du CHU de Bordeaux sont aujourd'hui publiées sur le dark web. Quatre millions.",
    "fin": "Et si vos données étaient dans ce lot, qu'est-ce que vous exigeriez ?",
@@ -169,7 +170,7 @@
   },
   {
    "id": "VB",
-   "dossier": 3,
+   "dossier": 4,
    "titre_dossier": "Budget : les retraités paient la survie du gouvernement",
    "debut": "La France aura un budget avant Noël, sans vote, et ce sont les retraités et les familles qui vont régler la note. Selon franceinfo, le Rassemblement national a fait l'impasse sur une motion de censure : ni vote, ni dépôt.",
    "fin": "Et vous, à six mois de la présidentielle, qu'est-ce que ce budget vous dit de ceux qui vous gouvernent ?",

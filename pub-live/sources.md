@@ -6,7 +6,14 @@
 - franceinfo
 - Boulevard Voltaire
 
-## 2. Votre dossier médical sur le dark web
+## 2. Mort de Quentin : « Supp la conv stp »
+- Le Figaro (4 décembre)
+- Mediapart (8 décembre)
+- AFP
+- Ouest-France
+- Sondage CSA pour CNews, Europe 1 et le JDD (10-11 décembre)
+
+## 3. Votre dossier médical sur le dark web
 - CHU de Bordeaux (point de situation du 4 décembre)
 - DSIH
 - Sud Radio / AFP
@@ -15,7 +22,7 @@
 - cyberattaque.org
 - Assemblée nationale (question écrite n° 13530)
 
-## 3. Budget : les retraités paient la survie du gouvernement
+## 4. Budget : les retraités paient la survie du gouvernement
 - franceinfo
 - Public Sénat
 - Atlasinfo / AFP
@@ -23,22 +30,14 @@
 - Ouest-France
 - Yahoo / BFMTV
 
-## 4. JO 2024 : les billets des élus
+## 5. JO 2024 : les billets des élus
 - Chambre régionale des comptes d'Île-de-France (rapport du 11 décembre)
 - franceinfo
 - France 3 Paris Île-de-France
 - Sud Radio
 - France Mag
 
-## 5. Poutine attend l'après-Macron
+## 6. Poutine attend l'après-Macron
 - franceinfo / France 2 (Angélique Forget)
 - Le JDD
 - OJIM
-
-## 6. Diphtérie : le retour d'une maladie oubliée
-- ARS Hauts-de-France (communiqué du 5 décembre)
-- Ouest-France
-- Europe 1
-- ICI Nord (Radio France)
-- Santé sur le Net
-- L'Express / Orange Actu
