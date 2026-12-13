@@ -2,54 +2,42 @@
 
 Les passages ci-dessous sont marqués 🎬 / 📼 au prompteur : les lire MOT POUR MOT pour que le découpage automatique les retrouve.
 
-## 🎬 S1 — Mort de Quentin : « Supp la conv stp »
-Selon Le Figaro, des messages Signal attribués au député LFI Raphaël Arnault après la mort de Quentin Deranque à Lyon. Le député n'est pas poursuivi et dit n'être « responsable de rien ».
-#QuentinDeranque #Arnault #LFI #France
+## 🎬 S1 — Signalé… puis simplement déplacé
+Selon une question écrite à l'Assemblée nationale, un animateur signalé pour violences psychologiques a été déplacé vers une autre école, puis mis en cause.
+#Périscolaire #Omerta #Écoles #France
 
-> Après la mort de Quentin Deranque, 23 ans, à Lyon, le 4 décembre, Le Figaro attribue au député Raphaël Arnault des messages dans deux conversations Signal de militants antifascistes, après les faits. Après une vidéo des affrontements, il aurait écrit : « C'est sympa l'assemblée hein mais bordel c'est quand même plus concret la rue ». Puis : « Force en vrai ». Et quand on l'interroge sur une alerte de la direction de son parti, il aurait répondu qu'il allait voir avec un certain « Manu ». Avant d'ajouter : « Supp la conv stp ». Supprime la conversation.
+> Périscolaire : cent trente-deux animateurs suspendus à Paris, et ce n'est pas qu'une affaire parisienne. Une question écrite déposée à l'Assemblée nationale le rappelle : selon l'enquête de Cash Investigation diffusée le 29 janvier 2026, les accusations d'agressions sexuelles par des animateurs se sont multipliées à Paris et dans toutes les régions. Et la même question cite un cas documenté : un animateur signalé pour violences psychologiques, simplement déplacé vers un autre établissement le 12 décembre 2025, et finalement mis en cause. Déplacé. Pas écarté.
 
-## 🎬 S2 — « Rentrez vos couteaux » : le cri du père de Valentin
-Valentin, 22 ans, employé municipal, tué de deux coups de couteau à Nîmes. Son père s'adresse à toute une génération. 1 500 personnes à la marche blanche de Langlade.
-#Nîmes #Valentin #Insécurité #France
+## 🎬 S2 — Mbappé sur la liste : la violence se commande sur Snapchat
+Six adolescents de 15 à 18 ans interpellés, des ordres donnés depuis la prison de Villepinte, 26 cibles fortunées. Europol parle de « violence-as-a-service ».
+#Mbappé #Insécurité #Prison #France
 
-> Valentin, 22 ans, a été tué de deux coups de couteau à Nîmes, et voici ce qu'a dit son père, devant la mairie de Nîmes, mardi 8 décembre. « Rentrez vos couteaux, prenez les mots ». Rentrez vos couteaux, prenez les mots. Un père qui vient de perdre son fils, et qui trouve encore la force de parler à toute une génération. Ce jour-là, environ 500 personnes ont observé une minute de silence devant l'hôtel de ville, selon ICI. Et vendredi 11 décembre, dans son village de Langlade, dans le Gard, 2 500 habitants, ils étaient environ 1 500 à la marche blanche, selon France 3. Plus de la moitié d'un village.
+> Un détenu de 18 ans aurait commandé des enlèvements sur Snapchat depuis sa cellule, avec l'adresse de Mbappé sur sa liste. Regardez le schéma, parce qu'il est en train de devenir la norme. Un donneur d'ordre en prison. Un téléphone qui n'aurait jamais dû s'y trouver. Un réseau social. Et des adolescents recrutés comme des intérimaires du crime. Europol a un nom pour ça, selon Euronews : la violence en tant que service, en anglais « violence-as-a-service ». Des organisateurs criminels sous-traitent la violence à des exécutants jeunes, jetables, qui ne connaissent même pas celui qui les paie.
 
-## 🎬 S3 — Ministères de la Santé piratés : 5 jours de silence
-Intrusion découverte le 6 décembre dans les ministères du Travail et de la Santé, révélée le 11. Après les quatre millions de dossiers du CHU de Bordeaux sur le dark web.
-#Cyberattaque #Santé #DonnéesPersonnelles #France
+## 🎬 S3 — Bardella et les écrits que Le Monde a fait certifier
+Mediapart et Le Monde attribuent à Jordan Bardella des écrits antisémites de 2013 ; il conteste, parle de « faux grossiers » et a porté plainte.
+#Bardella #RN #Présidentielle2027 #France
 
-> Mais ce n'est pas tout. Écoutez bien. Les ministères du Travail et de la Santé ont découvert le dimanche 6 décembre une intrusion dans une plateforme d'hébergement de certaines de leurs applications. Et vous l'avez appris quand ? Le 11 décembre. Cinq jours plus tard, selon Clubic, qui cite franceinfo. Cinq jours de silence. Le cabinet de la ministre assure qu'à ce stade, les services essentiels demeurent opérationnels. À ce stade. Et une enquête avec l'ANSSI doit dire si des données ont été volées.
+> Le RN sauve le gouvernement Lecornu, et pendant ce temps, son président est rattrapé par des écrits antisémites que deux grands médias lui attribuent. Le 28 septembre, selon Euronews, Mediapart attribue à Jordan Bardella des propos antisémites et complotistes tenus dans des conversations privées entre 2013 et 2015. Le 26 novembre, selon Paris Match, Mediapart et Le Monde publient de nouveaux éléments indiquant qu'il serait bien l'auteur de ces propos. Selon le Times of Israel, Le Monde a fait certifier par un huissier qu'une conversation Facebook était « complète et non altérée ». L'auteur de ces messages s'y réfère à plusieurs reprises à l'idéologue antisémite et négationniste Alain Soral, et affirme que les ministères « les plus importants reviennent à des personnes pour qui Israël et l'intérêt bancaire priment sur les intérêts Français ». Jordan Bardella, lui, conteste depuis le début. Il parle de « faux grossiers », d'une « entreprise de persécution », et il a porté plainte en diffamation contre Mediapart. Ce soir, il est présumé innocent de tout ce qui lui est reproché, et c'est à la justice de trancher.
 
-## 🎬 S4 — 91 milliards par an, juste pour les intérêts
-Selon l'AFP, la dette publique atteint 121,7 % du PIB en 2027 et ses seuls intérêts coûtent 91,2 milliards d'euros par an.
-#Dette #Budget2027 #Impôts #France
+## 🎬 S4 — Bercy : « tout est sous contrôle »… puis le piratage
+Alerte syndicale le 18 juin, réponse « sous contrôle », première attaque fin juin. Aucune faille forcée : l'attaquant avait des identifiants légitimes.
+#Bercy #Cyberattaque #Fisc #France
 
-> Le budget 2027 passe sans vote, et voici le chiffre qui devrait faire la une de tous les journaux. Selon l'AFP, reprise par Atlasinfo, la dette publique doit atteindre 121,7 % du PIB en 2027, contre 119,3 % en 2026. Et la charge de la dette, c'est-à-dire les seuls intérêts, 91,2 milliards d'euros. 91 milliards, chaque année, juste pour payer les intérêts. Pas pour rembourser. Pour payer les intérêts.
+> Le fisc français a été piraté, et la question qui tue, c'est : pouvait-on le voir venir ? Selon l'IFRAP, le risque était identifié de longue date au sein de la même direction. Dans une réponse à une question écrite publiée le 9 juin 2026, le gouvernement indiquait que la DGFiP avait renforcé la sécurité dès décembre 2025, en raison d'une activité de cybermalveillance intense. Et toujours selon l'IFRAP, une alerte syndicale du 18 juin 2026 aurait reçu pour réponse que la situation était sous contrôle. Sous contrôle. Quelques jours plus tard, selon Solutions Numériques, la première attaque survient fin juin. Selon Slate, la secrétaire générale du syndicat Solidaires Finances publiques, Sandra Demarcq, affirme : « La DGFiP ne dispose même pas d'un responsable cybersécurité ». Et selon l'IFRAP, aucune faille logicielle n'a été exploitée lors de l'attaque du fisc : l'attaquant s'est servi d'identifiants légitimes. Autrement dit, la porte n'a pas été forcée. L’attaquant avait la clé.
 
-## 🎬 S5 — JO 2024 : 6 436 billets introuvables
-Selon l'opposition, 6 436 billets des Jeux de la Région Île-de-France n'ont pas de bénéficiaire connu : près de 300 000 euros. La CRC parle d'« opacité, source de dérives ».
-#JO2024 #Scandale #ÎledeFrance #France
+## 📼 VA — Périscolaire : 132 animateurs suspendus, et la mairie savait
+132 animateurs suspendus à Paris en 2026, dont 52 pour violences sexuelles ou sexistes, des enquêtes visant Emmanuel Grégoire et Anne Hidalgo, un animateur signalé simplement déplacé. Ce que Rotherham, le rapport Sauvé et Outreau ont déjà appris sur l'omerta des institutions.
+#Périscolaire #Omerta #Paris #France
 
-> Et ce n'est pas fini. Selon Sud Radio, l'élue communiste Céline Malaisé, cheffe de file de l'opposition, parle d'un rapport au vitriol, d'une sévérité exceptionnelle. Et elle avance un chiffre : quelque 6 436 billets n'ont pas de bénéficiaire connu. Près de 300 000 euros dans la nature, selon elle. Six mille billets dont personne ne sait à qui ils sont allés.
+Début : Cent trente-deux animateurs suspendus en une seule année dans les écoles de Paris, dont cinquante-deux pour des soupçons de violences sexuelles ou sexistes, et maintenant, la justice enquête sur le maire de Paris lui-même. Ce sont les chiffres donnés par la Ville.
 
-## 🎬 S6 — Kaliningrad : le Kremlin accuse la France
-Le Kremlin prétend que Paris et Londres veulent s'en prendre à Kaliningrad. Les deux pays démentent. Pourquoi ce genre d'accusation inquiète.
-#Poutine #Kaliningrad #Russie #France
+Fin : Et qui, selon vous, devrait rendre des comptes : l'animateur seul, ou ceux qui l'ont laissé là ?
 
-> Poutine attend l'après-Macron, mais ce n'est pas le plus inquiétant. Le même jour, selon France 2, le Kremlin a prétendu que Paris et Londres voulaient s'en prendre à l'enclave russe de Kaliningrad. Les deux pays démentent. Kaliningrad. Écoutez bien ce nom. C'est l'ancienne Königsberg, prussienne pendant des siècles, devenue russe en 1945. Un morceau de Russie coincé entre la Pologne et la Lituanie, deux pays de l'Union européenne et de l'OTAN. Moscou y a installé des missiles capables de frapper une grande partie de l'Europe. Quand le Kremlin accuse la France de vouloir l'attaquer, c'est un message. Il désigne un agresseur imaginaire. Et dans l'histoire, ce genre d'accusation a souvent servi à justifier ce qui vient après.
+## 📼 VB — Le RN sauve Lecornu pendant que son passé le rattrape
+« Mieux vaut un mauvais budget que pas de budget du tout » : le RN ne censure pas. La même semaine, Chatillon et Loustau mis en examen, et des écrits antisémites attribués à Bardella, qui conteste. Le précédent italien de 1976.
+#RN #Bardella #Budget2027 #France
 
-## 📼 VA — 4 millions de dossiers médicaux sur le dark web : la France perd le contrôle
-Les données médicales de près de quatre millions de patients du CHU de Bordeaux publiées sur le dark web. Les ministères de la Santé et du Travail piratés, révélé cinq jours plus tard. Laboratoires, oxygène, opticiens : la liste s'allonge. Pourquoi vos données de santé valent si cher, et qui est responsable.
-#Cyberattaque #CHUBordeaux #DonnéesDeSanté #France
+Début : « Mieux vaut un mauvais budget que pas de budget du tout ». Ce n'est pas le gouvernement qui parle.
 
-Début : Les données médicales de près de quatre millions de patients du CHU de Bordeaux sont aujourd'hui publiées sur le dark web. Quatre millions.
-
-Fin : Et si vos données étaient dans ce lot, qu'est-ce que vous exigeriez ?
-
-## 📼 VB — Budget sans vote : les retraités paient la survie du gouvernement
-Le budget 2027 passe au 49.3 après le renoncement du RN à la censure. Abattement des retraités plafonné à 1 000 euros, réduction d'impôt pour enfant scolarisé supprimée, TVA en hausse, et 91 milliards d'intérêts de la dette par an.
-#Budget2027 #Retraités #493 #France
-
-Début : La France aura un budget avant Noël, sans vote, et ce sont les retraités et les familles qui vont régler la note. Selon franceinfo, le Rassemblement national a fait l'impasse sur une motion de censure : ni vote, ni dépôt.
-
-Fin : Et vous, à six mois de la présidentielle, qu'est-ce que ce budget vous dit de ceux qui vous gouvernent ?
+Fin : Et vous, électeurs, que retiendrez-vous au printemps : les « avancées », ou l'abattement des retraités ?

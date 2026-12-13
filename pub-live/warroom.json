@@ -2,48 +2,48 @@
  "version": 1,
  "lang": "fr",
  "edition": "france",
- "date": "2026-12-12T19:00:00.000Z",
+ "date": "2026-12-13T20:00:00.000Z",
  "wpm": 145,
- "duree": 2360.689655172414,
+ "duree": 2128.551724137931,
  "segments": [
   {
    "type": "ouverture",
    "t0": 0,
-   "t1": 95.17241379310346
+   "t1": 73.65517241379311
   },
   {
    "type": "dossier",
    "n": 1,
-   "t0": 95.17241379310346,
-   "t1": 500.68965517241384,
-   "titre": "Nîmes : tué pour une moquerie",
-   "categorie": "INSÉCURITÉ",
-   "lieu": "Nîmes · Langlade · Saint-Nazaire",
+   "t0": 73.65517241379311,
+   "t1": 484.1379310344828,
+   "titre": "Périscolaire : la mairie savait-elle ?",
+   "categorie": "SCANDALE",
+   "lieu": "Paris · écoles et crèches",
    "chiffre": {
-    "valeur": "22 ans",
-    "libelle": "Valentin, employé municipal, deux coups de couteau"
+    "valeur": "132",
+    "libelle": "animateurs suspendus en 2026, dont 52 pour violences sexuelles ou sexistes"
    },
    "faits": [
-    "Deux coups de couteau, rue du Cirque Romain, à 1 h du matin",
-    "À l'origine, selon la presse locale : une moquerie",
-    "Deux suspects de 18 ans en détention provisoire",
-    "1 500 personnes à la marche blanche de Langlade"
+    "Enquêtes ouvertes visant Emmanuel Grégoire et Anne Hidalgo",
+    "84 écoles maternelles visées par le parquet",
+    "Un animateur signalé simplement déplacé",
+    "Nouveaux soupçons depuis novembre, école Vandrezanne"
    ],
    "sources": [
     {
-     "nom": "France 3 Occitanie"
+     "nom": "Sud Radio"
     },
     {
-     "nom": "ICI Gard Lozère (Radio France)"
+     "nom": "Public Sénat"
     },
     {
-     "nom": "franceinfo"
+     "nom": "Europe 1"
     },
     {
-     "nom": "Boulevard Voltaire"
+     "nom": "Assemblée nationale (question écrite)"
     }
    ],
-   "teaser": "Deux coups de couteau, rue du Cirque Romain, à 1 h du matin",
+   "teaser": "Enquêtes ouvertes visant Emmanuel Grégoire et Anne Hidalgo",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
@@ -69,39 +69,33 @@
   {
    "type": "dossier",
    "n": 2,
-   "t0": 500.68965517241384,
-   "t1": 927.3103448275863,
-   "titre": "Mort de Quentin : « Supp la conv stp »",
-   "categorie": "SCANDALE",
-   "lieu": "Lyon · Assemblée nationale",
+   "t0": 484.1379310344828,
+   "t1": 785.3793103448277,
+   "titre": "Mbappé : la violence commandée sur Snapchat",
+   "categorie": "INSÉCURITÉ",
+   "lieu": "Villepinte · Yvelines · Seine-Maritime",
    "chiffre": {
-    "valeur": "82 %",
-    "libelle": "des sondés veulent la démission du député Arnault (CSA)"
+    "valeur": "26",
+    "libelle": "cibles fortunées sur la liste d'un détenu de 18 ans"
    },
    "faits": [
-    "Quentin Deranque, 23 ans, mort après un lynchage à Lyon",
-    "Deux ex-collaborateurs du député mis en examen",
-    "Messages attribués au député : « Supp la conv stp »",
-    "Arnault : « Je ne suis responsable de rien »"
+    "Six adolescents de 15 à 18 ans interpellés le 30 novembre",
+    "Ordres donnés depuis la prison de Villepinte",
+    "L'adresse de Kylian Mbappé sur la liste",
+    "Europol : la « violence-as-a-service »"
    ],
    "sources": [
     {
-     "nom": "Le Figaro (4 décembre)"
+     "nom": "Euronews / Le Parisien"
     },
     {
-     "nom": "Mediapart (8 décembre)"
+     "nom": "Europe 1"
     },
     {
-     "nom": "AFP"
-    },
-    {
-     "nom": "Ouest-France"
-    },
-    {
-     "nom": "Sondage CSA pour CNews, Europe 1 et le JDD (10-11 décembre)"
+     "nom": "ODS Radio"
     }
    ],
-   "teaser": "Quentin Deranque, 23 ans, mort après un lynchage à Lyon",
+   "teaser": "Six adolescents de 15 à 18 ans interpellés le 30 novembre",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
@@ -127,45 +121,39 @@
   {
    "type": "dossier",
    "n": 3,
-   "t0": 927.3103448275863,
-   "t1": 1282.7586206896553,
-   "titre": "Votre dossier médical sur le dark web",
-   "categorie": "CYBER",
-   "lieu": "Bordeaux · Paris · France entière",
+   "t0": 785.3793103448277,
+   "t1": 1264.1379310344828,
+   "titre": "RN : il sauve Lecornu, son passé le rattrape",
+   "categorie": "POLITIQUE",
+   "lieu": "Assemblée nationale · Paris",
    "chiffre": {
-    "valeur": "4 millions",
-    "libelle": "de patients du CHU de Bordeaux exposés"
+    "valeur": "1 000 €",
+    "libelle": "le plafond de l'abattement des retraités que le RN laisse passer"
    },
    "faits": [
-    "Près de 4 millions de patients : données médicales publiées",
-    "Ministères de la Santé et du Travail : intrusion révélée 5 jours après",
-    "Laboratoires, oxygène à domicile, opticiens : la liste s'allonge",
-    "Escroqueries : le CHU lui-même met en garde"
+    "« Mieux vaut un mauvais budget que pas de budget du tout »",
+    "Chatillon et Loustau mis en examen le 4 décembre",
+    "Écrits antisémites attribués à Bardella, qui conteste",
+    "Pas de censure, au nom des marchés financiers"
    ],
    "sources": [
     {
-     "nom": "CHU de Bordeaux (point de situation du 4 décembre)"
+     "nom": "LCP"
     },
     {
-     "nom": "DSIH"
+     "nom": "Public Sénat"
     },
     {
-     "nom": "Sud Radio / AFP"
+     "nom": "AFP"
     },
     {
-     "nom": "Gènéthique"
+     "nom": "Mediapart / Le Monde"
     },
     {
-     "nom": "Clubic / franceinfo"
-    },
-    {
-     "nom": "cyberattaque.org"
-    },
-    {
-     "nom": "Assemblée nationale (question écrite n° 13530)"
+     "nom": "Le Temps"
     }
    ],
-   "teaser": "Près de 4 millions de patients : données médicales publiées",
+   "teaser": "« Mieux vaut un mauvais budget que pas de budget du tout »",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
@@ -191,42 +179,42 @@
   {
    "type": "dossier",
    "n": 4,
-   "t0": 1282.7586206896553,
-   "t1": 1653.1034482758623,
-   "titre": "Budget : les retraités paient la survie du gouvernement",
-   "categorie": "ARGENT",
-   "lieu": "Paris · Assemblée nationale · Sénat",
+   "t0": 1264.1379310344828,
+   "t1": 1498.7586206896551,
+   "titre": "Delogu, Le Pen : condamnés, mais toujours là",
+   "categorie": "JUSTICE",
+   "lieu": "Marseille · Paris",
    "chiffre": {
-    "valeur": "91 Md€",
-    "libelle": "rien que pour payer les intérêts de la dette en 2027"
+    "valeur": "16 déc.",
+    "libelle": "la Cour de cassation examine le dossier Le Pen"
    },
    "faits": [
-    "49.3 : le RN renonce à la censure, Lecornu reste",
-    "Abattement de 10 % des retraités plafonné à 1 000 €",
-    "Réduction d'impôt pour enfant scolarisé supprimée",
-    "Dette : 121,7 % du PIB, 91,2 milliards d'intérêts"
+    "Delogu : 2 ans avec sursis, inéligibilité non immédiate",
+    "Le parquet demandait 5 ans d'inéligibilité immédiate",
+    "Le Pen : 15 mois d'inéligibilité ferme, déjà purgés",
+    "Pourvoi en cassation : la condamnation suspendue"
    ],
    "sources": [
     {
-     "nom": "franceinfo"
+     "nom": "AFP"
+    },
+    {
+     "nom": "i24News"
+    },
+    {
+     "nom": "Euronews"
+    },
+    {
+     "nom": "LCP"
     },
     {
      "nom": "Public Sénat"
     },
     {
-     "nom": "Atlasinfo / AFP"
-    },
-    {
-     "nom": "Sénat — rapport sur le PLF 2027"
-    },
-    {
-     "nom": "Ouest-France"
-    },
-    {
-     "nom": "Yahoo / BFMTV"
+     "nom": "Europe 1"
     }
    ],
-   "teaser": "49.3 : le RN renonce à la censure, Lecornu reste",
+   "teaser": "Delogu : 2 ans avec sursis, inéligibilité non immédiate",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
@@ -242,67 +230,63 @@
     {
      "ecran": 15,
      "focus": 1
-    },
-    {
-     "ecran": 16,
-     "focus": 2
     }
    ]
   },
   {
    "type": "dossier",
    "n": 5,
-   "t0": 1653.1034482758623,
-   "t1": 1927.034482758621,
-   "titre": "JO 2024 : les billets des élus",
-   "categorie": "SCANDALE",
-   "lieu": "Île-de-France · Région",
+   "t0": 1498.7586206896551,
+   "t1": 1774.344827586207,
+   "titre": "Bercy piraté, personne ne paie",
+   "categorie": "CYBER",
+   "lieu": "Bercy · DGFiP",
    "chiffre": {
-    "valeur": "6 436",
-    "libelle": "billets sans bénéficiaire connu, selon l'opposition"
+    "valeur": "680 000",
+    "libelle": "contribuables exposés selon la presse"
    },
    "faits": [
-    "55 870 billets des Jeux pour la Région Île-de-France",
-    "Chambre régionale des comptes : « opacité, source de dérives »",
-    "Billets onéreux pour une part marginale, notamment des élus",
-    "« Près de 300 000 euros dans la nature », selon l'opposition"
+    "Mise en demeure de la CNIL rendue publique le 3 décembre",
+    "Alerte syndicale le 18 juin : « sous contrôle »",
+    "« Pas même un responsable cybersécurité » (syndicat)",
+    "Trésor visé les 9-10 décembre (une seule source)"
    ],
    "sources": [
     {
-     "nom": "Chambre régionale des comptes d'Île-de-France (rapport du 11 décembre)"
+     "nom": "Le Monde Informatique"
     },
     {
-     "nom": "franceinfo"
+     "nom": "AFP"
     },
     {
-     "nom": "France 3 Paris Île-de-France"
+     "nom": "IFRAP"
     },
     {
-     "nom": "Sud Radio"
+     "nom": "Slate"
     },
     {
-     "nom": "France Mag"
+     "nom": "Afreeque (source unique)"
     }
    ],
-   "teaser": "55 870 billets des Jeux pour la Région Île-de-France",
+   "teaser": "Mise en demeure de la CNIL rendue publique le 3 décembre",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
    "ecrans": [
     {
-     "ecran": 17,
+     "ecran": 16,
      "focus": null
     },
     {
-     "ecran": 18,
+     "ecran": 17,
      "focus": 0
     },
     {
-     "ecran": 19,
+     "ecran": 18,
      "focus": 1
     },
     {
-     "ecran": 20,
+     "ecran": 19,
      "focus": 2
     }
    ]
@@ -310,67 +294,69 @@
   {
    "type": "dossier",
    "n": 6,
-   "t0": 1927.034482758621,
-   "t1": 2257.241379310345,
-   "titre": "Poutine attend l'après-Macron",
-   "categorie": "GÉOPOLITIQUE",
-   "lieu": "Moscou · Kaliningrad · Paris",
+   "t0": 1774.344827586207,
+   "t1": 2018.0689655172414,
+   "titre": "Taxe sucre : les industriels gagnent",
+   "categorie": "SANTÉ",
+   "lieu": "Assemblée nationale",
    "chiffre": {
-    "valeur": "2027",
-    "libelle": "la présidentielle française que regarde le Kremlin"
+    "valeur": "75 %",
+    "libelle": "des enfants de 4 à 7 ans dépassent les repères de sucre"
    },
    "faits": [
-    "Poutine prêt à « rétablir des relations pleines et entières » avec la France",
-    "Il évoque des candidats « prêts » à renouer avec Moscou",
-    "Le Kremlin accuse Paris et Londres de viser Kaliningrad",
-    "Paris et Londres démentent"
+    "Taxe annoncée le 30 septembre : 200 M€ attendus",
+    "Supprimée par les députés le 22 octobre",
+    "Allégée dans la version finale",
+    "Royaume-Uni 2018 : les recettes ont changé"
    ],
    "sources": [
     {
-     "nom": "franceinfo / France 2 (Angélique Forget)"
+     "nom": "franceinfo"
     },
     {
-     "nom": "Le JDD"
+     "nom": "LCP"
     },
     {
-     "nom": "OJIM"
+     "nom": "AFP"
+    },
+    {
+     "nom": "Economie Matin"
+    },
+    {
+     "nom": "Moneyvox"
     }
    ],
-   "teaser": "Poutine prêt à « rétablir des relations pleines et entières » avec la France",
+   "teaser": "Taxe annoncée le 30 septembre : 200 M€ attendus",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
    "ecrans": [
     {
-     "ecran": 21,
+     "ecran": 20,
      "focus": null
     },
     {
-     "ecran": 22,
+     "ecran": 21,
      "focus": 0
     },
     {
-     "ecran": 23,
+     "ecran": 22,
      "focus": 1
-    },
-    {
-     "ecran": 24,
-     "focus": 2
     }
    ]
   },
   {
    "type": "cloture",
-   "t0": 2257.241379310345,
-   "t1": 2360.689655172414
+   "t0": 2018.0689655172414,
+   "t1": 2128.551724137931
   }
  ],
  "ticker": [
-  "Nîmes : tué pour une moquerie",
-  "Mort de Quentin : « Supp la conv stp »",
-  "Votre dossier médical sur le dark web",
-  "Budget : les retraités paient la survie du gouvernement",
-  "JO 2024 : les billets des élus",
-  "Poutine attend l'après-Macron"
+  "Périscolaire : la mairie savait-elle ?",
+  "Mbappé : la violence commandée sur Snapchat",
+  "RN : il sauve Lecornu, son passé le rattrape",
+  "Delogu, Le Pen : condamnés, mais toujours là",
+  "Bercy piraté, personne ne paie",
+  "Taxe sucre : les industriels gagnent"
  ]
 }
