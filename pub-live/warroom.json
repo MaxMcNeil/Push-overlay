@@ -4,7 +4,7 @@
  "edition": "france",
  "date": "2026-12-13T20:00:00.000Z",
  "wpm": 145,
- "duree": 1859.9999999999998,
+ "duree": 1838.896551724138,
  "segments": [
   {
    "type": "ouverture",
@@ -15,7 +15,7 @@
    "type": "dossier",
    "n": 1,
    "t0": 74.89655172413794,
-   "t1": 444.41379310344826,
+   "t1": 429.9310344827586,
    "titre": "Sarkozy : 5 ans ferme… et libre",
    "categorie": "JUSTICE",
    "lieu": "Cour d'appel de Paris",
@@ -72,8 +72,8 @@
   {
    "type": "dossier",
    "n": 2,
-   "t0": 444.41379310344826,
-   "t1": 685.2413793103448,
+   "t0": 429.9310344827586,
+   "t1": 664.1379310344828,
    "titre": "Air France fait plier l'État, pas les retraités",
    "categorie": "ARGENT",
    "lieu": "Roissy · Sénat",
@@ -126,8 +126,8 @@
   {
    "type": "dossier",
    "n": 3,
-   "t0": 685.2413793103448,
-   "t1": 986.4827586206895,
+   "t0": 664.1379310344828,
+   "t1": 965.3793103448277,
    "titre": "Mbappé : la violence commandée sur Snapchat",
    "categorie": "INSÉCURITÉ",
    "lieu": "Villepinte · Yvelines · Seine-Maritime",
@@ -178,8 +178,8 @@
   {
    "type": "dossier",
    "n": 4,
-   "t0": 986.4827586206895,
-   "t1": 1247.1724137931033,
+   "t0": 965.3793103448277,
+   "t1": 1226.0689655172414,
    "titre": "Débrancher CNews : la guerre des médias",
    "categorie": "LIBERTÉS",
    "lieu": "Paris · France entière",
@@ -229,8 +229,8 @@
   {
    "type": "dossier",
    "n": 5,
-   "t0": 1247.1724137931033,
-   "t1": 1509.1034482758619,
+   "t0": 1226.0689655172414,
+   "t1": 1488,
    "titre": "Antisémitisme : l'arme de la présidentielle",
    "categorie": "POLITIQUE",
    "lieu": "LFI · RN · Présidentielle 2027",
@@ -287,8 +287,8 @@
   {
    "type": "dossier",
    "n": 6,
-   "t0": 1509.1034482758619,
-   "t1": 1742.8965517241377,
+   "t0": 1488,
+   "t1": 1721.7931034482758,
    "titre": "Les Écologistes vendus pour 95 sièges ?",
    "categorie": "POLITIQUE",
    "lieu": "Présidentielle 2027",
@@ -340,8 +340,8 @@
   },
   {
    "type": "cloture",
-   "t0": 1742.8965517241377,
-   "t1": 1859.9999999999998
+   "t0": 1721.7931034482758,
+   "t1": 1838.896551724138
   }
  ],
  "ticker": [

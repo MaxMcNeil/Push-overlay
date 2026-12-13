@@ -31,19 +31,3 @@ Mediapart vise les comptes Facebook de Mélenchon et des écrits attribués à B
 #Antisémitisme #Mélenchon #Bardella #France
 
 > Mélenchon et Bardella, les deux camps rattrapés par des accusations d'antisémitisme. Mais regardez le mécanisme. Chaque camp dénonce l'antisémitisme de l'autre, et défend le sien comme une erreur ou un complot. Et pendant ce temps, l'antisémitisme réel, celui qui vise des Français juifs dans la rue, à l'école, sur les réseaux, devient une arme de campagne au lieu d'être un combat commun.
-
-## 📼 VA — Sarkozy : 5 ans ferme pour un pacte avec Kadhafi… et toujours libre
-Le 30 novembre, la cour d'appel de Paris condamne Nicolas Sarkozy à cinq ans ferme pour association de malfaiteurs : un « pacte corruptif » avec Kadhafi selon la cour. Pas de mandat de dépôt, mais privé de droit de vote pour avril 2027. La tente de Kadhafi en 2007, la guerre de 2011, et le précédent Chirac.
-#Sarkozy #Kadhafi #Justice #France
-
-Début : Un ancien président de la République condamné à cinq ans de prison ferme pour avoir noué un pacte avec la dictature de Kadhafi… et il ne dormira pas en prison, mais il ne pourra pas voter en avril.
-
-Fin : Je vous pose la question : un ancien président condamné pour un pacte avec une dictature doit-il pouvoir échapper à la prison en attendant la cassation, alors qu'un citoyen ordinaire n'aurait pas ce luxe ?
-
-## 📼 VB — Air France fait plier l'État en 4 jours, les retraités paient
-Les pilotes menacent Noël, le gouvernement renonce à fiscaliser leurs indemnités de départ. Les retraités, eux, gardent leur abattement plafonné. 1995, 2019 : la loi de la capacité de nuisance.
-#AirFrance #Retraités #Impôts #France
-
-Début : Les pilotes d'Air France menaçaient de bloquer Noël, et le gouvernement a reculé en quelques jours ; les retraités, eux, n'ont rien bloqué, et leur abattement fiscal reste plafonné. Selon franceinfo, samedi 12 décembre, les pilotes d'Air France ont levé leur préavis de grève de Noël après l'abandon de la fiscalisation de leurs indemnités de fin de carrière.
-
-Fin : Et si les retraités pouvaient faire grève, combien de temps leur abattement serait-il resté plafonné ?
