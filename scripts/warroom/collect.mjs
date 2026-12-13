@@ -88,7 +88,8 @@ async function googleNews() {
 // Google Actualités sur 7 jours, regroupé par sujet : gardé si ≥ 5 médias différents en ont parlé dans la semaine ET qu'au moins un
 // article date de moins de 36 h (un FAIT NOUVEAU, pas une vieille affaire réchauffée). WARROOM_SEMAINE=0 pour couper.
 const Q_SEMAINE = ["mis en examen", "révélations", "scandale", "polémique", "démission", "garde à vue", "enquête ouverte", "Assemblée nationale",
-  "Sénat", "gouvernement", "budget", "impôts", "retraites", "Cour des comptes", "marche blanche", "tué", "cyberattaque", "Kremlin France", "Élysée", "député"];
+  "Sénat", "gouvernement", "budget", "impôts", "retraites", "Cour des comptes", "marche blanche", "cyberattaque", "Kremlin France", "Élysée", "député",
+  "Rassemblement national", "La France insoumise", "Marine Le Pen", "Mélenchon", "Lecornu", "Retailleau", "Bardella", "motion de censure", "condamné inéligibilité", "parquet national financier"];
 const VIDES_S = new Set("le la les de des du un une et en au aux a à pour sur par dans avec qui que quoi est sont après avant contre plus son sa ses leur leurs ce cette ces il elle ils elles on se ne pas d l qu y été être fait faire selon face entre sans sous vers chez lors dont comme mais ou où".split(" "));
 const motsS = (t) => String(t).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 3 && !VIDES_S.has(w));
 export function regrouperSemaine(items) {
