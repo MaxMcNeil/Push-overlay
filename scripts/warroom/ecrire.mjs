@@ -288,10 +288,11 @@ ${blocs}`, { temperature: 0.1, maxTokens: 5000 });
 // parce qu'ils sont DANS les sources, au lieu d'être écrits de mémoire puis retirés. WARROOM_FOND=0 pour couper.
 const FOND_OFF = String(process.env.WARROOM_FOND ?? "1").trim() === "0";
 async function fondPresse(g, deja = []) {
-  const noms = [...new Set((g.items.slice(0, 6).map((x) => x.titre).join(" ").match(/(?<!\p{L})\p{Lu}[\p{L}'’-]{2,}/gu) || [])
-    .filter((w) => !MAJ_COURANTS.has(plat(w))))].slice(0, 4);
-  const cle = (g.note?.evenement || "").split(/\s+/).slice(0, 8).join(" ");
-  const q = noms.length >= 2 ? noms.join(" ") : cle || mots(g.items[0].titre).slice(0, 5).join(" ");
+  const noms = [...new Set(g.items.slice(0, 6).flatMap((x) => (String(x.titre).replace(/^\s*\S+/, "").match(/(?<!\p{L})\p{Lu}[\p{L}'’-]{3,}/gu) || []))
+    .filter((w) => !MAJ_COURANTS.has(plat(w))))].slice(0, 3);
+  const cle = mots(String(g.note?.evenement || "")).slice(0, 6).join(" ");
+  const q = cle && noms.length ? `${noms.join(" ")} ${mots(String(g.note?.evenement || "")).filter((m) => !noms.some((n) => plat(n) === m)).slice(0, 2).join(" ")}`.trim()
+    : cle || noms.join(" ") || mots(g.items[0].titre).slice(0, 5).join(" ");
   if (!q) return "";
   const lignes = [], vus = new Set(g.items.map((x) => plat(x.titre).slice(0, 60)));
   try {        // Google Actualités, 30 jours : les titres datés racontent la chronologie de l'affaire
@@ -484,15 +485,17 @@ Leçon proposée : ${c.lecon || "—"}
 3) "force" : 1 (parallèle discutable), 2 (bon), 3 (évident : le MÊME mécanisme, qu'un historien validerait sans hésiter). Dans le doute, 1.
    Refuse (pertinent=false) tout parallèle qui assimile des personnes actuelles (suspects, élus, victimes) à un coupable historique ;
    un fait divers peut être rapproché d'une VAGUE du même type et de la politique qui y a répondu, jamais d'un attentat ou d'un crime d'État.
+   Garde les NOMS PROPRES tels qu'écrits dans l'extrait (même s'il est en anglais) ; écris les nombres en chiffres.
 4) "type" : ce que le précédent APPREND sur la suite de ce dossier, en une phrase (la leçon, pas un résumé).
 5) "repere" : 1 à 3 mots-clés (minuscules) par lesquels un texte le nommerait (ex. un nom de lieu ou de personne de l'extrait).
 Réponds : {"fait": "…", "pertinent": true, "force": 2, "type": "…", "repere": ["…"]}`, { maxTokens: 500, depart: 1, temperature: 0.1, tours: 2 });
     } catch { continue; }
     const fait = LATIN(String(j.fait || "").trim()), ext = plat(w.extrait), extN = chiffres(w.extrait);
-    const noms = (fait.replace(/^\s*\S+/, "").match(/\b\p{Lu}[\p{L}’'-]{2,}/gu) || []).flatMap((m) => plat(m).split(" ")).filter((x) => x && !MAJ_COURANTS.has(x));
+    const noms = (fait.replace(/^\s*\S+/, "").match(/\b\p{Lu}[\p{L}’'-]{2,}/gu) || []).flatMap((m) => plat(m).split(" ")).filter((x) => x && x.length >= 4 && !MAJ_COURANTS.has(x));
+    const nomsOk = !noms.length || noms.filter((x) => ext.includes(x)).length >= Math.ceil(noms.length * 0.7);   // page anglaise : noms de pays/lieux traduits tolérés
     const repere = (Array.isArray(j.repere) ? j.repere : []).map((x) => plat(x)).filter((x) => x.length >= 3 && (ext.includes(x) || plat(fait).includes(x))).slice(0, 3);
     const sain = j.pertinent === true && Number(j.force) >= 2 && fait.length >= 40 && /\b(1[5-9]|20)\d\d\b/.test(fait) && repere.length
-      && chiffres(fait).every((x) => extN.includes(x)) && noms.every((x) => ext.includes(x)) && !NOUS.test(fait);
+      && chiffres(fait).every((x) => extN.includes(x)) && nomsOk && !NOUS.test(fait);
     log(`    précédent hors catalogue « ${w.titre} » : ${sain ? "retenu" : "écarté"}${sain ? "" : j.pertinent === false ? " (parallèle non pertinent)" : " (non vérifiable dans la page)"}`);
     if (sain) out.push({ nom: w.titre, repere, mots: [], forts: [], type: String(j.type || c.mecanisme || "").trim(), fait: `${fait} (Source : Wikipédia, article « ${w.titre} ».)`, obligatoire: true, dynamique: true });
   }
@@ -1040,7 +1043,7 @@ ${g.texte}`, { maxTokens: 3500, depart, temperature: 0.4 });
 //  b) un précédent retenu est jugé par une AUTRE IA que l'autrice : parallèle valable ou non ; non → ses phrases sont retirées ;
 //  c) un précédent OBLIGATOIRE oublié → 1 à 2 phrases ajoutées (revérifiées) juste avant « Le NON du jour ».
 async function controlerPrecedents(texte, g, depart, victimes) {
-  const retenus = g.precedents || [];
+  const retenus = g.precedents || [], horsSujet = new Set();
   const sans = (tx, f) => phrases(tx).filter((p) => !cite(p, f)).join(" ");
   for (const f of catalogue()) if (!retenus.some((r) => r.nom === f.nom) && cite(texte, f)) { texte = sans(texte, f); log(`    précédent hors sujet retiré : ${f.nom}`); }
   for (const f of retenus.filter((r) => cite(texte, r))) {
@@ -1051,10 +1054,10 @@ Le parallèle est-il PERTINENT : EXACTEMENT le même mécanisme (${f.type}), pas
 
 DOSSIER :
 ${texte}`, { maxTokens: 400, depart: depart + 1, temperature: 0.1, tours: 1 });
-      if (j.pertinent === false) { texte = sans(texte, f); log(`    précédent jugé hors sujet, retiré : ${f.nom} (${String(j.raison || "").slice(0, 80)})`); }
+      if (j.pertinent === false) { horsSujet.add(f.nom); texte = sans(texte, f); log(`    précédent jugé hors sujet, retiré : ${f.nom} (${String(j.raison || "").slice(0, 80)})`); }
     } catch {}
   }
-  for (const f of retenus.filter((r) => r.obligatoire && !cite(texte, r))) {
+  for (const f of retenus.filter((r) => r.obligatoire && !horsSujet.has(r.nom) && !cite(texte, r))) {
     try {
       const j = await ia(`Tu écris pour un live YouTube d'actualité (« ${ED.chaine} »), ton indigné et direct. Réponds en JSON valide.`,
         `Écris 1 à 2 phrases (35 mots max) qui rappellent ce précédent et posent le parallèle avec le dossier, sous forme de question
@@ -1566,7 +1569,7 @@ async function main() {
   // QUALITÉ : au plus WARROOM_MAX_FAITS_DIVERS (3) faits divers / insolites parmi les dossiers écrits — le public vient pour la
   // politique, l'argent, le pouvoir ; les autres passent en toute dernière réserve (écrits seulement s'il manque des dossiers)
   const { gardes: fdGardes, ecartes: fdEcartes } = plafonnerFaitsDivers([...autres.slice(0, avant), ...rad, ...autres.slice(avant)],
-    Math.max(0, Number(process.env.WARROOM_MAX_FAITS_DIVERS ?? 3)));
+    Math.max(0, Number(process.env.WARROOM_MAX_FAITS_DIVERS ?? 2)));
   const retenus = [...fdGardes, ...fdEcartes];
   if (fdEcartes.length) log(`  ${fdEcartes.length} fait(s) divers au-delà du plafond → dernière réserve : ${fdEcartes.slice(0, 5).map((g) => String(g.note?.evenement || g.items[0]?.titre || "").slice(0, 50)).join(" ; ")}`);
   const nR = retenus.filter(radioSeule).length;
