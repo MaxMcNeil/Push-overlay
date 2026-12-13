@@ -253,6 +253,8 @@ jobs:
             output/EXPLAINER.md
             output/youtube-metadata.txt
             output/youtube.json
+            output/post-communaute.txt
+            output/communaute.json
             output/research/*.txt
           if-no-files-found: error
           retention-days: 2
@@ -415,6 +417,11 @@ jobs:
           for f in premiere direct; do [ -s "output/miniature-$f.jpg" ] && { mv "output/miniature-$f.jpg" "output/miniature-$f-$STAMP.jpg"; FILES+=("output/miniature-$f-$STAMP.jpg"); }; done
           # fiche YouTube (titre, description, tags, hashtags) : jointe au résultat — le workflow du live la reprend telle quelle
           [ -s output/youtube-metadata.txt ] && FILES+=("output/youtube-metadata.txt") || echo "::warning::Fiche YouTube absente : le live gardera son titre habituel."
+          # 📣 post Communauté à publier ~1 h avant le direct (YouTube Studio → Créer → Post) : texte + image carrée
+          if [ -s output/post-communaute.txt ]; then
+            [ -s output/communaute.json ] && { timeout 150 node scripts/communaute/post.mjs carte output || true; }
+            for f in post-communaute.txt post-communaute.jpg post-communaute.png; do [ -s "output/$f" ] && FILES+=("output/$f"); done
+          fi
           EXTRA=(); [ -s "output/research/download search pour montages.txt" ] && EXTRA=("output/research/download search pour montages.txt#download search pour montages.txt")
           for x in "${FILES[@]}"; do [ "$(stat -c %s "$x")" -lt 2000000000 ] || { echo "::error::$(basename "$x") dépasse 2 Go (limite des releases)."; exit 1; }; done
           { echo "Vidéo générée à partir de la voix « ${SRC_TAG:-lien} » — run [#${{ github.run_number }}](https://github.com/$REPO/actions/runs/${{ github.run_id }})"; echo; head -n 300 output/EXPLAINER.md; } > /tmp/notes.md

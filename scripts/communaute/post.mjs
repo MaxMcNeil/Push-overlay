@@ -13,6 +13,17 @@ const AR = (lang) => lang === "ar";
 const net = (s) => String(s || "").replace(/\s+/g, " ").trim();
 const puce = (x) => `▶ ${net(x)}`;
 
+const LIB = {
+  fr: { haut: "🔴 EN DIRECT DANS 1 HEURE", fait: "Ce que personne ne vous dit : ", soir: "Ce soir :", fin: "… et un dernier dossier, gardé pour la fin.",
+    cloche: "Activez la cloche 🔔 pour être prévenu dès le lancement.", replay: "📺 Le replay du live est en ligne sur la chaîne.",
+    forts: "Les moments forts :", prog: "Au programme :", q: "Quel dossier vous a le plus révolté, et pourquoi ?" },
+  en: { haut: "🔴 LIVE IN 1 HOUR", fait: "What nobody tells you: ", soir: "Tonight:", fin: "… and one last story, kept for the end.",
+    cloche: "Turn on the bell 🔔 to be notified when we go live.", replay: "📺 The replay of the live is now on the channel.",
+    forts: "Key moments:", prog: "On the agenda:", q: "Which story made you the angriest, and why?" },
+  it: { haut: "🔴 IN DIRETTA TRA 1 ORA", fait: "Quello che nessuno vi dice: ", soir: "Stasera:", fin: "… e un ultimo dossier, tenuto per la fine.",
+    cloche: "Attivate la campanella 🔔 per essere avvisati all'inizio.", replay: "📺 Il replay della diretta è online sul canale.",
+    forts: "I momenti forti:", prog: "In programma:", q: "Quale dossier vi ha indignato di più, e perché?" },
+};
 // ------------------------------------------------------------------ AVANT le live
 export function postAvant({ lang = "fr", titre = "", accroche = "", question = "", teaser = "", chiffre = null, dossiers = [] } = {}) {
   const liste = dossiers.map(net).filter(Boolean);
@@ -33,18 +44,19 @@ export function postAvant({ lang = "fr", titre = "", accroche = "", question = "
       "فعّلوا الجرس 🔔 حتى لا يفوتكم البث.",
     ].join("\n");
   }
+  const T = LIB[lang] || LIB.fr;
   return [
-    "🔴 EN DIRECT DANS 1 HEURE",
+    T.haut,
     "",
     net(question) || net(titre),
     "",
     ...(net(accroche) ? [net(accroche), ""] : []),
-    ...(fait ? [`Ce que personne ne vous dit : ${fait}`, ""] : []),
-    "Ce soir :",
+    ...(fait ? [`${T.fait}${fait}`, ""] : []),
+    T.soir,
     ...visibles.map(puce),
-    ...(liste.length > 2 ? ["… et un dernier dossier, gardé pour la fin."] : []),
+    ...(liste.length > 2 ? [T.fin] : []),
     "",
-    "Activez la cloche 🔔 pour être prévenu dès le lancement.",
+    T.cloche,
   ].join("\n");
 }
 
@@ -61,12 +73,13 @@ export function postApres({ lang = "fr", moments = [], dossiers = [], question =
       net(question) || "برأيكم، أي ملف من ملفات البث يطرح السؤال الأخطر، ولماذا؟",
     ].join("\n");
   }
+  const T = LIB[lang] || LIB.fr;
   return [
-    "📺 Le replay du live est en ligne sur la chaîne.",
+    T.replay,
     "",
-    ...(net(teaser) ? [`Ce que personne ne vous dit : ${net(teaser)}`, ""] : []),
-    ...(m.length ? ["Les moments forts :", ...m.map(puce), ""] : d.length ? ["Au programme :", ...d.map(puce), ""] : []),
-    net(question) || "Quel dossier vous a le plus révolté, et pourquoi ?",
+    ...(net(teaser) ? [`${T.fait}${net(teaser)}`, ""] : []),
+    ...(m.length ? [T.forts, ...m.map(puce), ""] : d.length ? [T.prog, ...d.map(puce), ""] : []),
+    net(question) || T.q,
   ].join("\n");
 }
 
@@ -78,11 +91,11 @@ function chromePath() {
 }
 export function carteHtml({ lang = "fr", chaine = "", ligne = "", chiffre = null, logo = null } = {}) {
   const ar = AR(lang);
-  const haut = ar ? "🔴 بث مباشر بعد ساعة" : "🔴 EN DIRECT DANS 1 HEURE";
+  const haut = ar ? "🔴 بث مباشر بعد ساعة" : (LIB[lang] || LIB.fr).haut;
   const L = net(ligne);
   const taille = L.length > 90 ? 54 : L.length > 60 ? 64 : 76;
   const logoTag = logo && existsSync(logo) ? `<img class="logo" src="file://${path.resolve(logo)}">` : "";
-  return `<!doctype html><html lang="${ar ? "ar" : "fr"}" dir="${ar ? "rtl" : "ltr"}"><head><meta charset="utf-8"><style>
+  return `<!doctype html><html lang="${ar ? "ar" : lang}" dir="${ar ? "rtl" : "ltr"}"><head><meta charset="utf-8"><style>
 *{margin:0;box-sizing:border-box}
 body{width:1080px;height:1080px;overflow:hidden;background:radial-gradient(circle at 30% 20%,#3a0a0a 0%,#120303 55%,#050101 100%);
  color:#fff;font-family:${ar ? "'Noto Naskh Arabic','Noto Sans Arabic','DejaVu Sans'," : ""}'Inter','Noto Sans','DejaVu Sans',Arial,sans-serif;padding:80px;display:flex;flex-direction:column}

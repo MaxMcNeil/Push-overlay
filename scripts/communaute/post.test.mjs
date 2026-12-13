@@ -28,3 +28,7 @@ test("carte : échappe le HTML, RTL en arabe", () => {
   assert.ok(carteHtml({ ligne: "<b>x</b>" }).includes("&lt;b&gt;x&lt;/b&gt;"));
   assert.ok(carteHtml({ lang: "ar", ligne: "س" }).includes('dir="rtl"'));
 });
+test("avant EN / IT : bonne langue", () => {
+  assert.match(postAvant({ lang: "en", titre: "T", dossiers: ["a"] }), /^🔴 LIVE IN 1 HOUR/);
+  assert.match(postApres({ lang: "it" }), /replay della diretta/);
+});
