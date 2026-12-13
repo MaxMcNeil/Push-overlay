@@ -12,27 +12,48 @@
   {
    "id": "S1",
    "dossier": 1,
-   "titre_dossier": "Périscolaire : la mairie savait-elle ?",
-   "texte": "Périscolaire : cent trente-deux animateurs suspendus à Paris, et ce n'est pas qu'une affaire parisienne. Une question écrite déposée à l'Assemblée nationale le rappelle : selon l'enquête de Cash Investigation diffusée le 29 janvier 2026, les accusations d'agressions sexuelles par des animateurs se sont multipliées à Paris et dans toutes les régions. Et la même question cite un cas documenté : un animateur signalé pour violences psychologiques, simplement déplacé vers un autre établissement le 12 décembre 2025, et finalement mis en cause. Déplacé. Pas écarté.",
-   "titre": "Signalé… puis simplement déplacé",
-   "description": "Selon une question écrite à l'Assemblée nationale, un animateur signalé pour violences psychologiques a été déplacé vers une autre école, puis mis en cause.",
+   "titre_dossier": "Sarkozy : 5 ans ferme… et libre",
+   "texte": "Nicolas Sarkozy condamné en appel à cinq ans de prison ferme. Mais regardez maintenant le paradoxe. La cour n'a délivré aucun mandat de dépôt. Selon Public Sénat, Nicolas Sarkozy devrait former un pourvoi en cassation, qui est suspensif : il évitera la prison en attendant. En revanche, selon le360, la cour a assorti d'exécution immédiate cinq ans de privation du droit de vote. Résultat : un ancien président qui ne pourra pas voter à la présidentielle d'avril 2027.",
+   "titre": "Sarkozy : 5 ans ferme, mais pas de prison",
+   "description": "Condamné en appel à cinq ans ferme pour association de malfaiteurs, sans mandat de dépôt, mais privé de droit de vote pour avril 2027.",
    "hashtags": [
-    "#Périscolaire",
-    "#Omerta",
-    "#Écoles",
+    "#Sarkozy",
+    "#Kadhafi",
+    "#Justice",
     "#France"
    ],
    "tags": [
-    "périscolaire",
-    "animateurs suspendus",
-    "violences écoles",
-    "omerta",
+    "Sarkozy condamné",
+    "financement libyen",
+    "Kadhafi",
+    "cour d'appel",
     "Journal du NON"
    ]
   },
   {
    "id": "S2",
    "dossier": 2,
+   "titre_dossier": "Air France fait plier l'État, pas les retraités",
+   "texte": "Reprenons. Selon AirHelp, le 23 novembre, le Sénat vote le plafonnement de l'exonération fiscale de ces indemnités de départ des navigants à quarante-huit mille soixante euros. Selon l'intersyndicale UNSA PNC et SNPNC, ces indemnités sont aujourd'hui exonérées jusqu'à six fois le plafond annuel de la Sécurité sociale. Six fois. Faites le calcul : si le plafond de quarante-huit mille soixante euros correspond à une fois ce montant, six fois, c'est autour de deux cent quatre-vingt-huit mille euros sans impôt. La réaction est immédiate. Selon TourMaG, les syndicats de pilotes et de personnels de cabine déposent un préavis de grève du jeudi 17 décembre au samedi 26 décembre, réveillon et Noël compris. Et quelques jours plus tard, le gouvernement abandonne.",
+   "titre": "Air France bloque Noël, l'État recule",
+   "description": "Plafonnement de l'exonération des indemnités de départ des navigants voté au Sénat, préavis de grève du 17 au 26 décembre, puis abandon.",
+   "hashtags": [
+    "#AirFrance",
+    "#Grève",
+    "#Retraités",
+    "#France"
+   ],
+   "tags": [
+    "Air France grève",
+    "pilotes",
+    "indemnités fin de carrière",
+    "retraités abattement",
+    "Journal du NON"
+   ]
+  },
+  {
+   "id": "S3",
+   "dossier": 3,
    "titre_dossier": "Mbappé : la violence commandée sur Snapchat",
    "texte": "Un détenu de 18 ans aurait commandé des enlèvements sur Snapchat depuis sa cellule, avec l'adresse de Mbappé sur sa liste. Regardez le schéma, parce qu'il est en train de devenir la norme. Un donneur d'ordre en prison. Un téléphone qui n'aurait jamais dû s'y trouver. Un réseau social. Et des adolescents recrutés comme des intérimaires du crime. Europol a un nom pour ça, selon Euronews : la violence en tant que service, en anglais « violence-as-a-service ». Des organisateurs criminels sous-traitent la violence à des exécutants jeunes, jetables, qui ne connaissent même pas celui qui les paie.",
    "titre": "Mbappé sur la liste : la violence se commande sur Snapchat",
@@ -52,45 +73,44 @@
    ]
   },
   {
-   "id": "S3",
-   "dossier": 3,
-   "titre_dossier": "RN : il sauve Lecornu, son passé le rattrape",
-   "texte": "Le RN sauve le gouvernement Lecornu, et pendant ce temps, son président est rattrapé par des écrits antisémites que deux grands médias lui attribuent. Le 28 septembre, selon Euronews, Mediapart attribue à Jordan Bardella des propos antisémites et complotistes tenus dans des conversations privées entre 2013 et 2015. Le 26 novembre, selon Paris Match, Mediapart et Le Monde publient de nouveaux éléments indiquant qu'il serait bien l'auteur de ces propos. Selon le Times of Israel, Le Monde a fait certifier par un huissier qu'une conversation Facebook était « complète et non altérée ». L'auteur de ces messages s'y réfère à plusieurs reprises à l'idéologue antisémite et négationniste Alain Soral, et affirme que les ministères « les plus importants reviennent à des personnes pour qui Israël et l'intérêt bancaire priment sur les intérêts Français ». Jordan Bardella, lui, conteste depuis le début. Il parle de « faux grossiers », d'une « entreprise de persécution », et il a porté plainte en diffamation contre Mediapart. Ce soir, il est présumé innocent de tout ce qui lui est reproché, et c'est à la justice de trancher.",
-   "titre": "Bardella et les écrits que Le Monde a fait certifier",
-   "description": "Mediapart et Le Monde attribuent à Jordan Bardella des écrits antisémites de 2013 ; il conteste, parle de « faux grossiers » et a porté plainte.",
+   "id": "S4",
+   "dossier": 4,
+   "titre_dossier": "Débrancher CNews : la guerre des médias",
+   "texte": "Pour la première fois en France, une manifestation nationale a été organisée pour faire fermer une chaîne de télévision. Samedi 12 décembre, selon l'AFP reprise par Boursedirect, une coalition baptisée « CMort », qui revendique le soutien de quatre-vingt-dix organisations, a appelé à manifester dans plusieurs villes pour « débrancher » CNews. Selon le site manifsendirect, plus de quatre-vingt-dix organisations appelaient à manifester partout en France, pour réclamer le retrait de la fréquence TNT de la chaîne. Le rassemblement parisien avait lieu aux Invalides. Et selon l'AFP, les forces de l'ordre étaient présentes « pour protéger CNews et accompagner la manifestation ». Protéger une chaîne de télévision contre une manifestation. Voilà où en est le débat public en France.",
+   "titre": "Manifester pour faire fermer une chaîne",
+   "description": "« Débranchons CNews » : 90 organisations, la police présente pour protéger la chaîne. Le débat public en France en 2026.",
    "hashtags": [
-    "#Bardella",
-    "#RN",
-    "#Présidentielle2027",
+    "#CNews",
+    "#LibertéDExpression",
+    "#Médias",
     "#France"
    ],
    "tags": [
-    "Bardella",
-    "écrits antisémites",
-    "Mediapart",
-    "Le Monde",
-    "RN",
+    "CNews",
+    "Débranchons CNews",
+    "Arcom",
+    "liberté d'expression",
     "Journal du NON"
    ]
   },
   {
-   "id": "S4",
+   "id": "S5",
    "dossier": 5,
-   "titre_dossier": "Bercy piraté, personne ne paie",
-   "texte": "Le fisc français a été piraté, et la question qui tue, c'est : pouvait-on le voir venir ? Selon l'IFRAP, le risque était identifié de longue date au sein de la même direction. Dans une réponse à une question écrite publiée le 9 juin 2026, le gouvernement indiquait que la DGFiP avait renforcé la sécurité dès décembre 2025, en raison d'une activité de cybermalveillance intense. Et toujours selon l'IFRAP, une alerte syndicale du 18 juin 2026 aurait reçu pour réponse que la situation était sous contrôle. Sous contrôle. Quelques jours plus tard, selon Solutions Numériques, la première attaque survient fin juin. Selon Slate, la secrétaire générale du syndicat Solidaires Finances publiques, Sandra Demarcq, affirme : « La DGFiP ne dispose même pas d'un responsable cybersécurité ». Et selon l'IFRAP, aucune faille logicielle n'a été exploitée lors de l'attaque du fisc : l'attaquant s'est servi d'identifiants légitimes. Autrement dit, la porte n'a pas été forcée. L’attaquant avait la clé.",
-   "titre": "Bercy : « tout est sous contrôle »… puis le piratage",
-   "description": "Alerte syndicale le 18 juin, réponse « sous contrôle », première attaque fin juin. Aucune faille forcée : l'attaquant avait des identifiants légitimes.",
+   "titre_dossier": "Antisémitisme : l'arme de la présidentielle",
+   "texte": "Mélenchon et Bardella, les deux camps rattrapés par des accusations d'antisémitisme. Mais regardez le mécanisme. Chaque camp dénonce l'antisémitisme de l'autre, et défend le sien comme une erreur ou un complot. Et pendant ce temps, l'antisémitisme réel, celui qui vise des Français juifs dans la rue, à l'école, sur les réseaux, devient une arme de campagne au lieu d'être un combat commun.",
+   "titre": "Antisémitisme : chaque camp accuse l'autre",
+   "description": "Mediapart vise les comptes Facebook de Mélenchon et des écrits attribués à Bardella ; tous deux contestent. L'antisémitisme réel devient une arme de campagne.",
    "hashtags": [
-    "#Bercy",
-    "#Cyberattaque",
-    "#Fisc",
+    "#Antisémitisme",
+    "#Mélenchon",
+    "#Bardella",
     "#France"
    ],
    "tags": [
-    "DGFiP piratage",
-    "Bercy cyberattaque",
-    "CNIL mise en demeure",
-    "fuite données fisc",
+    "antisémitisme",
+    "Mélenchon Facebook",
+    "Bardella",
+    "présidentielle 2027",
     "Journal du NON"
    ]
   }
@@ -99,51 +119,52 @@
   {
    "id": "VA",
    "dossier": 1,
-   "titre_dossier": "Périscolaire : la mairie savait-elle ?",
-   "debut": "Cent trente-deux animateurs suspendus en une seule année dans les écoles de Paris, dont cinquante-deux pour des soupçons de violences sexuelles ou sexistes, et maintenant, la justice enquête sur le maire de Paris lui-même. Ce sont les chiffres donnés par la Ville.",
-   "fin": "Et qui, selon vous, devrait rendre des comptes : l'animateur seul, ou ceux qui l'ont laissé là ?",
-   "texte": "Cent trente-deux animateurs suspendus en une seule année dans les écoles de Paris, dont cinquante-deux pour des soupçons de violences sexuelles ou sexistes, et maintenant, la justice enquête sur le maire de Paris lui-même. Ce sont les chiffres donnés par la Ville. Cent trente-deux adultes à qui des parents confiaient leurs enfants chaque jour, entre la sortie de la classe et le retour à la maison. À la cantine, à la récréation, au centre de loisirs du mercredi. Le temps que les spécialistes appellent le périscolaire. Et que les parents, eux, appellent simplement : le moment où je ne suis pas là. Selon Sud Radio, la procureure de Paris, Laure Beccuau, a annoncé que des enquêtes avaient été ouvertes après plusieurs plaintes visant le maire actuel, Emmanuel Grégoire, et sa prédécesseure, Anne Hidalgo. Ce que les plaignants leur reprochent : leur inaction face aux violences que des familles imputent à des animateurs. Je le dis clairement : ce sont des enquêtes, pas des condamnations. Les élus visés sont présumés innocents, comme les animateurs mis en cause. Mais quand une procureure ouvre une enquête sur un maire de Paris pour ne pas avoir protégé des enfants, ce n'est plus un fait divers. C'est un scandale d'institution. Et la suite s'est encore aggravée. Selon Sud Radio, de nouveaux soupçons de violences sexuelles visent des animateurs du périscolaire parisien depuis novembre, malgré les contrôles renforcés depuis la rentrée. Trois agents de l'école Vandrezanne, dans le treizième arrondissement, ont été suspendus. Une enquête administrative était en cours. Autrement dit : les mesures annoncées en fanfare n'ont pas suffi. Reprenons depuis le début, parce que la chronologie est accablante. Le 29 janvier 2026, France Télévisions diffuse des images d'une école maternelle du septième arrondissement, l'école Saint-Dominique. Selon Public Sénat, on y voit une animatrice embrasser un enfant sur la bouche. La Ville de Paris suspend deux animatrices. Le 17 mai, la procureure de Paris annonce des enquêtes pour de possibles violences dans quatre-vingt-quatre écoles maternelles, une vingtaine d'écoles élémentaires et une dizaine de crèches. Quatre-vingt-quatre écoles maternelles. Selon Europe 1, seize personnes de l'école Saint-Dominique sont placées en garde à vue. En juin, le Sénat lance une commission d'enquête, dont la rapporteure est la sénatrice Agnès Evren. Et une journaliste du Parisien, Victoire Haffreingue-Moulart, publie le 21 mai un livre, « Les Rois du silence ». Pour l'écrire, selon Public Sénat, elle s'est fait embaucher dans le périscolaire d'une commune, sans justifier d'expérience particulière. Sans expérience. Elle a été embauchée. Et ce qu'elle décrit, ce sont des failles dans le recrutement et la formation. Une candidate à la mairie de Paris l'a résumé ainsi, selon Public Sénat : « Le premier qui arrive est embauché ». Périscolaire : cent trente-deux animateurs suspendus à Paris, et ce n'est pas qu'une affaire parisienne. Une question écrite déposée à l'Assemblée nationale le rappelle : selon l'enquête de Cash Investigation diffusée le 29 janvier 2026, les accusations d'agressions sexuelles par des animateurs se sont multipliées à Paris et dans toutes les régions. Et la même question cite un cas documenté : un animateur signalé pour violences psychologiques, simplement déplacé vers un autre établissement le 12 décembre 2025, et finalement mis en cause. Déplacé. Pas écarté. Déplacé. Et c'est là que je veux vous montrer ce que l'histoire nous a déjà appris, parce que ce mécanisme a un nom et un précédent. Rotherham, en Angleterre. En août 2014, un rapport indépendant, le rapport Jay, révèle qu'environ mille quatre cents enfants ont été victimes d'exploitation sexuelle dans cette ville entre 1997 et 2013. Seize ans. Les services sociaux et la police avaient reçu des alertes, à plusieurs reprises. Et rien n'a bougé. Pourquoi ? Parce que l'institution avait peur pour sa réputation, peur du scandale, peur des conséquences politiques. Après le rapport, le chef du conseil municipal a démissionné, puis le directeur général. Il a fallu un rapport indépendant, des noms, des chiffres, pour que le silence se brise. Deuxième précédent, en France cette fois. En octobre 2021, la commission indépendante sur les abus sexuels dans l'Église, la commission Sauvé, estime à environ deux cent seize mille le nombre de victimes de membres du clergé depuis 1950. Le mot qu'elle emploie : un caractère systémique. Le même mot que le maire de Paris a employé, selon Europe 1, pour parler du périscolaire. Systémique. Quand une institution elle-même dit « systémique », elle reconnaît qu'il ne s'agit pas de quelques brebis galeuses. Elle reconnaît que le système a laissé faire. Mais l'histoire nous apprend aussi l'autre leçon, et je vous la dois par honnêteté. Outreau. Entre 2001 et 2005, dans le Pas-de-Calais, des adultes sont accusés de violences sexuelles sur des enfants. Treize d'entre eux seront finalement acquittés, après des années de détention pour certains. Un fiasco judiciaire. La leçon d'Outreau, ce n'est pas qu'il ne faut pas croire les enfants. C'est que la justice doit aller jusqu'au bout, vite, sérieusement, sans étouffer et sans lyncher. Et c'est exactement ce qui manque quand une institution préfère déplacer un animateur plutôt que de le signaler. Alors regardez qui paie. Les enfants d'abord. Les parents, qui découvrent des années après. Et les animateurs honnêtes, l'immense majorité, mal payés, mal formés, qui portent aujourd'hui le soupçon de tous. Et qui ne paie pas ? Ceux qui ont recruté « le premier qui arrive ». Ceux qui ont reçu des signalements et qui ont déplacé au lieu de signaler. Ma projection est simple : tant que la responsabilité s'arrête à l'animateur, et jamais à celui qui l'a recruté et couvert, Rotherham se répétera, ici ou ailleurs. Je vous pose la question, à vous, parents et grands-parents : est-ce que vous savez qui garde vos enfants entre seize heures et dix-huit heures ? Et qui, selon vous, devrait rendre des comptes : l'animateur seul, ou ceux qui l'ont laissé là ? Et qui, selon vous, devrait rendre des comptes : l'animateur seul, ou ceux qui l'ont laissé là ?",
-   "titre": "Périscolaire : 132 animateurs suspendus, et la mairie savait",
-   "description": "132 animateurs suspendus à Paris en 2026, dont 52 pour violences sexuelles ou sexistes, des enquêtes visant Emmanuel Grégoire et Anne Hidalgo, un animateur signalé simplement déplacé. Ce que Rotherham, le rapport Sauvé et Outreau ont déjà appris sur l'omerta des institutions.",
+   "titre_dossier": "Sarkozy : 5 ans ferme… et libre",
+   "debut": "Un ancien président de la République condamné à cinq ans de prison ferme pour avoir noué un pacte avec la dictature de Kadhafi… et il ne dormira pas en prison, mais il ne pourra pas voter en avril.",
+   "fin": "Je vous pose la question : un ancien président condamné pour un pacte avec une dictature doit-il pouvoir échapper à la prison en attendant la cassation, alors qu'un citoyen ordinaire n'aurait pas ce luxe ?",
+   "texte": "Un ancien président de la République condamné à cinq ans de prison ferme pour avoir noué un pacte avec la dictature de Kadhafi… et il ne dormira pas en prison, mais il ne pourra pas voter en avril. Le 30 novembre, selon LCP, la cour d'appel de Paris a condamné Nicolas Sarkozy à cinq ans d'emprisonnement ferme, cent mille euros d'amende et cinq ans d'inéligibilité, en le reconnaissant coupable d'association de malfaiteurs. Selon le Club des juristes, la cour a confirmé la condamnation de Nicolas Sarkozy, Claude Guéant et Brice Hortefeux pour association de malfaiteurs en vue de préparer des délits de corruption. Et elle a fait plus que la première instance. Selon le Times of Israel, qui reprend l'AFP, contrairement au jugement de 2025, la cour d'appel estime que l'ancien président a bien joué un rôle actif pour nouer un « pacte corruptif » avec Mouammar Kadhafi. Les mots de la cour, rapportés par LCP, sont terribles : il a « accepté le risque de fausser le résultat de l'élection ». Et selon le Club des juristes, la cour écrit qu'il a fragilisé les institutions et pris le risque de porter atteinte à l'indépendance nationale. L'indépendance nationale. Pour un chef de l'État, il n'y a pas de mots plus graves. Nicolas Sarkozy condamné en appel à cinq ans de prison ferme. Mais regardez maintenant le paradoxe. La cour n'a délivré aucun mandat de dépôt. Selon Public Sénat, Nicolas Sarkozy devrait former un pourvoi en cassation, qui est suspensif : il évitera la prison en attendant. En revanche, selon le360, la cour a assorti d'exécution immédiate cinq ans de privation du droit de vote. Résultat : un ancien président qui ne pourra pas voter à la présidentielle d'avril 2027. Et il est touché au portefeuille : selon la même source, il doit verser, avec Brice Hortefeux et Claude Guéant, près de cinq millions d'euros à l'État libyen. Et la cour a déclaré coupable Éric Woerth, l'ancien trésorier de la campagne, de complicité de financement illégal, selon le Club des juristes. Tous peuvent encore se pourvoir en cassation, la décision n'est donc pas définitive. Il y a pourtant une nuance que je vous dois : selon l'AFP, la cour constate que la procédure ne permet pas de démontrer que les fonds libyens auraient effectivement servi à financer la campagne. Le pacte est établi, selon la cour ; la preuve que l'argent a payé la campagne, non. Et ce n'est pas sa première condamnation. Dans l'affaire des écoutes, dite affaire Bismuth, sa condamnation est devenue définitive fin 2024, et il a porté un bracelet électronique. Et dans ce même dossier libyen, après la première instance, il avait été incarcéré à la Santé du 21 octobre au 10 novembre 2025, avant d'être remis en liberté sous contrôle judiciaire en attendant l'appel. Un ancien président déjà passé par la prison, condamné une nouvelle fois, et de nouveau libre. Et pour comprendre ce qui vient, il faut savoir ce qu'est la cassation. La Cour de cassation ne rejuge pas les faits : elle vérifie seulement si le droit a été correctement appliqué. Elle peut confirmer, et la peine devient définitive. Elle peut casser, et tout recommence devant une autre cour. Et selon LCP, le parquet général avait requis sept ans de prison le 13 mai, et Nicolas Sarkozy aura encore rendez-vous avec la justice fin 2027, dans un sous-volet de cette même affaire libyenne. Maintenant, remontez le fil, parce que c'est là que l'histoire devient vertigineuse. Décembre 2007 : quelques mois après l'élection, Mouammar Kadhafi est reçu en grande pompe à Paris, avec sa tente plantée à deux pas de l'Élysée. La France découvre un dictateur traité en ami. Mars 2011 : la même France prend la tête de l'intervention militaire contre son régime. En octobre 2011, Kadhafi est tué. L'homme qui pouvait parler de ce pacte ne parlera plus jamais. Je ne dis pas qu'il y a un lien de cause à effet : aucune enquête ne l'a établi. Je dis que la chronologie est connue de tous, et que chacun peut se faire son idée. Et le précédent judiciaire : en 2011, Jacques Chirac devient le premier ancien président de la Cinquième République condamné, à deux ans de prison avec sursis dans l'affaire des emplois fictifs de la Ville de Paris. Quinze ans plus tard, un deuxième ancien président est condamné à cinq ans ferme pour une affaire qui touche à une puissance étrangère. La dégradation est vertigineuse. Alors regardez qui paie. La confiance des Français, d'abord : comment croire qu'une élection présidentielle est propre, quand la justice écrit qu'un président a accepté le risque de la fausser avec l'argent d'une dictature ? Et la Libye, ensuite, un pays plongé dans le chaos depuis 2011. Ma projection : la Cour de cassation va décider si l'histoire retiendra Nicolas Sarkozy comme un ancien président condamné définitivement. Mais pour beaucoup de Français, le verdict moral est déjà tombé. Je vous pose la question : un ancien président condamné pour un pacte avec une dictature doit-il pouvoir échapper à la prison en attendant la cassation, alors qu'un citoyen ordinaire n'aurait pas ce luxe ? Je vous pose la question : un ancien président condamné pour un pacte avec une dictature doit-il pouvoir échapper à la prison en attendant la cassation, alors qu'un citoyen ordinaire n'aurait pas ce luxe ?",
+   "titre": "Sarkozy : 5 ans ferme pour un pacte avec Kadhafi… et toujours libre",
+   "description": "Le 30 novembre, la cour d'appel de Paris condamne Nicolas Sarkozy à cinq ans ferme pour association de malfaiteurs : un « pacte corruptif » avec Kadhafi selon la cour. Pas de mandat de dépôt, mais privé de droit de vote pour avril 2027. La tente de Kadhafi en 2007, la guerre de 2011, et le précédent Chirac.",
    "hashtags": [
-    "#Périscolaire",
-    "#Omerta",
-    "#Paris",
+    "#Sarkozy",
+    "#Kadhafi",
+    "#Justice",
     "#France"
    ],
    "tags": [
-    "périscolaire Paris",
-    "animateurs suspendus",
-    "Emmanuel Grégoire",
-    "Anne Hidalgo",
-    "Rotherham",
-    "rapport Sauvé",
-    "Outreau",
+    "Sarkozy",
+    "financement libyen",
+    "Kadhafi",
+    "Guéant",
+    "Hortefeux",
+    "Woerth",
+    "cour d'appel",
+    "cassation",
     "Journal du NON"
    ]
   },
   {
    "id": "VB",
-   "dossier": 3,
-   "titre_dossier": "RN : il sauve Lecornu, son passé le rattrape",
-   "debut": "« Mieux vaut un mauvais budget que pas de budget du tout ». Ce n'est pas le gouvernement qui parle.",
-   "fin": "Et vous, électeurs, que retiendrez-vous au printemps : les « avancées », ou l'abattement des retraités ?",
-   "texte": "« Mieux vaut un mauvais budget que pas de budget du tout ». Ce n'est pas le gouvernement qui parle. C'est le député du Rassemblement national Jean-Philippe Tanguy, vendredi 11 décembre, selon LCP, pour annoncer que son groupe ne censurera pas Sébastien Lecornu. Le même jour, il ajoute : « Il n'y a plus de ligne rouge ». Plus de ligne rouge. Rappelez-vous décembre 2024. Le même Rassemblement national fait tomber le gouvernement de Michel Barnier sur le budget. Selon Public Sénat, c'est un virage net : cette fois, le parti à la flamme ne votera pas la censure. Et ce dimanche, selon RTL, Marine Le Pen justifie cette non-censure par des « avancées » sur les budgets. Lesquelles ? Selon LCP, le RN a obtenu deux concessions, et Jean-Philippe Tanguy a lancé au Premier ministre : « Nous prenons acte que la pression du Rassemblement national a permis ces deux avancées ». Mais regardez ce qui reste dans le texte. Selon Public Sénat, Marine Le Pen a vivement contesté le plafonnement à mille euros de l'abattement fiscal sur les pensions de retraite : « Je n'accepte pas la décision prise par Sébastien Lecornu ». Et pourtant, selon Ouest-France, le porte-parole du gouvernement affirme que le Premier ministre compte toujours abaisser ce plafond. Donc la mesure que Marine Le Pen dit ne pas accepter reste dans le budget qu'elle laisse passer. Vous voyez le problème ? Sa justification, elle l'a donnée devant l'Association de la presse présidentielle, selon Public Sénat : « On se dit qu'il vaut mieux un mauvais budget qu'on peut changer à notre arrivée au pouvoir, plutôt qu'une loi spéciale ». Et : « Les marchés financiers font peser au-dessus de nos têtes une épée de Damoclès ». Les marchés financiers. Le parti qui a construit sa marque sur le refus du système invoque aujourd'hui la peur des marchés pour justifier son vote. Selon le quotidien suisse Le Temps, la stratégie est claire : arracher des concessions au gouvernement et les présenter à ses électeurs comme des victoires, en vue d'une arrivée au pouvoir au printemps. Et c'est exactement la même semaine que la justice rattrape le passé du parti. Selon l'AFP, reprise par la DH, Frédéric Chatillon et Axel Loustau, anciens proches de Marine Le Pen et ex-membres du GUD, un groupe désormais dissous, ont été mis en examen le vendredi 4 décembre, notamment pour détournement de fonds publics en bande organisée, escroqueries au préjudice d'une personne publique et blanchiment en bande organisée. Ce qu'on leur reproche : des soupçons de surfacturations dans de récentes campagnes du Rassemblement national. Selon l'AFP, l'information judiciaire, ouverte en juillet 2024, porte sur la présidentielle et les législatives de 2022 et les européennes de 2024. Axel Loustau « a répondu à toutes les questions et contesté toute surfacturation », selon son avocate. Ils sont présumés innocents. Le RN, lui, n'est pas poursuivi dans ce volet à ce stade. Mais pourquoi des surfacturations de campagne sont-elles de l'argent public ? C'est le cœur de l'affaire, et personne ne vous l'explique. En France, quand un candidat dépasse un certain score, l'État lui rembourse une grande partie de ses dépenses de campagne. Donc si une facture d'imprimerie est gonflée, c'est le contribuable qui rembourse la différence. Voilà pourquoi la justice parle de détournement de fonds publics. Et selon La Gazette France, les enquêteurs cherchent à savoir si l'argent surfacturé a bénéficié aux imprimeurs seuls, ou in fine au RN. Et ce n'est pas la première fois : selon Sud Radio, Frédéric Chatillon a déjà été définitivement condamné en 2024 dans une affaire de kits de campagne. Le RN sauve le gouvernement Lecornu, et pendant ce temps, son président est rattrapé par des écrits antisémites que deux grands médias lui attribuent. Le 28 septembre, selon Euronews, Mediapart attribue à Jordan Bardella des propos antisémites et complotistes tenus dans des conversations privées entre 2013 et 2015. Le 26 novembre, selon Paris Match, Mediapart et Le Monde publient de nouveaux éléments indiquant qu'il serait bien l'auteur de ces propos. Selon le Times of Israel, Le Monde a fait certifier par un huissier qu'une conversation Facebook était « complète et non altérée ». L'auteur de ces messages s'y réfère à plusieurs reprises à l'idéologue antisémite et négationniste Alain Soral, et affirme que les ministères « les plus importants reviennent à des personnes pour qui Israël et l'intérêt bancaire priment sur les intérêts Français ». Jordan Bardella, lui, conteste depuis le début. Il parle de « faux grossiers », d'une « entreprise de persécution », et il a porté plainte en diffamation contre Mediapart. Ce soir, il est présumé innocent de tout ce qui lui est reproché, et c'est à la justice de trancher. Mais rappelez-vous ce que ce parti a promis aux Français depuis 2011 : la dédiabolisation. Le parti du « point de détail », la phrase de Jean-Marie Le Pen sur les chambres à gaz en 1987, pour laquelle il a été condamné, devait devenir un parti de gouvernement comme les autres. Et la semaine où il se présente comme le garant de la stabilité budgétaire, son passé le rattrape par trois portes à la fois : les surfacturations de campagne, les écrits attribués à son président, et le soutien à un budget qu'il disait refuser. Maintenant, le recul historique. Ce mécanisme n'appartient à aucun camp. Années 1980 : l'affaire Urba. Un bureau d'études facture de fausses prestations à des entreprises qui veulent des marchés publics, et l'argent finance le Parti socialiste. Le trésorier du PS, Henri Emmanuelli, sera condamné en 1997. 2012 : l'affaire Bygmalion. Les meetings de la campagne de Nicolas Sarkozy sont facturés via de fausses factures pour masquer le dépassement du plafond de dépenses. Condamnation définitive pour financement illégal de campagne en 2024. Gauche, droite, et aujourd'hui le RN : chaque fois, une entreprise amie, des factures, et l'argent des Français. Et l'autre précédent, celui que personne ne vous raconte : l'Italie de 1976. Le Parti communiste italien, premier parti d'opposition, plus de trente pour cent des voix, décide de ne plus renverser le gouvernement démocrate-chrétien de Giulio Andreotti. Il s'abstient. Les Italiens appellent ça le gouvernement de la « non-défiance ». Le PCI dit, lui aussi, qu'il obtient des avancées, qu'il prépare son arrivée au pouvoir. Résultat : aux élections de 1979, il recule de plusieurs points, et il n'arrivera jamais au gouvernement. Ses électeurs l'ont jugé complice du système qu'il prétendait combattre. Je ne dis pas que l'histoire va se répéter. Je dis que la non-censure a un prix électoral, et que ce prix est documenté. Alors je vous pose la question : peut-on dénoncer le système le matin, et le maintenir en vie le soir, au nom des marchés financiers ? Et vous, électeurs, que retiendrez-vous au printemps : les « avancées », ou l'abattement des retraités ? Et vous, électeurs, que retiendrez-vous au printemps : les « avancées », ou l'abattement des retraités ?",
-   "titre": "Le RN sauve Lecornu pendant que son passé le rattrape",
-   "description": "« Mieux vaut un mauvais budget que pas de budget du tout » : le RN ne censure pas. La même semaine, Chatillon et Loustau mis en examen, et des écrits antisémites attribués à Bardella, qui conteste. Le précédent italien de 1976.",
+   "dossier": 2,
+   "titre_dossier": "Air France fait plier l'État, pas les retraités",
+   "debut": "Les pilotes d'Air France menaçaient de bloquer Noël, et le gouvernement a reculé en quelques jours ; les retraités, eux, n'ont rien bloqué, et leur abattement fiscal reste plafonné. Selon franceinfo, samedi 12 décembre, les pilotes d'Air France ont levé leur préavis de grève de Noël après l'abandon de la fiscalisation de leurs indemnités de fin de carrière.",
+   "fin": "Et si les retraités pouvaient faire grève, combien de temps leur abattement serait-il resté plafonné ?",
+   "texte": "Les pilotes d'Air France menaçaient de bloquer Noël, et le gouvernement a reculé en quelques jours ; les retraités, eux, n'ont rien bloqué, et leur abattement fiscal reste plafonné. Selon franceinfo, samedi 12 décembre, les pilotes d'Air France ont levé leur préavis de grève de Noël après l'abandon de la fiscalisation de leurs indemnités de fin de carrière. Reprenons. Selon AirHelp, le 23 novembre, le Sénat vote le plafonnement de l'exonération fiscale de ces indemnités de départ des navigants à quarante-huit mille soixante euros. Selon l'intersyndicale UNSA PNC et SNPNC, ces indemnités sont aujourd'hui exonérées jusqu'à six fois le plafond annuel de la Sécurité sociale. Six fois. Faites le calcul : si le plafond de quarante-huit mille soixante euros correspond à une fois ce montant, six fois, c'est autour de deux cent quatre-vingt-huit mille euros sans impôt. La réaction est immédiate. Selon TourMaG, les syndicats de pilotes et de personnels de cabine déposent un préavis de grève du jeudi 17 décembre au samedi 26 décembre, réveillon et Noël compris. Et quelques jours plus tard, le gouvernement abandonne. Je vous dois aussi l'argument des pilotes, parce qu'il existe. Un pilote de ligne ne peut pas voler en transport commercial au-delà de 65 ans : c'est une règle internationale. Les navigants ont des fins de carrière parfois imposées par l'âge ou par la médecine, et cette indemnité compense en partie cette sortie forcée. Leurs syndicats ont parlé, selon TourMaG, d'une attaque qui « précarise le départ des Navigants ». C'est un vrai argument. Mais il pose une question simple : pourquoi cet argument suffit-il pour une profession, alors que la situation d'un retraité modeste ne suffit jamais ? Maintenant, mettez ce recul à côté de ce que vous avez entendu sur le budget. Selon Public Sénat, l'abattement fiscal de dix pour cent sur les pensions de retraite est plafonné à mille euros, et selon Ouest-France, le gouvernement compte toujours abaisser ce plafond. Les retraités n'ont pas de préavis de grève à déposer. Ils ne peuvent pas clouer les avions au sol le 24 décembre. Alors ils paient. Je ne reproche pas aux pilotes de défendre leurs droits : c'est le rôle d'un syndicat, et leur métier a ses contraintes, avec des fins de carrière parfois imposées. Ce que je dénonce, c'est la règle implicite que ce recul révèle : en France, l'impôt ne se négocie pas selon la justice, il se négocie selon la capacité de nuisance. Et ce n'est pas nouveau. Hiver 1995 : face à des semaines de grèves des cheminots et des transports, le gouvernement d'Alain Juppé renonce à réformer les régimes spéciaux de retraite. Décembre 2019 : selon TourMaG, les pilotes et les personnels navigants obtiennent la garantie de garder leur régime spécifique de retraite, et lèvent leur préavis de janvier, sans grève frontale. Chaque fois, le même scénario : ceux qui peuvent bloquer obtiennent des exceptions, et la facture se reporte sur ceux qui ne peuvent rien bloquer. Ma projection : cette leçon, toutes les professions qui peuvent paralyser le pays la retiennent. Et la prochaine fois qu'un gouvernement cherchera de l'argent, il le cherchera encore chez les retraités, les familles et les salariés sans pouvoir de blocage. Je vous pose la question : est-ce que l'impôt doit dépendre de votre capacité à bloquer le pays ? Et si les retraités pouvaient faire grève, combien de temps leur abattement serait-il resté plafonné ? Et si les retraités pouvaient faire grève, combien de temps leur abattement serait-il resté plafonné ?",
+   "titre": "Air France fait plier l'État en 4 jours, les retraités paient",
+   "description": "Les pilotes menacent Noël, le gouvernement renonce à fiscaliser leurs indemnités de départ. Les retraités, eux, gardent leur abattement plafonné. 1995, 2019 : la loi de la capacité de nuisance.",
    "hashtags": [
-    "#RN",
-    "#Bardella",
-    "#Budget2027",
+    "#AirFrance",
+    "#Retraités",
+    "#Impôts",
     "#France"
    ],
    "tags": [
-    "RN non-censure",
-    "Lecornu 49.3",
-    "abattement retraités",
-    "Chatillon Loustau",
-    "Bardella",
-    "Italie 1976",
+    "Air France",
+    "pilotes grève Noël",
+    "indemnités de départ",
+    "retraités",
+    "abattement 10 %",
+    "régimes spéciaux",
     "Journal du NON"
    ]
   }

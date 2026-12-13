@@ -2,42 +2,48 @@
 
 Les passages ci-dessous sont marqués 🎬 / 📼 au prompteur : les lire MOT POUR MOT pour que le découpage automatique les retrouve.
 
-## 🎬 S1 — Signalé… puis simplement déplacé
-Selon une question écrite à l'Assemblée nationale, un animateur signalé pour violences psychologiques a été déplacé vers une autre école, puis mis en cause.
-#Périscolaire #Omerta #Écoles #France
+## 🎬 S1 — Sarkozy : 5 ans ferme, mais pas de prison
+Condamné en appel à cinq ans ferme pour association de malfaiteurs, sans mandat de dépôt, mais privé de droit de vote pour avril 2027.
+#Sarkozy #Kadhafi #Justice #France
 
-> Périscolaire : cent trente-deux animateurs suspendus à Paris, et ce n'est pas qu'une affaire parisienne. Une question écrite déposée à l'Assemblée nationale le rappelle : selon l'enquête de Cash Investigation diffusée le 29 janvier 2026, les accusations d'agressions sexuelles par des animateurs se sont multipliées à Paris et dans toutes les régions. Et la même question cite un cas documenté : un animateur signalé pour violences psychologiques, simplement déplacé vers un autre établissement le 12 décembre 2025, et finalement mis en cause. Déplacé. Pas écarté.
+> Nicolas Sarkozy condamné en appel à cinq ans de prison ferme. Mais regardez maintenant le paradoxe. La cour n'a délivré aucun mandat de dépôt. Selon Public Sénat, Nicolas Sarkozy devrait former un pourvoi en cassation, qui est suspensif : il évitera la prison en attendant. En revanche, selon le360, la cour a assorti d'exécution immédiate cinq ans de privation du droit de vote. Résultat : un ancien président qui ne pourra pas voter à la présidentielle d'avril 2027.
 
-## 🎬 S2 — Mbappé sur la liste : la violence se commande sur Snapchat
+## 🎬 S2 — Air France bloque Noël, l'État recule
+Plafonnement de l'exonération des indemnités de départ des navigants voté au Sénat, préavis de grève du 17 au 26 décembre, puis abandon.
+#AirFrance #Grève #Retraités #France
+
+> Reprenons. Selon AirHelp, le 23 novembre, le Sénat vote le plafonnement de l'exonération fiscale de ces indemnités de départ des navigants à quarante-huit mille soixante euros. Selon l'intersyndicale UNSA PNC et SNPNC, ces indemnités sont aujourd'hui exonérées jusqu'à six fois le plafond annuel de la Sécurité sociale. Six fois. Faites le calcul : si le plafond de quarante-huit mille soixante euros correspond à une fois ce montant, six fois, c'est autour de deux cent quatre-vingt-huit mille euros sans impôt. La réaction est immédiate. Selon TourMaG, les syndicats de pilotes et de personnels de cabine déposent un préavis de grève du jeudi 17 décembre au samedi 26 décembre, réveillon et Noël compris. Et quelques jours plus tard, le gouvernement abandonne.
+
+## 🎬 S3 — Mbappé sur la liste : la violence se commande sur Snapchat
 Six adolescents de 15 à 18 ans interpellés, des ordres donnés depuis la prison de Villepinte, 26 cibles fortunées. Europol parle de « violence-as-a-service ».
 #Mbappé #Insécurité #Prison #France
 
 > Un détenu de 18 ans aurait commandé des enlèvements sur Snapchat depuis sa cellule, avec l'adresse de Mbappé sur sa liste. Regardez le schéma, parce qu'il est en train de devenir la norme. Un donneur d'ordre en prison. Un téléphone qui n'aurait jamais dû s'y trouver. Un réseau social. Et des adolescents recrutés comme des intérimaires du crime. Europol a un nom pour ça, selon Euronews : la violence en tant que service, en anglais « violence-as-a-service ». Des organisateurs criminels sous-traitent la violence à des exécutants jeunes, jetables, qui ne connaissent même pas celui qui les paie.
 
-## 🎬 S3 — Bardella et les écrits que Le Monde a fait certifier
-Mediapart et Le Monde attribuent à Jordan Bardella des écrits antisémites de 2013 ; il conteste, parle de « faux grossiers » et a porté plainte.
-#Bardella #RN #Présidentielle2027 #France
+## 🎬 S4 — Manifester pour faire fermer une chaîne
+« Débranchons CNews » : 90 organisations, la police présente pour protéger la chaîne. Le débat public en France en 2026.
+#CNews #LibertéDExpression #Médias #France
 
-> Le RN sauve le gouvernement Lecornu, et pendant ce temps, son président est rattrapé par des écrits antisémites que deux grands médias lui attribuent. Le 28 septembre, selon Euronews, Mediapart attribue à Jordan Bardella des propos antisémites et complotistes tenus dans des conversations privées entre 2013 et 2015. Le 26 novembre, selon Paris Match, Mediapart et Le Monde publient de nouveaux éléments indiquant qu'il serait bien l'auteur de ces propos. Selon le Times of Israel, Le Monde a fait certifier par un huissier qu'une conversation Facebook était « complète et non altérée ». L'auteur de ces messages s'y réfère à plusieurs reprises à l'idéologue antisémite et négationniste Alain Soral, et affirme que les ministères « les plus importants reviennent à des personnes pour qui Israël et l'intérêt bancaire priment sur les intérêts Français ». Jordan Bardella, lui, conteste depuis le début. Il parle de « faux grossiers », d'une « entreprise de persécution », et il a porté plainte en diffamation contre Mediapart. Ce soir, il est présumé innocent de tout ce qui lui est reproché, et c'est à la justice de trancher.
+> Pour la première fois en France, une manifestation nationale a été organisée pour faire fermer une chaîne de télévision. Samedi 12 décembre, selon l'AFP reprise par Boursedirect, une coalition baptisée « CMort », qui revendique le soutien de quatre-vingt-dix organisations, a appelé à manifester dans plusieurs villes pour « débrancher » CNews. Selon le site manifsendirect, plus de quatre-vingt-dix organisations appelaient à manifester partout en France, pour réclamer le retrait de la fréquence TNT de la chaîne. Le rassemblement parisien avait lieu aux Invalides. Et selon l'AFP, les forces de l'ordre étaient présentes « pour protéger CNews et accompagner la manifestation ». Protéger une chaîne de télévision contre une manifestation. Voilà où en est le débat public en France.
 
-## 🎬 S4 — Bercy : « tout est sous contrôle »… puis le piratage
-Alerte syndicale le 18 juin, réponse « sous contrôle », première attaque fin juin. Aucune faille forcée : l'attaquant avait des identifiants légitimes.
-#Bercy #Cyberattaque #Fisc #France
+## 🎬 S5 — Antisémitisme : chaque camp accuse l'autre
+Mediapart vise les comptes Facebook de Mélenchon et des écrits attribués à Bardella ; tous deux contestent. L'antisémitisme réel devient une arme de campagne.
+#Antisémitisme #Mélenchon #Bardella #France
 
-> Le fisc français a été piraté, et la question qui tue, c'est : pouvait-on le voir venir ? Selon l'IFRAP, le risque était identifié de longue date au sein de la même direction. Dans une réponse à une question écrite publiée le 9 juin 2026, le gouvernement indiquait que la DGFiP avait renforcé la sécurité dès décembre 2025, en raison d'une activité de cybermalveillance intense. Et toujours selon l'IFRAP, une alerte syndicale du 18 juin 2026 aurait reçu pour réponse que la situation était sous contrôle. Sous contrôle. Quelques jours plus tard, selon Solutions Numériques, la première attaque survient fin juin. Selon Slate, la secrétaire générale du syndicat Solidaires Finances publiques, Sandra Demarcq, affirme : « La DGFiP ne dispose même pas d'un responsable cybersécurité ». Et selon l'IFRAP, aucune faille logicielle n'a été exploitée lors de l'attaque du fisc : l'attaquant s'est servi d'identifiants légitimes. Autrement dit, la porte n'a pas été forcée. L’attaquant avait la clé.
+> Mélenchon et Bardella, les deux camps rattrapés par des accusations d'antisémitisme. Mais regardez le mécanisme. Chaque camp dénonce l'antisémitisme de l'autre, et défend le sien comme une erreur ou un complot. Et pendant ce temps, l'antisémitisme réel, celui qui vise des Français juifs dans la rue, à l'école, sur les réseaux, devient une arme de campagne au lieu d'être un combat commun.
 
-## 📼 VA — Périscolaire : 132 animateurs suspendus, et la mairie savait
-132 animateurs suspendus à Paris en 2026, dont 52 pour violences sexuelles ou sexistes, des enquêtes visant Emmanuel Grégoire et Anne Hidalgo, un animateur signalé simplement déplacé. Ce que Rotherham, le rapport Sauvé et Outreau ont déjà appris sur l'omerta des institutions.
-#Périscolaire #Omerta #Paris #France
+## 📼 VA — Sarkozy : 5 ans ferme pour un pacte avec Kadhafi… et toujours libre
+Le 30 novembre, la cour d'appel de Paris condamne Nicolas Sarkozy à cinq ans ferme pour association de malfaiteurs : un « pacte corruptif » avec Kadhafi selon la cour. Pas de mandat de dépôt, mais privé de droit de vote pour avril 2027. La tente de Kadhafi en 2007, la guerre de 2011, et le précédent Chirac.
+#Sarkozy #Kadhafi #Justice #France
 
-Début : Cent trente-deux animateurs suspendus en une seule année dans les écoles de Paris, dont cinquante-deux pour des soupçons de violences sexuelles ou sexistes, et maintenant, la justice enquête sur le maire de Paris lui-même. Ce sont les chiffres donnés par la Ville.
+Début : Un ancien président de la République condamné à cinq ans de prison ferme pour avoir noué un pacte avec la dictature de Kadhafi… et il ne dormira pas en prison, mais il ne pourra pas voter en avril.
 
-Fin : Et qui, selon vous, devrait rendre des comptes : l'animateur seul, ou ceux qui l'ont laissé là ?
+Fin : Je vous pose la question : un ancien président condamné pour un pacte avec une dictature doit-il pouvoir échapper à la prison en attendant la cassation, alors qu'un citoyen ordinaire n'aurait pas ce luxe ?
 
-## 📼 VB — Le RN sauve Lecornu pendant que son passé le rattrape
-« Mieux vaut un mauvais budget que pas de budget du tout » : le RN ne censure pas. La même semaine, Chatillon et Loustau mis en examen, et des écrits antisémites attribués à Bardella, qui conteste. Le précédent italien de 1976.
-#RN #Bardella #Budget2027 #France
+## 📼 VB — Air France fait plier l'État en 4 jours, les retraités paient
+Les pilotes menacent Noël, le gouvernement renonce à fiscaliser leurs indemnités de départ. Les retraités, eux, gardent leur abattement plafonné. 1995, 2019 : la loi de la capacité de nuisance.
+#AirFrance #Retraités #Impôts #France
 
-Début : « Mieux vaut un mauvais budget que pas de budget du tout ». Ce n'est pas le gouvernement qui parle.
+Début : Les pilotes d'Air France menaçaient de bloquer Noël, et le gouvernement a reculé en quelques jours ; les retraités, eux, n'ont rien bloqué, et leur abattement fiscal reste plafonné. Selon franceinfo, samedi 12 décembre, les pilotes d'Air France ont levé leur préavis de grève de Noël après l'abandon de la fiscalisation de leurs indemnités de fin de carrière.
 
-Fin : Et vous, électeurs, que retiendrez-vous au printemps : les « avancées », ou l'abattement des retraités ?
+Fin : Et si les retraités pouvaient faire grève, combien de temps leur abattement serait-il resté plafonné ?
