@@ -154,5 +154,16 @@ const lang = choix.j.lang || tr.lang || "fr";
 writeFileSync("shorts/selection.json", JSON.stringify({ lang, source_duration: DUR, engine: "script", formule: "script", errors: [], clips, run_script: choix.j.run || null }, null, 2));
 writeFileSync("shorts/reportages.json", JSON.stringify({ lang, chaine: choix.j.chaine || "", run_script: choix.j.run || null, reportages: reps }, null, 2));
 writeFileSync("shorts/decoupe-rapport.md", rapport.join("\n") + "\n");
+// 📣 post Communauté d'APRÈS-LIVE (l'API YouTube ne peut pas le publier) : « le replay est en ligne » + moments forts (les Shorts
+// réellement retrouvés) + question et fait marquant écrits avant le live. Jamais bloquant.
+try {
+  const { postApres } = await import("../communaute/post.mjs");
+  const C = choix.j.communaute || {};
+  const txt = postApres({ lang, moments: clips.map((c) => c.title), dossiers: (choix.j.shorts || []).map((x) => x.titre_dossier),
+    question: C.question || "", teaser: C.teaser || "" });
+  mkdirSync("out-reportages", { recursive: true });
+  writeFileSync("out-reportages/post-apres-live.txt", txt + "\n");
+  console.log("Post Communauté d'après-live prêt : post-apres-live.txt");
+} catch (e) { console.log(`post Communauté d'après-live non préparé (${String(e.message).slice(0, 100)})`); }
 console.log(rapport.join("\n"));
 if (!clips.length) { console.log("::error::Aucun passage 🎬 du script retrouvé dans la vidéo (voir le rapport ci-dessus)."); process.exit(1); }

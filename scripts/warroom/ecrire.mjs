@@ -1271,6 +1271,7 @@ ${ordre.flatMap((d) => phrases(d.texte).filter((p) => /«[^»]{12,160}»/.test(p
 // ---------------------------------------------------------------- 5) titre, description et tags YouTube
 // Titre COURT et CHOC (≤ 70 caractères), bâti uniquement sur les dossiers vérifiés ; description avec le programme, la mention des
 // sources et de la présomption d'innocence, une question ouverte, puis les tags (dans la description ET à part) et les hashtags.
+let COMMU = null;   // rempli par youtube() : matière du post Communauté
 async function youtube(ordre) {
   const liste = ordre.map((d) => d.titre);
   const ref = ordre.map((d) => `${d.titre} ${d.texte || ""}`).join(" ");
@@ -1285,8 +1286,12 @@ async function youtube(ordre) {
   Seulement des faits présents dans la liste ; aucune accusation contre une personne présentée comme prouvée ; pas d'émoji ;
 - "accroche" : 2 phrases d'ouverture de description, percutantes, sans « nous » ni « on » ;
 - "question" : une question ouverte au public (jamais « écrivez X si… ») ;
-- "tags" : 25 à 35 tags (personnes, lieux, affaires, thèmes) tirés des dossiers.
-Réponds : {"titres": ["…","…","…"], "accroche": "…", "question": "…", "tags": ["…"]}
+- "tags" : 25 à 35 tags (personnes, lieux, affaires, thèmes) tirés des dossiers ;
+- "choc" : pour le POST COMMUNAUTÉ publié 1 h avant le live, UNE question choc qui dérange (8 à 16 mots), tirée des dossiers
+  (jamais « écrivez X si… », jamais « nous »/« on ») ;
+- "teaser" : UN fait marquant et peu connu tiré des dossiers (1 phrase, 25 mots max, avec un chiffre ou une date s'il y en a un) —
+  la valeur ajoutée qui donne envie de venir ; uniquement des faits présents dans les dossiers.
+Réponds : {"titres": ["…","…","…"], "accroche": "…", "question": "…", "tags": ["…"], "choc": "…", "teaser": "…"}
 
 ${liste.map((x, i) => `${i + 1}. ${x}`).join("\n")}`, { maxTokens: 2000, temperature: 0.7 });
   } catch (e) { log(`  titre YouTube : IA indisponible (${String(e.message).slice(0, 80)}) → titre de secours`); }
@@ -1299,6 +1304,10 @@ ${liste.map((x, i) => `${i + 1}. ${x}`).join("\n")}`, { maxTokens: 2000, tempera
   const hashtags = GOLFE ? ["#السعودية", "#سلطنة_عمان", "#الكويت", "#الإمارات", "#الخليج", "#عاجل", "#GulfThinkTank"] : ["#Actualité", "#France", "#Décryptage", "#LeJournalDuNON"];
   const acc = ok(j.accroche) ? LATIN(j.accroche) : `${liste.length} dossiers. Des faits sourcés, des avis assumés : à vous de juger.`;
   const q = ok(j.question) && /\?\s*$/.test(j.question) ? LATIN(j.question) : "Et vous, quel dossier de cette semaine vous a le plus marqué ?";
+  // post Communauté (1 h avant le live) : mêmes garde-fous que le titre (noms et chiffres présents dans les dossiers)
+  COMMU = { titre: (titres[0] || secours), accroche: acc, question: q,
+    choc: ok(j.choc) && /\?\s*$/.test(String(j.choc)) && String(j.choc).length <= 140 ? LATIN(j.choc) : "",
+    teaser: ok(j.teaser) && String(j.teaser).length <= 220 ? LATIN(j.teaser) : "" };
   const desc = [acc, "", "Au programme :", ...liste.slice(0, -1).map((x) => `▶ ${x}`), "… et un dernier dossier, gardé pour la fin.", "",
     "Toutes les sources sont citées à l'antenne. Les personnes mises en cause sont présumées innocentes tant qu'elles n'ont pas été condamnées.",
     "", q, "", `Tags : ${tags.join(", ")}`, "", hashtags.join(" ")].join("\n");
@@ -1431,6 +1440,36 @@ Réponds : {"titre": "…", "ar": "…"}\n\nTITRE : ${d.titre}\n\nTEXTE : ${d.te
   }
   log(`  relecture arabe : ${n} dossier(s) corrigé(s)`);
 }
+// POST COMMUNAUTÉ (l'API YouTube ne permet pas de le publier) : post-communaute.txt (+ image carrée faite à l'étape des écrans,
+// via communaute.json) à poster ~1 h avant le live ; question + fait marquant ajoutés à decoupe.json pour le post d'après-live.
+async function postCommunaute(ordre) {
+  const { postAvant } = await import("../communaute/post.mjs");
+  const C = COMMU || {};
+  const d0 = ordre[0] || {};
+  let texte, question = C.choc || C.question || "", teaser = C.teaser || "", ligne = C.choc || C.titre || d0.titre || "";
+  if (GOLFE) {
+    // traduit ligne par ligne (comme youtube.txt) ; une ligne restée en français → version arabe sans IA (titres arabes des dossiers)
+    const src = [question, C.accroche || "", teaser, C.question || ""];
+    const tr = src.some(Boolean) ? await traduireAr(src.map((x) => x || "")).catch(() => []) : [];
+    const arOk = (x, i) => !src[i] || (x && /[\u0600-\u06FF]/.test(x) && LATIN_RESTE(x).length <= 1);
+    const T = src.map((x, i) => (arOk(tr[i], i) ? (tr[i] || "") : null));
+    if (T.some((x) => x === null)) { log("  post Communauté : traduction incomplète → version arabe simple"); T.splice(0, 4, "", "", "", ""); }
+    question = T[0] || ""; teaser = T[2] || ""; ligne = T[0] || d0.titre || "";
+    texte = postAvant({ lang: "ar", titre: d0.titre, accroche: T[1], question: T[0], teaser: T[2], chiffre: d0.chiffre, dossiers: ordre.map((d) => d.titre) });
+    if (T[3]) question = T[3] || question;
+  } else {
+    texte = postAvant({ lang: "fr", titre: C.titre, accroche: C.accroche, question: C.choc || C.titre, teaser, chiffre: d0.chiffre, dossiers: ordre.map((d) => d.titre) });
+    question = C.question || question;
+  }
+  writeFileSync(`${OUT}/post-communaute.txt`, texte + "\n");
+  writeFileSync(`${OUT}/communaute.json`, JSON.stringify({ lang: GOLFE ? "ar" : "fr", chaine: ED.chaine, ligne, chiffre: d0.chiffre || null }, null, 1));
+  try {   // pour le post d'après-live (Video to Shorts « depuis le script »)
+    const f = `${OUT}/decoupe.json`;
+    if (existsSync(f)) { const j = JSON.parse(readFileSync(f, "utf8")); j.communaute = { question, teaser }; writeFileSync(f, JSON.stringify(j, null, 1)); }
+  } catch {}
+  log("  post Communauté prêt : post-communaute.txt (à poster ~1 h avant le live)");
+}
+
 function youtubeSecoursAr(ordre) {
   const t = ordre.map((d) => String(d.titre || "").replace(/[«»]/g, "").trim()).filter((x) => /[\u0600-\u06FF]/.test(x));
   const tags = [...new Set([...t.filter((x) => !/[,،:]/.test(x) && x.length <= 30),
@@ -1759,7 +1798,8 @@ async function main() {
         alerte("youtube.txt : version arabe de secours (titres simples, à retoucher)");
       }
     }
-    writeFileSync(`${OUT}/youtube.txt`, yt); }
+    writeFileSync(`${OUT}/youtube.txt`, yt);
+    try { await postCommunaute(ordre); } catch (e) { log(`  post Communauté non préparé (${String(e.message).slice(0, 100)}) — le reste continue`); } }
   writeFileSync(`${OUT}/warroom.json`, JSON.stringify(spec, null, 1));
   writeFileSync(`${OUT}/sources.md`, ["# Sources — War Room du jour", "", ...ordre.flatMap((d, i) => [`## ${i + 1}. ${d.titre}`, ...d.sources.map((s) => `- ${s.nom}${s.url ? ` — ${s.url}` : ""}`), ""])].join("\n"));
   if (ALERTES.length) {   // youtube.txt peut ajouter une alerte : le prompteur est réécrit avec la liste complète

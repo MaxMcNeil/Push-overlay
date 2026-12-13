@@ -242,6 +242,7 @@ jobs:
             out-reportages/reportage-*
             out-reportages/moi-reportage-*
             out-reportages/reportages.json
+            out-reportages/post-apres-live.txt
           if-no-files-found: ignore
           retention-days: 3
           compression-level: 0
@@ -493,6 +494,11 @@ jobs:
         run: |
           shopt -s nullglob
           TAG=out-shorts; [ -n "$CHAINE_ID" ] && TAG="out-chaine-$CHAINE_ID"
+          # 📣 post Communauté d'après-live (texte à coller dans YouTube Studio → Créer → Post), même s'il n'y a aucun reportage
+          if [ -s out-reportages/post-apres-live.txt ]; then
+            for i in 1 2 3; do gh release upload "$TAG" out-reportages/post-apres-live.txt --repo "$REPO" --clobber && break; sleep 5; done
+            { echo "### 📣 Post Communauté d'après-live (à coller dans YouTube Studio → Créer → Post)"; echo '```'; cat out-reportages/post-apres-live.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
           F=(out-reportages/reportage-* out-reportages/moi-reportage-*)
           [ ${#F[@]} -gt 0 ] || { echo "Aucun reportage."; exit 0; }
           for f in "${F[@]}"; do
