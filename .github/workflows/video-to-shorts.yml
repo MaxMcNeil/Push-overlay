@@ -66,6 +66,7 @@ on:
 
 permissions:
   contents: write
+  issues: write      # alerte « 1 ligne Termux » sur le téléphone quand YouTube bloque le replay
 
 concurrency:
   group: shorts-${{ github.event.client_payload.chaine_id || github.event.release.tag_name || github.run_id }}

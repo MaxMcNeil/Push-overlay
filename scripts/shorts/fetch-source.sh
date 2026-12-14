@@ -60,7 +60,13 @@ from_release() {
 SRC="$(echo "${SOURCE:-}" | xargs || true)"
 NAME=""
 if [ -n "$SRC" ]; then
-  if [[ "$SRC" =~ (drive|docs)\.google\.com ]] || [[ "$SRC" =~ ^[A-Za-z0-9_-]{25,}$ ]]; then from_drive "$SRC"
+  if [[ "$SRC" =~ ^lives:(.+)$ ]]; then
+    # « lives:<fichier> » : enregistrement déposé dans Google Drive → lives-obs (par recuperer-replay.sh depuis Termux)
+    nom="${BASH_REMATCH[1]}"; setup_rclone || die "Le secret RCLONE_CONF manque pour lire Google Drive."
+    echo "Google Drive → ${LIVES_DRIVE:-lives-obs}/$nom"; mkdir -p input
+    timeout 3600 rclone copyto "$REMOTE:${LIVES_DRIVE:-lives-obs}/$nom" "input/$nom" -q --drive-acknowledge-abuse || die "Copie impossible depuis Drive : $nom"
+    NAME="$nom"
+  elif [[ "$SRC" =~ (drive|docs)\.google\.com ]] || [[ "$SRC" =~ ^[A-Za-z0-9_-]{25,}$ ]]; then from_drive "$SRC"
   elif [[ "$SRC" =~ youtube\.com/|youtu\.be/ ]]; then
     # replay de ton direct. YouTube bloque souvent les serveurs GitHub (« Sign in to confirm you're not a bot »),
     # alors la source sûre est TON enregistrement, déposé dans le dossier Google Drive « lives-obs » (OBS l'y enregistre
@@ -71,10 +77,24 @@ if [ -n "$SRC" ]; then
     for i in 1 2; do bash scripts/shorts/youtube-dl.sh "$SRC" input/dl && { OKYT=1; break; }; [ "$i" = 1 ] && { echo "replay pas encore disponible : nouvel essai dans 3 min"; sleep 180; }; done
     if [ -z "$OKYT" ]; then
       setup_rclone || die "YouTube refuse le téléchargement depuis GitHub, et le secret RCLONE_CONF manque pour lire ton enregistrement sur Google Drive."
-      echo "::warning::YouTube refuse le replay depuis GitHub : j'attends ton enregistrement dans Google Drive → « $DOSSIER_LIVES » (2 h 30 max). Depuis Termux : bash <(curl -fsSL https://raw.githubusercontent.com/MaxMcNeil/Push-overlay/main/scripts/termux/apres-live.sh) fr  (ou à la main : yt-dlp -o live.mp4 \"$SRC\" && rclone copy live.mp4 gdrive:$DOSSIER_LIVES)"
+      echo "::warning::YouTube refuse le replay depuis GitHub : j'attends ton enregistrement dans Google Drive → « $DOSSIER_LIVES » (3 h 40 max). Depuis Termux : bash <(curl -fsSL https://raw.githubusercontent.com/MaxMcNeil/Push-overlay/main/scripts/termux/recuperer-replay.sh) $SRC"
       bash scripts/release-status.sh "" run "YouTube bloque GitHub : en attente de ton enregistrement dans Google Drive → $DOSSIER_LIVES" 2>/dev/null || true
+      # 🔔 prévenir TOUT DE SUITE sur le téléphone (notification de l'appli GitHub) avec la ligne Termux exacte, lien du replay compris
+      LIGNE="bash <(curl -fsSL https://raw.githubusercontent.com/MaxMcNeil/Push-overlay/main/scripts/termux/recuperer-replay.sh) $SRC"
+      ISSUE=$(gh issue create --repo "$REPO" --title "🔴 Découpe après-live en attente : 1 ligne Termux à lancer" --body "YouTube bloque les serveurs GitHub pour le replay $SRC.
+
+Ton téléphone, lui, n'est pas bloqué. Copie cette ligne dans **Termux** (maintenant ou plus tard, même demain) :
+
+\`\`\`
+$LIGNE
+\`\`\`
+
+Elle télécharge le replay sur ton téléphone, le dépose dans Google Drive → $DOSSIER_LIVES, et la découpe qui attend le prend toute seule (ou elle est relancée si elle a fini d'attendre).
+Cette alerte se ferme toute seule quand la vidéo est récupérée. @MaxMcNeil" 2>/dev/null | grep -oE '[0-9]+$' || true)
+      [ -n "$ISSUE" ] && echo "Alerte envoyée sur ton téléphone (issue #$ISSUE)"
+      fermer() { [ -n "${ISSUE:-}" ] && gh issue close "$ISSUE" --repo "$REPO" --comment "$1" >/dev/null 2>&1 || true; }
       prev=""; t0=$(date +%s)
-      while [ $(( $(date +%s) - t0 )) -lt 9000 ]; do
+      while [ $(( $(date +%s) - t0 )) -lt 13200 ]; do   # 3 h 40 (la tâche s'arrête à 5 h)
         # vidéo la plus récente du dossier, modifiée il y a moins de 6 h ; prise quand sa taille ne bouge plus (envoi terminé)
         cur=$(timeout 120 rclone lsjson "$REMOTE:$DOSSIER_LIVES" --files-only 2>/dev/null | python3 -c '
 import json,sys,datetime as d
@@ -99,7 +119,11 @@ if ok:
         if [ $(( ( $(date +%s) - t0 ) / 120 % 8 )) = 0 ]; then bash scripts/shorts/youtube-dl.sh "$SRC" input/dl && { OKYT=1; break; }; fi
       done
     fi
-    [ -n "$OKYT" ] || die "Replay introuvable : YouTube bloque GitHub et aucun enregistrement n'est arrivé dans Google Drive → $DOSSIER_LIVES en 2 h 30. Copie-le depuis Termux (commande dans les avertissements ci-dessus), puis relance « Après le live »."
+    if [ -z "$OKYT" ]; then
+      [ -n "${ISSUE:-}" ] && gh issue comment "$ISSUE" --repo "$REPO" --body "⏱ La découpe a fini d'attendre. Lance quand même la ligne Termux ci-dessus : elle relancera la découpe toute seule." >/dev/null 2>&1 || true
+      die "Replay introuvable : YouTube bloque GitHub et aucun enregistrement n'est arrivé dans Google Drive → $DOSSIER_LIVES en 3 h 40. Lance la ligne Termux de l'alerte (issue) : elle récupère le replay ET relance la découpe."
+    fi
+    [ -n "${ISSUE:-}" ] && fermer "✓ Vidéo récupérée : la découpe continue."
     f=$(ls -S input/dl/*.mp4 | head -n1); NAME=$(basename "$f"); mv "$f" "input/$NAME"; rm -rf input/dl
   elif [[ "$SRC" =~ ^https?:// ]]; then
     NAME=$(basename "${SRC%%\?*}"); [[ "$NAME" =~ $VIDEO_RE ]] || NAME="video.mp4"

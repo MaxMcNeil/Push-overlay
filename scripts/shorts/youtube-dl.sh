@@ -23,10 +23,12 @@ dl() { yt-dlp --no-playlist --no-warnings -q --retries 10 --fragment-retries 20 
          -f "bv*[height<=1920][ext=mp4]+ba[ext=m4a]/bv*[height<=1920]+ba/b" --merge-output-format mp4 \
          -o "$DEST/live_%(id)s.%(ext)s" "${XA[@]}" "$@" "$LIEN" 2> "$ERR"; }
 ok() { ls "$DEST"/*.mp4 >/dev/null 2>&1; }
-for essai in 1 2 3; do
-  case $essai in 2) V=(--extractor-args "youtube:player_client=tv");; 3) V=(--extractor-args "youtube:player_client=mweb");; *) V=();; esac
-  dl "${V[@]}" && ok && exit 0
-  sleep $((essai * 8))
+# plusieurs « clients » YouTube : chacun est filtré différemment (android_vr et web_safari passent souvent sans jeton)
+for essai in 1 2 3 4 5; do
+  case $essai in 2) V=(--extractor-args "youtube:player_client=tv");; 3) V=(--extractor-args "youtube:player_client=mweb");;
+    4) V=(--extractor-args "youtube:player_client=android_vr");; 5) V=(--extractor-args "youtube:player_client=web_safari");; *) V=();; esac
+  dl "${V[@]}" && ok && { [ "$essai" -gt 1 ] && echo "Replay récupéré (client YouTube n°$essai)"; exit 0; }
+  sleep 6
 done
 if grep -qiE 'not a bot|sign in|403' "$ERR"; then
   K=/usr/share/keyrings/cloudflare-warp-archive-keyring.gpg
@@ -40,7 +42,13 @@ if grep -qiE 'not a bot|sign in|403' "$ERR"; then
     warp-cli --accept-tos connect >/dev/null 2>&1 || true
     for i in $(seq 1 15); do curl -s --max-time 10 -x socks5h://127.0.0.1:40000 https://www.cloudflare.com/cdn-cgi/trace | grep -q '^warp=on' && break; sleep 2; done
     { dl --proxy socks5://127.0.0.1:40000 && ok; } && { echo "Replay récupéré via Cloudflare WARP"; exit 0; }
-    { dl --proxy socks5://127.0.0.1:40000 --extractor-args "youtube:player_client=tv" && ok; } && exit 0
+    if curl -s --max-time 10 -x socks5h://127.0.0.1:40000 https://www.cloudflare.com/cdn-cgi/trace | grep -q '^warp=on'; then
+      for c in tv android_vr web_safari; do
+        { dl --proxy socks5://127.0.0.1:40000 --extractor-args "youtube:player_client=$c" && ok; } && { echo "Replay récupéré via Cloudflare WARP ($c)"; exit 0; }
+      done
+      echo "Cloudflare WARP connecté, mais YouTube refuse aussi"
+    else echo "Cloudflare WARP : connexion impossible"; fi
+  else echo "Cloudflare WARP : installation impossible"
   fi
 fi
 echo "yt-dlp : $(grep -m1 -iE 'error' "$ERR" | cut -c1-220)"
