@@ -11,7 +11,8 @@ REMOTE=$(rclone listremotes 2>/dev/null | head -n1 | tr -d ':'); REMOTE="${REMOT
 command -v yt-dlp >/dev/null || pip install -q -U yt-dlp
 command -v ffmpeg >/dev/null || pkg install -y ffmpeg
 command -v rclone >/dev/null || pkg install -y rclone
-echo "▶ Chaîne : $CH — dossier Drive : $REMOTE:$DOSSIER"
+echo "▶ $(date '+%d/%m %H:%M') — chaîne : $CH — dossier Drive : $REMOTE:$DOSSIER"
+gh auth status >/dev/null 2>&1 || { echo "✗ gh n'est pas connecté dans Termux : lance « gh auth login » une fois, puis recommence."; exit 1; }
 rclone mkdir "$REMOTE:$DOSSIER" 2>/dev/null || true
 # 1) « Après le live » : déjà lancé il y a moins de 2 h ? sinon on le lance
 recent=$(gh run list --repo "$REPO" --workflow apres-live.yml --limit 1 --json createdAt,status -q '.[0] | select((now - (.createdAt|fromdate)) < 7200) | .status' 2>/dev/null || true)
@@ -35,4 +36,15 @@ for i in 1 2 3 4 5 6; do
 done
 [ -s "$F" ] || { echo "✗ Téléchargement impossible."; exit 1; }
 echo "▶ Envoi dans Google Drive ($(du -m "$F" | cut -f1) Mo)…"
-rclone copy "$F" "$REMOTE:$DOSSIER" -P && rm -f "$F" && echo "✓ Terminé : la découpe GitHub prend le relais (Shorts + reportages programmés)."
+rclone copy "$F" "$REMOTE:$DOSSIER" -P || { echo "✗ Envoi Drive impossible (rclone config ?)."; exit 1; }
+NOM=$(basename "$F"); rm -f "$F"
+# 4) la découpe attend-elle encore dans GitHub ? sinon (YouTube a laissé passer GitHub, ou l'attente est finie) : rien à faire
+#    si elle a déjà réussi, relance avec TA vidéo si elle a échoué
+P=MaxMcNeil/Push-overlay
+att=$(gh run list --repo "$P" --workflow video-to-shorts.yml --limit 5 --json status -q '[.[] | select(.status=="in_progress" or .status=="queued")] | length' 2>/dev/null || echo 0)
+der=$(gh run list --repo "$P" --workflow video-to-shorts.yml --limit 1 --json conclusion -q '.[0].conclusion' 2>/dev/null || true)
+if [ "${att:-0}" -gt 0 ]; then echo "✓ $(date +%H:%M) Terminé : la découpe qui attend dans GitHub prend la vidéo (Shorts + reportages programmés)."
+elif [ "$der" = "failure" ]; then
+  gh workflow run video-to-shorts.yml --repo "$P" -f source="lives:$NOM" -f formule="depuis le script" \
+    && echo "✓ $(date +%H:%M) La découpe avait échoué : relancée avec ta vidéo." || echo "✗ Relance impossible : Actions → Video to Shorts → source = lives:$NOM"
+else echo "✓ $(date +%H:%M) Terminé : la découpe avait déjà la vidéo (rien d'autre à faire)."; fi
