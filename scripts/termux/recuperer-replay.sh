@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # RÉCUPÉRER LE REPLAY D'UN DIRECT quand YouTube bloque GitHub — une seule ligne Termux, n'importe quand (même le lendemain) :
-#   bash <(curl -fsSL https://raw.githubusercontent.com/MaxMcNeil/Push-overlay/main/scripts/termux/recuperer-replay.sh) <lien du replay>
+#   bash <(curl -fsSL https://raw.githubusercontent.com/MaxMcNeil/Push-overlay/main/scripts/termux/recuperer-replay.sh) <lien du replay> [fr|ar]
 # 1) télécharge le replay sur TON téléphone (YouTube ne le bloque pas) ;
 # 2) le dépose dans Google Drive → lives-obs ;
 # 3) si une découpe attend déjà dans GitHub, elle le prend toute seule ; sinon la découpe est relancée (formule « depuis le script »).
@@ -11,6 +11,17 @@ command -v yt-dlp >/dev/null || pip install -q -U yt-dlp
 command -v ffmpeg >/dev/null || pkg install -y ffmpeg
 command -v rclone >/dev/null || pkg install -y rclone
 command -v gh >/dev/null || pkg install -y gh
+command -v jq >/dev/null || pkg install -y jq
+CH="${2:-fr}"
+
+# relance « comme après un live » : même chemin que liveYOUTUBE-AUTO (découpe PUIS programmation YouTube automatique)
+relancer_decoupe() { # $1 = fichier dans Drive, $2 = lien du replay, $3 = chaîne fr|ar
+  local vid; vid=$(printf '%s' "$2" | sed -nE 's#.*(youtu\.be/|v=|/live/|/shorts/)([A-Za-z0-9_-]{11}).*#\2#p')
+  [ -n "$vid" ] || vid="manuel-$(date +%Y%m%d%H%M)"
+  jq -nc --arg u "lives:$1" --arg c "$3" --arg i "live-$vid" --arg o "relance Termux $(date +%d/%m)" \
+    '{event_type:"decoupe-live",client_payload:{video_url:$u,chaine:$c,chaine_id:$i,formule:"depuis le script",origine:$o}}' \
+    | gh api repos/MaxMcNeil/Push-overlay/dispatches --input - >/dev/null
+}
 REMOTE=$(rclone listremotes 2>/dev/null | head -n1 | tr -d ':'); REMOTE="${REMOTE:-gdrive}"
 F="live-$(date +%Y%m%d-%H%M).mp4"
 echo "▶ Replay : $URL"
@@ -27,7 +38,7 @@ att=$(gh run list --repo "$REPO" --workflow video-to-shorts.yml --limit 5 --json
 if [ "${att:-0}" -gt 0 ]; then
   echo "✓ Terminé : la découpe qui attend dans GitHub prend la vidéo toute seule (Shorts + reportages programmés)."
 else
-  gh workflow run video-to-shorts.yml --repo "$REPO" -f source="lives:$F" -f formule="depuis le script" \
-    && echo "✓ Découpe relancée avec ta vidéo : Shorts + reportages programmés, rien d'autre à faire." \
-    || echo "✗ Relance impossible : Actions → Video to Shorts → source = lives:$F , formule = depuis le script"
+  relancer_decoupe "$F" "$URL" "$CH" \
+    && echo "✓ Découpe relancée avec ta vidéo : Shorts + reportages découpés PUIS programmés sur YouTube, rien d'autre à faire." \
+    || echo "✗ Relance impossible (gh connecté ? « gh auth login »)"
 fi

@@ -12,6 +12,16 @@ command -v yt-dlp >/dev/null || pip install -q -U yt-dlp
 command -v ffmpeg >/dev/null || pkg install -y ffmpeg
 command -v rclone >/dev/null || pkg install -y rclone
 echo "▶ $(date '+%d/%m %H:%M') — chaîne : $CH — dossier Drive : $REMOTE:$DOSSIER"
+command -v jq >/dev/null || pkg install -y jq >/dev/null 2>&1
+
+# relance « comme après un live » : même chemin que liveYOUTUBE-AUTO (découpe PUIS programmation YouTube automatique)
+relancer_decoupe() { # $1 = fichier dans Drive, $2 = lien du replay, $3 = chaîne fr|ar
+  local vid; vid=$(printf '%s' "$2" | sed -nE 's#.*(youtu\.be/|v=|/live/|/shorts/)([A-Za-z0-9_-]{11}).*#\2#p')
+  [ -n "$vid" ] || vid="manuel-$(date +%Y%m%d%H%M)"
+  jq -nc --arg u "lives:$1" --arg c "$3" --arg i "live-$vid" --arg o "relance Termux $(date +%d/%m)" \
+    '{event_type:"decoupe-live",client_payload:{video_url:$u,chaine:$c,chaine_id:$i,formule:"depuis le script",origine:$o}}' \
+    | gh api repos/MaxMcNeil/Push-overlay/dispatches --input - >/dev/null
+}
 gh auth status >/dev/null 2>&1 || { echo "✗ gh n'est pas connecté dans Termux : lance « gh auth login » une fois, puis recommence."; exit 1; }
 rclone mkdir "$REMOTE:$DOSSIER" 2>/dev/null || true
 # 1) « Après le live » : déjà lancé il y a moins de 2 h ? sinon on le lance
@@ -45,6 +55,6 @@ att=$(gh run list --repo "$P" --workflow video-to-shorts.yml --limit 5 --json st
 der=$(gh run list --repo "$P" --workflow video-to-shorts.yml --limit 1 --json conclusion -q '.[0].conclusion' 2>/dev/null || true)
 if [ "${att:-0}" -gt 0 ]; then echo "✓ $(date +%H:%M) Terminé : la découpe qui attend dans GitHub prend la vidéo (Shorts + reportages programmés)."
 elif [ "$der" = "failure" ]; then
-  gh workflow run video-to-shorts.yml --repo "$P" -f source="lives:$NOM" -f formule="depuis le script" \
-    && echo "✓ $(date +%H:%M) La découpe avait échoué : relancée avec ta vidéo." || echo "✗ Relance impossible : Actions → Video to Shorts → source = lives:$NOM"
+  relancer_decoupe "$NOM" "${URL:-}" "$CH" \
+    && echo "✓ $(date +%H:%M) La découpe avait échoué : relancée avec ta vidéo (programmation YouTube comprise)." || echo "✗ Relance impossible (gh connecté ?)"
 else echo "✓ $(date +%H:%M) Terminé : la découpe avait déjà la vidéo (rien d'autre à faire)."; fi
