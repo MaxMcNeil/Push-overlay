@@ -1,40 +1,28 @@
 # Sources — live du 13 décembre 2026
 
-## 1. Sarkozy : 5 ans ferme… et libre
-- LCP
-- Public Sénat
-- Club des juristes
-- AFP
-- le360
+## 1. Notre-Dame : le feu les a épargnés, eux les arrachent
+- Actu-Juridique
+- Aleteia / AFP
+- The Art Newspaper
+- RCF
 
-## 2. Air France fait plier l'État, pas les retraités
-- franceinfo
-- AirHelp
-- TourMaG
-- Public Sénat
-- Ouest-France
+## 2. 42 : le chiffre qu'ils nous montrent
+- Bible, Apocalypse 13:5
+- The Hollywood Reporter
+- Dexerto
 
-## 3. Mbappé : la violence commandée sur Snapchat
-- Euronews / Le Parisien
-- Europe 1
-- ODS Radio
+## 3. Le faux révolutionnaire, cheval de Troie
+- Forum économique mondial
+- Bible, Apocalypse 6:8
 
-## 4. Débrancher CNews : la guerre des médias
-- AFP
-- RSF
-- CB News
-- manifsendirect / Paris-Normandie
+## 4. Euro numérique : signé dans la nuit
+- BCE
+- L'Éclaireur Fnac
+- Clubic
+- Euronews
 
-## 5. Antisémitisme : l'arme de la présidentielle
-- Mediapart
-- i24News
-- LCP
-- Paris Match
-- Club des juristes
-
-## 6. Les Écologistes vendus pour 95 sièges ?
-- Public Sénat
-- i24News
-- Parlons Politique
-- La Gazette France
-- Le Temps
+## 5. Neuralink : le cerveau branché
+- Reuters
+- Business Insider
+- MIT Media Lab
+- Sénat américain (MKUltra, 1977)

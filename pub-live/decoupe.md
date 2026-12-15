@@ -2,32 +2,20 @@
 
 Les passages ci-dessous sont marqués 🎬 / 📼 au prompteur : les lire MOT POUR MOT pour que le découpage automatique les retrouve.
 
-## 🎬 S1 — Sarkozy : 5 ans ferme, mais pas de prison
-Condamné en appel à cinq ans ferme pour association de malfaiteurs, sans mandat de dépôt, mais privé de droit de vote pour avril 2027.
-#Sarkozy #Kadhafi #Justice #France
+## 🎬 S1 — Notre-Dame : le feu les a épargnés, eux les arrachent
+Les vitraux de Viollet-le-Duc avaient survécu à l'incendie. Avis unanime contre, 350 000 signatures, recours en justice : on passe outre.
+#NotreDame #Patrimoine #France
 
-> Nicolas Sarkozy condamné en appel à cinq ans de prison ferme. Mais regardez maintenant le paradoxe. La cour n'a délivré aucun mandat de dépôt. Selon Public Sénat, Nicolas Sarkozy devrait former un pourvoi en cassation, qui est suspensif : il évitera la prison en attendant. En revanche, selon le360, la cour a assorti d'exécution immédiate cinq ans de privation du droit de vote. Résultat : un ancien président qui ne pourra pas voter à la présidentielle d'avril 2027.
+> Le feu de 2019 les avait épargnés, et ils les ont arrachés quand même. Je parle des vitraux de Viollet-le-Duc, dans les chapelles sud de Notre-Dame de Paris. Des verrières du dix-neuvième siècle, classées monuments historiques, qui ont traversé l'incendie sans une fissure. Les flammes n'ont pas voulu d'eux. Le pouvoir, si. En décembre 2023, le président de la République annonce qu'il veut des vitraux contemporains à la place. Le 11 juillet 2024, la Commission nationale du patrimoine et de l'architecture, les meilleurs spécialistes du pays, vote contre. À l'unanimité. Pas une voix pour. Et vous savez ce qui se passe ? Rien. Leur avis n'était que consultatif.
 
-## 🎬 S2 — Air France bloque Noël, l'État recule
-Plafonnement de l'exonération des indemnités de départ des navigants voté au Sénat, préavis de grève du 17 au 26 décembre, puis abandon.
-#AirFrance #Grève #Retraités #France
+## 🎬 S2 — Euro numérique : signé dans la nuit, plafond secret
+Accord politique dans la nuit du 9 au 10 décembre 2026, plafond de détention non chiffré, émission visée en 2029. Une monnaie programmable ?
+#EuroNumérique #BCE #Liberté
 
-> Reprenons. Selon AirHelp, le 23 novembre, le Sénat vote le plafonnement de l'exonération fiscale de ces indemnités de départ des navigants à quarante-huit mille soixante euros. Selon l'intersyndicale UNSA PNC et SNPNC, ces indemnités sont aujourd'hui exonérées jusqu'à six fois le plafond annuel de la Sécurité sociale. Six fois. Faites le calcul : si le plafond de quarante-huit mille soixante euros correspond à une fois ce montant, six fois, c'est autour de deux cent quatre-vingt-huit mille euros sans impôt. La réaction est immédiate. Selon TourMaG, les syndicats de pilotes et de personnels de cabine déposent un préavis de grève du jeudi 17 décembre au samedi 26 décembre, réveillon et Noël compris. Et quelques jours plus tard, le gouvernement abandonne.
+> Dans la nuit du 9 au 10 décembre, l'Europe a scellé l'accord sur l'euro numérique. Le Conseil de l'Union européenne et le Parlement européen se sont mis d'accord sur le texte fondateur. Pas de grand débat à la télévision. Pas de référendum. Un accord dans la nuit, annoncé au petit matin. Et le détail le plus important, le plafond, c'est-à-dire la somme maximale que vous aurez le droit de détenir, n'est même pas chiffré dans l'accord. On vous fait signer, et on remplira la case plus tard.
 
-## 🎬 S3 — Mbappé sur la liste : la violence se commande sur Snapchat
-Six adolescents de 15 à 18 ans interpellés, des ordres donnés depuis la prison de Villepinte, 26 cibles fortunées. Europol parle de « violence-as-a-service ».
-#Mbappé #Insécurité #Prison #France
+## 🎬 S3 — Neuralink : ils veulent brancher votre cerveau
+Production à haut volume annoncée pour 2026, chirurgie quasi automatique, objectif de plus de 1 000 implants. Et l'objectif affiché : la symbiose avec l'IA.
+#Neuralink #ElonMusk #IA
 
-> Un détenu de 18 ans aurait commandé des enlèvements sur Snapchat depuis sa cellule, avec l'adresse de Mbappé sur sa liste. Regardez le schéma, parce qu'il est en train de devenir la norme. Un donneur d'ordre en prison. Un téléphone qui n'aurait jamais dû s'y trouver. Un réseau social. Et des adolescents recrutés comme des intérimaires du crime. Europol a un nom pour ça, selon Euronews : la violence en tant que service, en anglais « violence-as-a-service ». Des organisateurs criminels sous-traitent la violence à des exécutants jeunes, jetables, qui ne connaissent même pas celui qui les paie.
-
-## 🎬 S4 — Manifester pour faire fermer une chaîne
-« Débranchons CNews » : 90 organisations, la police présente pour protéger la chaîne. Le débat public en France en 2026.
-#CNews #LibertéDExpression #Médias #France
-
-> Pour la première fois en France, une manifestation nationale a été organisée pour faire fermer une chaîne de télévision. Samedi 12 décembre, selon l'AFP reprise par Boursedirect, une coalition baptisée « CMort », qui revendique le soutien de quatre-vingt-dix organisations, a appelé à manifester dans plusieurs villes pour « débrancher » CNews. Selon le site manifsendirect, plus de quatre-vingt-dix organisations appelaient à manifester partout en France, pour réclamer le retrait de la fréquence TNT de la chaîne. Le rassemblement parisien avait lieu aux Invalides. Et selon l'AFP, les forces de l'ordre étaient présentes « pour protéger CNews et accompagner la manifestation ». Protéger une chaîne de télévision contre une manifestation. Voilà où en est le débat public en France.
-
-## 🎬 S5 — Antisémitisme : chaque camp accuse l'autre
-Mediapart vise les comptes Facebook de Mélenchon et des écrits attribués à Bardella ; tous deux contestent. L'antisémitisme réel devient une arme de campagne.
-#Antisémitisme #Mélenchon #Bardella #France
-
-> Mélenchon et Bardella, les deux camps rattrapés par des accusations d'antisémitisme. Mais regardez le mécanisme. Chaque camp dénonce l'antisémitisme de l'autre, et défend le sien comme une erreur ou un complot. Et pendant ce temps, l'antisémitisme réel, celui qui vise des Français juifs dans la rue, à l'école, sur les réseaux, devient une arme de campagne au lieu d'être un combat commun.
+> Elon Musk veut des implants cérébraux en grande série, posés par des robots. Ce n'est pas une théorie. Il l'a écrit lui-même sur son réseau social, le 31 décembre 2025 : production à haut volume, procédure chirurgicale quasi automatique. La société s'appelle Neuralink. En 2022, l'agence américaine du médicament refuse sa demande d'essais sur l'homme. En 2023, elle dit oui. En janvier 2024, le premier patient est implanté : un jeune homme paralysé, qui joue aux échecs par la pensée. Quelques semaines plus tard, on apprend qu'une partie des fils de l'implant se sont rétractés de son cerveau, et qu'une grande partie des canaux ne fonctionnaient plus. En janvier 2026, Neuralink annonce vingt et un participants dans le monde. Et l'objectif affiché par Musk : plus de mille implants. Officiellement, tout ça est médical. Aider les paralysés. Rendre la vue aux aveugles. Personne ne peut être contre. Et c'est justement ça, le génie de la méthode : on fait toujours entrer la technologie la plus intrusive par la porte de la compassion.

@@ -2,51 +2,48 @@
  "version": 1,
  "lang": "fr",
  "edition": "france",
- "date": "2026-12-13T20:00:00.000Z",
+ "date": "2026-12-15T20:00:00.000Z",
  "wpm": 145,
- "duree": 1838.896551724138,
+ "duree": 1424.6896551724137,
  "segments": [
   {
    "type": "ouverture",
    "t0": 0,
-   "t1": 74.89655172413794
+   "t1": 59.58620689655172
   },
   {
    "type": "dossier",
    "n": 1,
-   "t0": 74.89655172413794,
-   "t1": 429.9310344827586,
-   "titre": "Sarkozy : 5 ans ferme… et libre",
-   "categorie": "JUSTICE",
-   "lieu": "Cour d'appel de Paris",
+   "t0": 59.58620689655172,
+   "t1": 333.1034482758621,
+   "titre": "Notre-Dame : le feu les a épargnés, eux les arrachent",
+   "categorie": "LE SACRÉ",
+   "lieu": "Paris · Notre-Dame",
    "chiffre": {
-    "valeur": "5 ans",
-    "libelle": "de prison ferme pour association de malfaiteurs"
+    "valeur": "350 000",
+    "libelle": "signatures contre le remplacement des vitraux, ignorées"
    },
    "faits": [
-    "« Pacte corruptif » avec Kadhafi, selon la cour d'appel",
-    "Pas de mandat de dépôt : pourvoi en cassation suspensif",
-    "Privé de droit de vote en avril 2027",
-    "Près de 5 M€ à verser à l'État libyen"
+    "Faits : CNPA, avis défavorable unanime le 11/07/2024 (consultatif)",
+    "Faits : pétition La Tribune de l'Art > 350 000 signatures ; recours rejeté le 19/05/2026",
+    "Ressemblances de visages : allégations d'internautes, aucune preuve d'intention de l'artiste",
+    "⚠ Théorie et interprétation : à vérifier par vous-même"
    ],
    "sources": [
     {
-     "nom": "LCP"
+     "nom": "Actu-Juridique"
     },
     {
-     "nom": "Public Sénat"
+     "nom": "Aleteia / AFP"
     },
     {
-     "nom": "Club des juristes"
+     "nom": "The Art Newspaper"
     },
     {
-     "nom": "AFP"
-    },
-    {
-     "nom": "le360"
+     "nom": "RCF"
     }
    ],
-   "teaser": "« Pacte corruptif » avec Kadhafi, selon la cour d'appel",
+   "teaser": "Faits : CNPA, avis défavorable unanime le 11/07/2024 (consultatif)",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
@@ -72,39 +69,33 @@
   {
    "type": "dossier",
    "n": 2,
-   "t0": 429.9310344827586,
-   "t1": 664.1379310344828,
-   "titre": "Air France fait plier l'État, pas les retraités",
-   "categorie": "ARGENT",
-   "lieu": "Roissy · Sénat",
+   "t0": 333.1034482758621,
+   "t1": 587.5862068965517,
+   "titre": "42 : le chiffre qu'ils nous montrent",
+   "categorie": "LES SIGNES",
+   "lieu": "Espace · Hollywood",
    "chiffre": {
-    "valeur": "48 060 €",
-    "libelle": "le plafond d'exonération voté au Sénat, abandonné"
+    "valeur": "42",
+    "libelle": "mois de règne de la Bête (Apocalypse 13:5)"
    },
    "faits": [
-    "Préavis de grève du 17 au 26 décembre",
-    "Le gouvernement renonce à fiscaliser les indemnités",
-    "Exonération jusqu'à six fois le plafond de la Sécu",
-    "Retraités : abattement toujours plafonné à 1 000 €"
+    "Faits : « DON'T PANIC » sur la Tesla envoyée dans l'espace (2018)",
+    "Faits : Sam Esmail a créé Mr. Robot (2015) et réalisé Leave the World Behind (2023)",
+    "« 42 % de la planète » : chiffre qui circule, non vérifié",
+    "Programmation prédictive : théorie, non démontrée"
    ],
    "sources": [
     {
-     "nom": "franceinfo"
+     "nom": "Bible, Apocalypse 13:5"
     },
     {
-     "nom": "AirHelp"
+     "nom": "The Hollywood Reporter"
     },
     {
-     "nom": "TourMaG"
-    },
-    {
-     "nom": "Public Sénat"
-    },
-    {
-     "nom": "Ouest-France"
+     "nom": "Dexerto"
     }
    ],
-   "teaser": "Préavis de grève du 17 au 26 décembre",
+   "teaser": "Faits : « DON'T PANIC » sur la Tesla envoyée dans l'espace (2018)",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
@@ -126,33 +117,30 @@
   {
    "type": "dossier",
    "n": 3,
-   "t0": 664.1379310344828,
-   "t1": 965.3793103448277,
-   "titre": "Mbappé : la violence commandée sur Snapchat",
-   "categorie": "INSÉCURITÉ",
-   "lieu": "Villepinte · Yvelines · Seine-Maritime",
+   "t0": 587.5862068965517,
+   "t1": 843.3103448275863,
+   "titre": "Le faux révolutionnaire, cheval de Troie",
+   "categorie": "LE PIÈGE",
+   "lieu": "Davos · le monde",
    "chiffre": {
-    "valeur": "26",
-    "libelle": "cibles fortunées sur la liste d'un détenu de 18 ans"
+    "valeur": "2030",
+    "libelle": "« Je ne possède rien… » (tribune publiée par le Forum de Davos, 2016)"
    },
    "faits": [
-    "Six adolescents de 15 à 18 ans interpellés le 30 novembre",
-    "Ordres donnés depuis la prison de Villepinte",
-    "L'adresse de Kylian Mbappé sur la liste",
-    "Europol : la « violence-as-a-service »"
+    "Faits : tribune d'Ida Auken publiée par le Forum économique mondial (2016)",
+    "Faits : abonnement aux sièges chauffants proposé par un constructeur (2022)",
+    "Lecture « problème-réaction-solution » : interprétation, non démontrée",
+    "⚠ Théorie et interprétation : à vérifier par vous-même"
    ],
    "sources": [
     {
-     "nom": "Euronews / Le Parisien"
+     "nom": "Forum économique mondial"
     },
     {
-     "nom": "Europe 1"
-    },
-    {
-     "nom": "ODS Radio"
+     "nom": "Bible, Apocalypse 6:8"
     }
    ],
-   "teaser": "Six adolescents de 15 à 18 ans interpellés le 30 novembre",
+   "teaser": "Faits : tribune d'Ida Auken publiée par le Forum économique mondial (2016)",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
@@ -168,60 +156,56 @@
     {
      "ecran": 10,
      "focus": 1
-    },
-    {
-     "ecran": 11,
-     "focus": 2
     }
    ]
   },
   {
    "type": "dossier",
    "n": 4,
-   "t0": 965.3793103448277,
-   "t1": 1226.0689655172414,
-   "titre": "Débrancher CNews : la guerre des médias",
-   "categorie": "LIBERTÉS",
-   "lieu": "Paris · France entière",
+   "t0": 843.3103448275863,
+   "t1": 1068,
+   "titre": "Euro numérique : signé dans la nuit",
+   "categorie": "L'ARGENT",
+   "lieu": "Bruxelles · Francfort",
    "chiffre": {
-    "valeur": "90",
-    "libelle": "organisations pour faire retirer sa fréquence à une chaîne"
+    "valeur": "2029",
+    "libelle": "première émission visée ; plafond de détention non chiffré"
    },
    "faits": [
-    "Première manifestation nationale contre un média",
-    "Mise en demeure de l'Arcom en juin 2026",
-    "RSF demande un mois de suspension",
-    "Rouen : manifestation « anti-blanc » interdite (une source)"
+    "Faits : accord Conseil-Parlement dans la nuit du 9 au 10/12/2026",
+    "Faits : Parlement, 416 voix contre 169 (09/07/2026) ; pilote prévu en 2027",
+    "La BCE affirme : complément aux espèces, vie privée protégée",
+    "« Monnaie programmable » : possibilité technique, aucune décision en ce sens"
    ],
    "sources": [
     {
-     "nom": "AFP"
+     "nom": "BCE"
     },
     {
-     "nom": "RSF"
+     "nom": "L'Éclaireur Fnac"
     },
     {
-     "nom": "CB News"
+     "nom": "Clubic"
     },
     {
-     "nom": "manifsendirect / Paris-Normandie"
+     "nom": "Euronews"
     }
    ],
-   "teaser": "Première manifestation nationale contre un média",
+   "teaser": "Faits : accord Conseil-Parlement dans la nuit du 9 au 10/12/2026",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
    "ecrans": [
     {
-     "ecran": 12,
+     "ecran": 11,
      "focus": null
     },
     {
-     "ecran": 13,
+     "ecran": 12,
      "focus": 0
     },
     {
-     "ecran": 14,
+     "ecran": 13,
      "focus": 1
     }
    ]
@@ -229,127 +213,65 @@
   {
    "type": "dossier",
    "n": 5,
-   "t0": 1226.0689655172414,
-   "t1": 1488,
-   "titre": "Antisémitisme : l'arme de la présidentielle",
-   "categorie": "POLITIQUE",
-   "lieu": "LFI · RN · Présidentielle 2027",
+   "t0": 1068,
+   "t1": 1325.7931034482758,
+   "titre": "Neuralink : le cerveau branché",
+   "categorie": "LE CERVEAU",
+   "lieu": "États-Unis",
    "chiffre": {
-    "valeur": "6",
-    "libelle": "contenus jugés antisémites relayés sur les comptes de Mélenchon, selon Mediapart"
+    "valeur": "21",
+    "libelle": "patients implantés (janvier 2026), objectif annoncé : plus de 1 000"
    },
    "faits": [
-    "Mort de Ginette Kolinka, rescapée d'Auschwitz, à 101 ans",
-    "Mélenchon : « erreurs de manipulation », selon LFI",
-    "Bardella : conversation certifiée par huissier, il conteste",
-    "Chaque camp accuse l'autre"
+    "Faits : production « à haut volume » annoncée par Musk le 31/12/2025",
+    "Faits : étude du MIT (2025) sur la « dette cognitive » liée à l'IA",
+    "Usage de contrôle de la population : hypothèse, aucune preuve",
+    "⚠ Théorie et interprétation : à vérifier par vous-même"
    ],
    "sources": [
     {
-     "nom": "Mediapart"
+     "nom": "Reuters"
     },
     {
-     "nom": "i24News"
+     "nom": "Business Insider"
     },
     {
-     "nom": "LCP"
+     "nom": "MIT Media Lab"
     },
     {
-     "nom": "Paris Match"
-    },
-    {
-     "nom": "Club des juristes"
+     "nom": "Sénat américain (MKUltra, 1977)"
     }
    ],
-   "teaser": "Mort de Ginette Kolinka, rescapée d'Auschwitz, à 101 ans",
+   "teaser": "Faits : production « à haut volume » annoncée par Musk le 31/12/2025",
    "rumeur": false,
    "revendication": false,
    "unique": 0,
    "ecrans": [
     {
-     "ecran": 15,
+     "ecran": 14,
      "focus": null
+    },
+    {
+     "ecran": 15,
+     "focus": 0
     },
     {
      "ecran": 16,
-     "focus": 0
-    },
-    {
-     "ecran": 17,
-     "focus": 1
-    },
-    {
-     "ecran": 18,
-     "focus": 2
-    }
-   ]
-  },
-  {
-   "type": "dossier",
-   "n": 6,
-   "t0": 1488,
-   "t1": 1721.7931034482758,
-   "titre": "Les Écologistes vendus pour 95 sièges ?",
-   "categorie": "POLITIQUE",
-   "lieu": "Présidentielle 2027",
-   "chiffre": {
-    "valeur": "67 %",
-    "libelle": "des adhérents votent le ralliement à Mélenchon"
-   },
-   "faits": [
-    "Marine Tondelier se retire de la course",
-    "95 circonscriptions réservées aux législatives",
-    "Des écologistes au gouvernement si Mélenchon gagne",
-    "Jadot : « naufrage total »"
-   ],
-   "sources": [
-    {
-     "nom": "Public Sénat"
-    },
-    {
-     "nom": "i24News"
-    },
-    {
-     "nom": "Parlons Politique"
-    },
-    {
-     "nom": "La Gazette France"
-    },
-    {
-     "nom": "Le Temps"
-    }
-   ],
-   "teaser": "Marine Tondelier se retire de la course",
-   "rumeur": false,
-   "revendication": false,
-   "unique": 0,
-   "ecrans": [
-    {
-     "ecran": 19,
-     "focus": null
-    },
-    {
-     "ecran": 20,
-     "focus": 0
-    },
-    {
-     "ecran": 21,
      "focus": 1
     }
    ]
   },
   {
    "type": "cloture",
-   "t0": 1721.7931034482758,
-   "t1": 1838.896551724138
+   "t0": 1325.7931034482758,
+   "t1": 1424.6896551724137
   }
  ],
  "ticker": [
-  "Sarkozy : 5 ans ferme… et libre",
-  "Air France fait plier l'État, pas les retraités",
-  "Mbappé : la violence commandée sur Snapchat",
-  "Débrancher CNews : la guerre des médias",
-  "Antisémitisme : l'arme de la présidentielle",
-  "Les Écologistes vendus pour 95 sièges ?"
+  "Notre-Dame : le feu les a épargnés, eux les arrachent",
+  "42 : le chiffre qu'ils nous montrent",
+  "Le faux révolutionnaire, cheval de Troie",
+  "Euro numérique : signé dans la nuit",
+  "Neuralink : le cerveau branché"
  ]
 }
