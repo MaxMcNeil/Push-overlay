@@ -88,8 +88,9 @@ export function postApres({ lang = "fr", moments = [], dossiers = [], question =
   ].join("\n");
 }
 
-// ------------------------------------------------------------------ IMAGE carrée 1080×1080 (Chrome headless → JPG)
-const esc = (s) => net(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+// ------------------------------------------------------------------ IMAGE verticale 1080×1350 (4:5) — dans le flux Shorts, YouTube affiche un post carré tout petit entre deux bandes noires ; le 4:5 remplit la largeur
+// espaces insécables avant ? ! : ; » et après « : jamais un « ? » tout seul en début de ligne
+const esc = (s) => net(s).replace(/ ([?!:;»])/g, "\u00a0$1").replace(/« /g, "«\u00a0").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 function chromePath() {
   return [process.env.CHROME_PATH, "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser",
     "/snap/bin/chromium", "/opt/google/chrome/chrome"].filter(Boolean).find((p) => existsSync(p)) || null;
@@ -98,17 +99,17 @@ export function carteHtml({ lang = "fr", chaine = "", ligne = "", chiffre = null
   const ar = AR(lang);
   const haut = ar ? "🔴 بث مباشر بعد ساعة" : (LIB[lang] || LIB.fr).haut.split(" — ")[0];
   const L = net(ligne);
-  const taille = L.length > 90 ? 54 : L.length > 60 ? 64 : 76;
+  const taille = L.length > 90 ? 66 : L.length > 60 ? 78 : 92;
   const logoTag = logo && existsSync(logo) ? `<img class="logo" src="file://${path.resolve(logo)}">` : "";
   return `<!doctype html><html lang="${ar ? "ar" : lang}" dir="${ar ? "rtl" : "ltr"}"><head><meta charset="utf-8"><style>
 *{margin:0;box-sizing:border-box}
-body{width:1080px;height:1080px;overflow:hidden;background:radial-gradient(circle at 30% 20%,#3a0a0a 0%,#120303 55%,#050101 100%);
+body{width:1080px;height:1350px;overflow:hidden;background:radial-gradient(circle at 30% 20%,#3a0a0a 0%,#120303 55%,#050101 100%);
  color:#fff;font-family:${ar ? "'Noto Naskh Arabic','Noto Sans Arabic','DejaVu Sans'," : ""}'Inter','Noto Sans','DejaVu Sans',Arial,sans-serif;padding:80px;display:flex;flex-direction:column}
 .bande{align-self:flex-start;background:#e10600;font-weight:900;font-size:40px;padding:14px 28px;letter-spacing:${ar ? 0 : 2}px}
 .ligne{flex:1;display:flex;align-items:center;font-weight:900;font-size:${taille}px;line-height:1.12;text-shadow:0 6px 30px #000;margin:40px 0}
 .chiffre{border-${ar ? "right" : "left"}:10px solid #e10600;padding:${ar ? "0 26px 0 0" : "0 0 0 26px"};margin-bottom:46px}
-.chiffre b{display:block;font-size:92px;font-weight:900;color:#ff3b30;line-height:1}
-.chiffre span{font-size:32px;color:#f1d4d4}
+.chiffre b{display:block;font-size:120px;font-weight:900;color:#ff3b30;line-height:1}
+.chiffre span{font-size:42px;color:#f1d4d4}
 .pied{display:flex;align-items:center;gap:22px;font-size:38px;font-weight:900;color:#fff;text-shadow:0 2px 10px #000}
 .logo{width:92px;height:92px;border-radius:50%;object-fit:cover}
 </style></head><body>
@@ -118,30 +119,30 @@ ${chiffre?.valeur ? `<div class="chiffre"><b dir="ltr">${esc(chiffre.valeur)}</b
 <div class="pied">${logoTag}<span>${esc(chaine)}</span></div>
 </body></html>`;
 }
-// carte d'APRÈS-LIVE 1080×1080 (format carré : YouTube l'affiche en entier dans le fil, sans recadrage) :
+// carte d'APRÈS-LIVE 1080×1350 (4:5 : remplit l'écran dans le flux Shorts comme dans l'onglet Posts, sans recadrage) :
 // accroche indignée en gros, moments forts, question, badge REPLAY — toujours sans visage (faceless).
 export function carteApresHtml({ lang = "fr", chaine = "", humour = "", moments = [], question = "", portrait = null, logo = null } = {}) {
   const ar = AR(lang), T = LIB[lang] || LIB.fr;
   const titre = net(humour).replace(/^📺\s*/, "") || (ar ? "كانوا يراهنون على أنكم لن تنتبهوا" : T.replay.replace(/^📺\s*/, ""));
-  const tt = titre.length > 80 ? 52 : titre.length > 55 ? 60 : 68;
+  const tt = titre.length > 80 ? 66 : titre.length > 55 ? 74 : 84;
   const ph = portrait && existsSync(portrait) ? `<div class="ph" style="background-image:url('file://${path.resolve(portrait)}')"></div>` : "";
   const logoTag = logo && existsSync(logo) ? `<img class="logo" src="file://${path.resolve(logo)}">` : "";
   const larg = ph ? 640 : 920;
   return `<!doctype html><html lang="${ar ? "ar" : lang}" dir="${ar ? "rtl" : "ltr"}"><head><meta charset="utf-8"><style>
 *{margin:0;box-sizing:border-box}
-body{width:1080px;height:1080px;overflow:hidden;position:relative;background:#0b0202;color:#fff;
+body{width:1080px;height:1350px;overflow:hidden;position:relative;background:#0b0202;color:#fff;
  font-family:${ar ? "'Noto Naskh Arabic','Noto Sans Arabic','DejaVu Sans'," : ""}'Inter','Noto Sans','DejaVu Sans',Arial,sans-serif}
-.ph{position:absolute;top:0;${ar ? "left" : "right"}:0;width:560px;height:1080px;background-size:cover;background-position:center top;
+.ph{position:absolute;top:0;${ar ? "left" : "right"}:0;width:560px;height:1350px;background-size:cover;background-position:center top;
  -webkit-mask-image:linear-gradient(${ar ? "to left" : "to right"},transparent 0%,#000 38%);mask-image:linear-gradient(${ar ? "to left" : "to right"},transparent 0%,#000 38%)}
 .voile{position:absolute;inset:0;background:radial-gradient(circle at ${ar ? "85%" : "15%"} 20%,rgba(170,12,12,.6),transparent 62%),linear-gradient(160deg,#1a0303 0%,#0b0202 55%,#2a0505 100%)}
-.filigrane{position:absolute;${ar ? "left" : "right"}:-140px;bottom:-140px;width:620px;height:620px;border-radius:50%;opacity:.08;object-fit:cover}
+.filigrane{position:absolute;${ar ? "left" : "right"}:-140px;bottom:-140px;width:720px;height:720px;border-radius:50%;opacity:.08;object-fit:cover}
 .z{position:absolute;inset:0;padding:70px;display:flex;flex-direction:column}
-.badge{align-self:flex-start;background:#e10600;font-weight:900;font-size:34px;padding:12px 24px;letter-spacing:${ar ? 0 : 2}px}
+.badge{align-self:flex-start;background:#e10600;font-weight:900;font-size:40px;padding:12px 24px;letter-spacing:${ar ? 0 : 2}px}
 h1{width:${larg}px;font-size:${tt}px;font-weight:900;line-height:1.1;margin:38px 0 34px;text-shadow:0 6px 28px #000}
 ul{list-style:none;width:${larg}px}
-li{font-size:31px;font-weight:700;line-height:1.25;margin:0 0 18px;padding-${ar ? "right" : "left"}:40px;position:relative;text-shadow:0 3px 14px #000}
+li{font-size:40px;font-weight:700;line-height:1.25;margin:0 0 18px;padding-${ar ? "right" : "left"}:40px;position:relative;text-shadow:0 3px 14px #000}
 li:before{content:"▶";position:absolute;${ar ? "right" : "left"}:0;color:#ff3b30}
-.q{margin-top:auto;width:${larg}px;font-size:34px;font-weight:800;color:#ffd2cc;line-height:1.2;text-shadow:0 3px 14px #000}
+.q{margin-top:auto;width:${larg}px;font-size:44px;font-weight:800;color:#ffd2cc;line-height:1.2;text-shadow:0 3px 14px #000}
 .pied{display:flex;align-items:center;gap:18px;margin-top:26px;font-size:34px;font-weight:900;color:#fff;text-shadow:0 2px 10px #000}
 .logo{width:72px;height:72px;border-radius:50%;object-fit:cover}
 </style></head><body>${ph}<div class="voile"></div>${logo && existsSync(logo) ? `<img class="filigrane" src="file://${path.resolve(logo)}">` : ""}<div class="z">
@@ -160,7 +161,7 @@ function capture(html, sortie) {
     const f = path.join(dir, "carte.html"), png = path.join(dir, "carte.png");
     writeFileSync(f, html);
     execFileSync(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--hide-scrollbars",
-      "--allow-file-access-from-files", "--force-device-scale-factor=1", "--window-size=1080,1080", `--user-data-dir=${dir}/u`,
+      "--allow-file-access-from-files", "--force-device-scale-factor=1", "--window-size=1080,1350", `--user-data-dir=${dir}/u`,
       `--screenshot=${png}`, `file://${f}`], { stdio: "ignore", timeout: 90000 });
     if (!existsSync(png)) throw new Error("capture absente");
     try { execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", png, "-q:v", "2", sortie], { stdio: "ignore", timeout: 60000 }); }

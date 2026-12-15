@@ -236,7 +236,7 @@ jobs:
         timeout-minutes: 60
         run: node scripts/shorts/reportages.mjs
 
-      - name: Image du post Communauté d'après-live (1080×1080, ton portrait en fr)
+      - name: Image du post Communauté d'après-live (1080×1350, 4:5, sans visage)
         if: always() && hashFiles('out-reportages/post-apres-live.json') != ''
         continue-on-error: true
         timeout-minutes: 10
