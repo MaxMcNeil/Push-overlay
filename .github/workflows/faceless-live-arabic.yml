@@ -432,6 +432,8 @@ jobs:
             sleep $((i * 15)); gh release delete out-explainer --repo "$REPO" -y --cleanup-tag >/dev/null 2>&1 || true
           done
           [ "$ok" = 1 ] || { echo "::error::Publication impossible après 3 essais."; exit 1; }
+          # 🐑 Short d'avant-live : publié dans l'heure qui suit la fin de ce workflow (liveYOUTUBE-AUTO)
+          if [ -s output/post-communaute-moutons.mp4 ]; then PUBLI_TOKEN="${{ secrets.PUBLI_TOKEN }}" DEPOT_PUBLICATION="${{ vars.DEPOT_PUBLICATION || 'MaxMcNeil/liveYOUTUBE-AUTO' }}" bash scripts/communaute/programmer-post.sh out-explainer output ar; fi
           bash scripts/release-status.sh "$SRC_TAG" ok "Vidéo prête : [🎙️ RÉSULTAT — Faceless live arabic](https://github.com/$REPO/releases/tag/out-explainer)" || true
       - name: Publication automatique (liveYOUTUBE-AUTO) — direct vertical immédiat + Première horizontale ≤ 48 h
         continue-on-error: true

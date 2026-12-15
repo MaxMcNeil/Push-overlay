@@ -220,8 +220,15 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
     let logo = null;
     try { const { channelFor } = await import("../lib/channel.mjs"); const ch = channelFor(c.lang === "ar" ? "ar" : "fr"); logo = ch?.logo || null; } catch {}
     if (carte({ ...c, logo }, `${dir}/post-communaute.jpg`)) console.log(`  post Communauté : image ${dir}/post-communaute.jpg`);
-    if (carte({ ...c, logo, h: 1920 }, `${dir}/post-communaute-916.jpg`) && shortMoutons(`${dir}/post-communaute-916.jpg`, `${dir}/post-communaute-moutons.mp4`))
+    if (carte({ ...c, logo, h: 1920 }, `${dir}/post-communaute-916.jpg`) && shortMoutons(`${dir}/post-communaute-916.jpg`, `${dir}/post-communaute-moutons.mp4`)) {
       console.log(`  Short moutons d'avant-live : ${dir}/post-communaute-moutons.mp4`);
+      // titre + description du Short (programmé dans l'heure par liveYOUTUBE-AUTO, lien du direct ajouté là-bas)
+      let txt = ""; try { txt = readFileSync(`${dir}/post-communaute.txt`, "utf8").trim(); } catch {}
+      const ar = c.lang === "ar";
+      writeFileSync(`${dir}/post-communaute-moutons.json`, JSON.stringify({ titre: (net(c.ligne) || (ar ? "🔴 بث مباشر بعد ساعة" : "🔴 Ce soir en direct")).slice(0, 95),
+        description: [txt, ar ? "#الخليج #السعودية #أخبار" : "#Moutons #France #JournalDuNON"].filter(Boolean).join("\n\n"),
+        tags: ar ? ["الخليج", "السعودية", "أخبار"] : ["Le Journal du NON", "actualité France", "direct"] }, null, 1));
+    }
     rmSync(`${dir}/post-communaute-916.jpg`, { force: true });
   } catch (e) { console.log(`  post Communauté : pas d'image (${String(e.message).slice(0, 100)})`); }
 }
