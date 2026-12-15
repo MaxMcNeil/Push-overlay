@@ -420,7 +420,7 @@ jobs:
           # 📣 post Communauté à publier ~1 h avant le direct (YouTube Studio → Créer → Post) : texte + image carrée
           if [ -s output/post-communaute.txt ]; then
             [ -s output/communaute.json ] && { timeout 150 node scripts/communaute/post.mjs carte output || true; }
-            for f in post-communaute.txt post-communaute.jpg post-communaute.png; do [ -s "output/$f" ] && FILES+=("output/$f"); done
+            for f in post-communaute.txt post-communaute.jpg post-communaute.png post-communaute-moutons.mp4; do [ -s "output/$f" ] && FILES+=("output/$f"); done
           fi
           EXTRA=(); [ -s "output/research/download search pour montages.txt" ] && EXTRA=("output/research/download search pour montages.txt#download search pour montages.txt")
           for x in "${FILES[@]}"; do [ "$(stat -c %s "$x")" -lt 2000000000 ] || { echo "::error::$(basename "$x") dépasse 2 Go (limite des releases)."; exit 1; }; done

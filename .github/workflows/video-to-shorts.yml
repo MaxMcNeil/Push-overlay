@@ -236,7 +236,7 @@ jobs:
         timeout-minutes: 60
         run: node scripts/shorts/reportages.mjs
 
-      - name: Image du post Communauté d'après-live (1080×1350, 4:5, sans visage)
+      - name: "Post Communauté d'après-live — image 4:5 + Short « moutons » (programmé)"
         if: always() && hashFiles('out-reportages/post-apres-live.json') != ''
         continue-on-error: true
         timeout-minutes: 10
@@ -253,6 +253,8 @@ jobs:
             out-reportages/reportages.json
             out-reportages/post-apres-live.txt
             out-reportages/post-apres-live.jpg
+            out-reportages/post-moutons.mp4
+            out-reportages/post-moutons.json
           if-no-files-found: ignore
           retention-days: 3
           compression-level: 0
@@ -506,7 +508,7 @@ jobs:
           TAG=out-shorts; [ -n "$CHAINE_ID" ] && TAG="out-chaine-$CHAINE_ID"
           # 📣 post Communauté d'après-live (texte à coller dans YouTube Studio → Créer → Post), même s'il n'y a aucun reportage
           if [ -s out-reportages/post-apres-live.txt ]; then
-            for f in out-reportages/post-apres-live.txt out-reportages/post-apres-live.jpg; do [ -s "$f" ] || continue
+            for f in out-reportages/post-apres-live.txt out-reportages/post-apres-live.jpg out-reportages/post-moutons.mp4; do [ -s "$f" ] || continue
               for i in 1 2 3; do gh release upload "$TAG" "$f" --repo "$REPO" --clobber && break; sleep 5; done; done
             { echo "### 📣 Post Communauté d'après-live (à coller dans YouTube Studio → Créer → Post)"; echo '```'; cat out-reportages/post-apres-live.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           fi

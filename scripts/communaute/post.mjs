@@ -95,7 +95,7 @@ function chromePath() {
   return [process.env.CHROME_PATH, "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser",
     "/snap/bin/chromium", "/opt/google/chrome/chrome"].filter(Boolean).find((p) => existsSync(p)) || null;
 }
-export function carteHtml({ lang = "fr", chaine = "", ligne = "", chiffre = null, logo = null } = {}) {
+export function carteHtml({ lang = "fr", chaine = "", ligne = "", chiffre = null, logo = null, h = 1350 } = {}) {
   const ar = AR(lang);
   const haut = ar ? "🔴 بث مباشر بعد ساعة" : (LIB[lang] || LIB.fr).haut.split(" — ")[0];
   const L = net(ligne);
@@ -103,8 +103,9 @@ export function carteHtml({ lang = "fr", chaine = "", ligne = "", chiffre = null
   const logoTag = logo && existsSync(logo) ? `<img class="logo" src="file://${path.resolve(logo)}">` : "";
   return `<!doctype html><html lang="${ar ? "ar" : lang}" dir="${ar ? "rtl" : "ltr"}"><head><meta charset="utf-8"><style>
 *{margin:0;box-sizing:border-box}
-body{width:1080px;height:1350px;overflow:hidden;background:radial-gradient(circle at 30% 20%,#3a0a0a 0%,#120303 55%,#050101 100%);
- color:#fff;font-family:${ar ? "'Noto Naskh Arabic','Noto Sans Arabic','DejaVu Sans'," : ""}'Inter','Noto Sans','DejaVu Sans',Arial,sans-serif;padding:80px;display:flex;flex-direction:column}
+html{overflow:hidden}
+body{width:1080px;height:${h}px;overflow:hidden;background:radial-gradient(circle at 30% 20%,#3a0a0a 0%,#120303 55%,#050101 100%);
+ color:#fff;font-family:${ar ? "'Noto Naskh Arabic','Noto Sans Arabic','DejaVu Sans'," : ""}'Inter','Noto Sans','DejaVu Sans',Arial,sans-serif;padding:${h > 1500 ? "200px 80px 280px" : "80px"};display:flex;flex-direction:column}
 .bande{align-self:flex-start;background:#e10600;font-weight:900;font-size:40px;padding:14px 28px;letter-spacing:${ar ? 0 : 2}px}
 .ligne{flex:1;display:flex;align-items:center;font-weight:900;font-size:${taille}px;line-height:1.12;text-shadow:0 6px 30px #000;margin:40px 0}
 .chiffre{border-${ar ? "right" : "left"}:10px solid #e10600;padding:${ar ? "0 26px 0 0" : "0 0 0 26px"};margin-bottom:46px}
@@ -130,11 +131,13 @@ export function carteApresHtml({ lang = "fr", chaine = "", humour = "", moments 
   const larg = ph ? 640 : 920;
   return `<!doctype html><html lang="${ar ? "ar" : lang}" dir="${ar ? "rtl" : "ltr"}"><head><meta charset="utf-8"><style>
 *{margin:0;box-sizing:border-box}
+html{overflow:hidden}
 body{width:1080px;height:${h}px;overflow:hidden;position:relative;background:#0b0202;color:#fff;
  font-family:${ar ? "'Noto Naskh Arabic','Noto Sans Arabic','DejaVu Sans'," : ""}'Inter','Noto Sans','DejaVu Sans',Arial,sans-serif}
 .ph{position:absolute;top:0;${ar ? "left" : "right"}:0;width:560px;height:1350px;background-size:cover;background-position:center top;
  -webkit-mask-image:linear-gradient(${ar ? "to left" : "to right"},transparent 0%,#000 38%);mask-image:linear-gradient(${ar ? "to left" : "to right"},transparent 0%,#000 38%)}
 .voile{position:absolute;inset:0;background:radial-gradient(circle at ${ar ? "85%" : "15%"} 20%,rgba(170,12,12,.6),transparent 62%),linear-gradient(160deg,#1a0303 0%,#0b0202 55%,#2a0505 100%)}
+.fond{position:absolute;inset:0;overflow:hidden}
 .filigrane{position:absolute;${ar ? "left" : "right"}:-140px;bottom:-140px;width:720px;height:720px;border-radius:50%;opacity:.08;object-fit:cover}
 .z{position:absolute;inset:0;padding:${h > 1500 ? "190px 70px 260px" : "70px"};display:flex;flex-direction:column}
 .badge{align-self:flex-start;background:#e10600;font-weight:900;font-size:40px;padding:12px 24px;letter-spacing:${ar ? 0 : 2}px}
@@ -145,7 +148,7 @@ li:before{content:"▶";position:absolute;${ar ? "right" : "left"}:0;color:#ff3b
 .q{margin-top:auto;width:${larg}px;font-size:44px;font-weight:800;color:#ffd2cc;line-height:1.2;text-shadow:0 3px 14px #000}
 .pied{display:flex;align-items:center;gap:18px;margin-top:26px;font-size:34px;font-weight:900;color:#fff;text-shadow:0 2px 10px #000}
 .logo{width:72px;height:72px;border-radius:50%;object-fit:cover}
-</style></head><body>${ph}<div class="voile"></div>${logo && existsSync(logo) ? `<img class="filigrane" src="file://${path.resolve(logo)}">` : ""}<div class="z">
+</style></head><body>${ph}<div class="voile"></div><div class="fond">${logo && existsSync(logo) ? `<img class="filigrane" src="file://${path.resolve(logo)}">` : ""}</div><div class="z">
 <div class="badge">${ar ? "📺 إعادة البث متاحة" : "📺 REPLAY"}</div>
 <h1>${esc(titre)}</h1>
 <ul>${moments.slice(0, 3).map((m) => `<li>${esc(m)}</li>`).join("")}</ul>
@@ -172,7 +175,21 @@ function capture(html, sortie, h = 1350) {
 }
 export const carteApres = (opts, sortie) => capture(carteApresHtml(opts), sortie, opts.h || 1350);
 
-export const carte = (opts, sortie) => capture(carteHtml(opts), sortie);
+export const carte = (opts, sortie) => capture(carteHtml(opts), sortie, opts.h || 1350);
+
+// 🐑 SHORT « MOUTONS » (15 s, 9:16) : la carte du post en plein écran vertical, zoom lent, son = un mouton puis le troupeau.
+// Contrairement au post, un Short peut être envoyé et programmé par les workflows.
+const SON = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../../assets/communaute/moutons.m4a");
+export function shortMoutons(image, sortie) {
+  if (!existsSync(image) || !existsSync(SON)) { console.log("  Short moutons : image ou son absent"); return false; }
+  try {
+    execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-loop", "1", "-framerate", "30", "-i", image, "-i", SON, "-filter_complex",
+      "[0:v]scale=1188:2112,zoompan=z='1+0.0035*on/30':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=1080x1920:fps=30,format=yuv420p[v]",
+      "-map", "[v]", "-map", "1:a", "-shortest", "-t", "15", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-c:a", "aac", "-b:a", "160k",
+      "-movflags", "+faststart", sortie], { stdio: "inherit", timeout: 300000 });
+    return existsSync(sortie);
+  } catch (e) { console.log(`  Short moutons non créé (${String(e.message).slice(0, 100)})`); return false; }
+}
 
 // ------------------------------------------------------------------ ligne de commande (étape « Écrans » des workflows War Room)
 //   node scripts/communaute/post.mjs carte output/warroom   → lit communaute.json, écrit post-communaute.jpg
@@ -184,6 +201,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
     let logo = null; const portrait = null;   // posts Communauté : toujours SANS visage (faceless)
     try { const { channelFor } = await import("../lib/channel.mjs"); logo = channelFor(c.lang === "ar" ? "ar" : (c.lang || "fr"))?.logo || null; } catch {}
     if (carteApres({ ...c, portrait, logo }, `${dir}/post-apres-live.jpg`)) console.log(`  post d'après-live : image ${dir}/post-apres-live.jpg`);
+    // 🐑 Short « moutons » d'après-live : programmé tout seul sur YouTube (publication.json), lien du replay dans la description
+    if (carteApres({ ...c, portrait, logo, h: 1920 }, `${dir}/post-apres-live-916.jpg`) && shortMoutons(`${dir}/post-apres-live-916.jpg`, `${dir}/post-moutons.mp4`)) {
+      const ar = c.lang === "ar";
+      const titre = (net(c.humour).replace(/^📺\s*/, "") || (ar ? "كانوا يراهنون على أنكم لن تنتبهوا" : "Ils comptaient sur votre distraction. Raté.")).slice(0, 95);
+      writeFileSync(`${dir}/post-moutons.json`, JSON.stringify({ titre,
+        description: [net(c.question), ...(c.moments || []).slice(0, 3).map((m) => `▶ ${net(m)}`)].filter(Boolean).join("\n"),
+        hashtags: ar ? ["#الخليج", "#السعودية", "#أخبار"] : ["#Moutons", "#France", "#JournalDuNON"], tags: c.moments || [] }, null, 1));
+      console.log(`  Short moutons d'après-live : ${dir}/post-moutons.mp4`);
+    }
+    rmSync(`${dir}/post-apres-live-916.jpg`, { force: true });
   } catch (e) { console.log(`  post d'après-live : pas d'image (${String(e.message).slice(0, 100)})`); }
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname) && process.argv[2] === "carte") {
@@ -193,5 +220,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
     let logo = null;
     try { const { channelFor } = await import("../lib/channel.mjs"); const ch = channelFor(c.lang === "ar" ? "ar" : "fr"); logo = ch?.logo || null; } catch {}
     if (carte({ ...c, logo }, `${dir}/post-communaute.jpg`)) console.log(`  post Communauté : image ${dir}/post-communaute.jpg`);
+    if (carte({ ...c, logo, h: 1920 }, `${dir}/post-communaute-916.jpg`) && shortMoutons(`${dir}/post-communaute-916.jpg`, `${dir}/post-communaute-moutons.mp4`))
+      console.log(`  Short moutons d'avant-live : ${dir}/post-communaute-moutons.mp4`);
+    rmSync(`${dir}/post-communaute-916.jpg`, { force: true });
   } catch (e) { console.log(`  post Communauté : pas d'image (${String(e.message).slice(0, 100)})`); }
 }

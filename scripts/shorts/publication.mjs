@@ -19,6 +19,13 @@ for (const r of R.reportages) {
   videos.push({ type: "reportage", fichier: r.fichier, miniature: r.miniature_fichier || "", titre: r.titre,
     description: desc(r.description, r.hashtags, r.tags, ar ? "البث المباشر الكامل" : "Le direct complet"), tags_yt: r.tags || [] });
 }
+// 🐑 Short « moutons » (carte du post d'après-live + bêlements) : premier Short programmé, lien du replay dans la description
+if (existsSync("out-reportages/post-moutons.mp4") && existsSync("out-reportages/post-moutons.json")) {
+  try {
+    const m = JSON.parse(readFileSync("out-reportages/post-moutons.json", "utf8"));
+    videos.push({ type: "short", fichier: "post-moutons.mp4", titre: m.titre, description: desc(m.description, m.hashtags, m.tags, ar ? "البث المباشر الكامل" : "Le direct complet"), tags_yt: m.tags || [] });
+  } catch {}
+}
 for (const c of sel.clips) {
   const f = out.find((x) => x.startsWith(`short-${c.id}-`) && x.endsWith(".mp4"));
   if (!f) continue;

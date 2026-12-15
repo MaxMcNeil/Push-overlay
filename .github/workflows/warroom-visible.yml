@@ -129,7 +129,7 @@ jobs:
           [ -f "$D/decoupe.md" ] && cp "$D/decoupe.md" pub/decoupe.md || true
           # 📣 post Communauté (l'API YouTube ne peut pas le publier) : texte + image carrée à poster ~1 h avant le live
           [ -f "$D/communaute.json" ] && { timeout 150 node scripts/communaute/post.mjs carte "$D" || true; }
-          for f in post-communaute.txt post-communaute.jpg post-communaute.png; do [ -f "$D/$f" ] && cp "$D/$f" "pub/$f" || true; done
+          for f in post-communaute.txt post-communaute.jpg post-communaute.png post-communaute-moutons.mp4; do [ -f "$D/$f" ] && cp "$D/$f" "pub/$f" || true; done
           (cd "$D/ecrans" && zip -q -0 -r "$GITHUB_WORKSPACE/pub/WarRoom-visible-ecrans.zip" *.webm secours)
           ls -la pub
 
@@ -149,8 +149,8 @@ jobs:
           gh release delete "$TAG" --repo "$REPO" -y --cleanup-tag 2>/dev/null || true
           N=$(grep -cE '^▶ DOSSIER [0-9]+/[0-9]+ ·|^▶ DOSSIER [0-9]+ · [0-9]+/[0-9]+ · ' pub/prompteur.txt || true)   # dossiers (anciens et nouveaux repères), jamais les écrans « (suite) »
           gh release create "$TAG" --repo "$REPO" --target "$GITHUB_SHA" --title "War Room VISIBLE — $(TZ=Europe/Rome date '+%d/%m/%Y %H:%M')" \
-            --notes "$N dossiers, écrans TRANSPARENTS (ta caméra plein écran derrière). Télécharge **prompteur.txt** (à charger dans l'appli Prompteur) et **WarRoom-visible-ecrans.zip** (à dézipper dans le dossier War Room du PC ; le sous-dossier secours/ contient une image fixe de chaque écran). Titre, description et tags YouTube : youtube.txt. Post Communauté à publier ~1 h avant le live (appli YouTube Studio → Créer → Post) : post-communaute.txt + post-communaute.jpg. Sources : sources.md." \
-            pub/prompteur.txt $( [ -f pub/sources.md ] && echo pub/sources.md ) pub/WarRoom-visible-ecrans.zip $( [ -f pub/youtube.txt ] && echo pub/youtube.txt ) $( [ -f pub/decoupe.json ] && echo pub/decoupe.json ) $( [ -f pub/decoupe.md ] && echo pub/decoupe.md ) $( [ -f pub/post-communaute.txt ] && echo pub/post-communaute.txt ) $( [ -f pub/post-communaute.jpg ] && echo pub/post-communaute.jpg ) $( [ -f pub/post-communaute.png ] && echo pub/post-communaute.png )
+            --notes "$N dossiers, écrans TRANSPARENTS (ta caméra plein écran derrière). Télécharge **prompteur.txt** (à charger dans l'appli Prompteur) et **WarRoom-visible-ecrans.zip** (à dézipper dans le dossier War Room du PC ; le sous-dossier secours/ contient une image fixe de chaque écran). Titre, description et tags YouTube : youtube.txt. Post Communauté à publier ~1 h avant le live (appli YouTube Studio → Créer → Post) : post-communaute.txt + post-communaute.jpg, et le Short 🐑 post-communaute-moutons.mp4 à publier au même moment. Sources : sources.md." \
+            pub/prompteur.txt $( [ -f pub/sources.md ] && echo pub/sources.md ) pub/WarRoom-visible-ecrans.zip $( [ -f pub/youtube.txt ] && echo pub/youtube.txt ) $( [ -f pub/decoupe.json ] && echo pub/decoupe.json ) $( [ -f pub/decoupe.md ] && echo pub/decoupe.md ) $( [ -f pub/post-communaute.txt ] && echo pub/post-communaute.txt ) $( [ -f pub/post-communaute.jpg ] && echo pub/post-communaute.jpg ) $( [ -f pub/post-communaute.png ] && echo pub/post-communaute.png ) $( [ -f pub/post-communaute-moutons.mp4 ] && echo pub/post-communaute-moutons.mp4 )
           echo "Publié : https://github.com/$REPO/releases/tag/$TAG"
       - name: Garder le coût IA du run (tableau de bord YouTube → coûts vs revenus)
         if: always()
