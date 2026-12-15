@@ -121,7 +121,7 @@ ${chiffre?.valeur ? `<div class="chiffre"><b dir="ltr">${esc(chiffre.valeur)}</b
 }
 // carte d'APRÈS-LIVE 1080×1350 (4:5 : remplit l'écran dans le flux Shorts comme dans l'onglet Posts, sans recadrage) :
 // accroche indignée en gros, moments forts, question, badge REPLAY — toujours sans visage (faceless).
-export function carteApresHtml({ lang = "fr", chaine = "", humour = "", moments = [], question = "", portrait = null, logo = null } = {}) {
+export function carteApresHtml({ lang = "fr", chaine = "", humour = "", moments = [], question = "", portrait = null, logo = null, h = 1350 } = {}) {
   const ar = AR(lang), T = LIB[lang] || LIB.fr;
   const titre = net(humour).replace(/^📺\s*/, "") || (ar ? "كانوا يراهنون على أنكم لن تنتبهوا" : T.replay.replace(/^📺\s*/, ""));
   const tt = titre.length > 80 ? 66 : titre.length > 55 ? 74 : 84;
@@ -130,13 +130,13 @@ export function carteApresHtml({ lang = "fr", chaine = "", humour = "", moments 
   const larg = ph ? 640 : 920;
   return `<!doctype html><html lang="${ar ? "ar" : lang}" dir="${ar ? "rtl" : "ltr"}"><head><meta charset="utf-8"><style>
 *{margin:0;box-sizing:border-box}
-body{width:1080px;height:1350px;overflow:hidden;position:relative;background:#0b0202;color:#fff;
+body{width:1080px;height:${h}px;overflow:hidden;position:relative;background:#0b0202;color:#fff;
  font-family:${ar ? "'Noto Naskh Arabic','Noto Sans Arabic','DejaVu Sans'," : ""}'Inter','Noto Sans','DejaVu Sans',Arial,sans-serif}
 .ph{position:absolute;top:0;${ar ? "left" : "right"}:0;width:560px;height:1350px;background-size:cover;background-position:center top;
  -webkit-mask-image:linear-gradient(${ar ? "to left" : "to right"},transparent 0%,#000 38%);mask-image:linear-gradient(${ar ? "to left" : "to right"},transparent 0%,#000 38%)}
 .voile{position:absolute;inset:0;background:radial-gradient(circle at ${ar ? "85%" : "15%"} 20%,rgba(170,12,12,.6),transparent 62%),linear-gradient(160deg,#1a0303 0%,#0b0202 55%,#2a0505 100%)}
 .filigrane{position:absolute;${ar ? "left" : "right"}:-140px;bottom:-140px;width:720px;height:720px;border-radius:50%;opacity:.08;object-fit:cover}
-.z{position:absolute;inset:0;padding:70px;display:flex;flex-direction:column}
+.z{position:absolute;inset:0;padding:${h > 1500 ? "190px 70px 260px" : "70px"};display:flex;flex-direction:column}
 .badge{align-self:flex-start;background:#e10600;font-weight:900;font-size:40px;padding:12px 24px;letter-spacing:${ar ? 0 : 2}px}
 h1{width:${larg}px;font-size:${tt}px;font-weight:900;line-height:1.1;margin:38px 0 34px;text-shadow:0 6px 28px #000}
 ul{list-style:none;width:${larg}px}
@@ -153,7 +153,7 @@ li:before{content:"▶";position:absolute;${ar ? "right" : "left"}:0;color:#ff3b
 <div class="pied">${logoTag}<span>${esc(chaine)}</span></div>
 </div></body></html>`;
 }
-function capture(html, sortie) {
+function capture(html, sortie, h = 1350) {
   const chrome = chromePath();
   if (!chrome) { console.log("  post Communauté : Chrome introuvable → pas d'image (le texte reste prêt)"); return false; }
   const dir = mkdtempSync(path.join(os.tmpdir(), "post-"));
@@ -161,7 +161,7 @@ function capture(html, sortie) {
     const f = path.join(dir, "carte.html"), png = path.join(dir, "carte.png");
     writeFileSync(f, html);
     execFileSync(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--hide-scrollbars",
-      "--allow-file-access-from-files", "--force-device-scale-factor=1", "--window-size=1080,1350", `--user-data-dir=${dir}/u`,
+      "--allow-file-access-from-files", "--force-device-scale-factor=1", `--window-size=1080,${h}`, `--user-data-dir=${dir}/u`,
       `--screenshot=${png}`, `file://${f}`], { stdio: "ignore", timeout: 90000 });
     if (!existsSync(png)) throw new Error("capture absente");
     try { execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", png, "-q:v", "2", sortie], { stdio: "ignore", timeout: 60000 }); }
@@ -170,7 +170,7 @@ function capture(html, sortie) {
   } catch (e) { console.log(`  post Communauté : image non créée (${String(e.message).slice(0, 100)}) — le texte reste prêt`); return false; }
   finally { try { rmSync(dir, { recursive: true, force: true }); } catch {} }
 }
-export const carteApres = (opts, sortie) => capture(carteApresHtml(opts), sortie);
+export const carteApres = (opts, sortie) => capture(carteApresHtml(opts), sortie, opts.h || 1350);
 
 export const carte = (opts, sortie) => capture(carteHtml(opts), sortie);
 
