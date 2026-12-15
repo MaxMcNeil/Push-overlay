@@ -105,7 +105,7 @@ export function carteHtml({ lang = "fr", chaine = "", ligne = "", chiffre = null
 *{margin:0;box-sizing:border-box}
 html{overflow:hidden}
 body{width:1080px;height:${h}px;overflow:hidden;background:radial-gradient(circle at 30% 20%,#3a0a0a 0%,#120303 55%,#050101 100%);
- color:#fff;font-family:${ar ? "'Noto Naskh Arabic','Noto Sans Arabic','DejaVu Sans'," : ""}'Inter','Noto Sans','DejaVu Sans',Arial,sans-serif;padding:${h > 1500 ? "200px 80px 280px" : "80px"};display:flex;flex-direction:column}
+ color:#fff;font-family:${ar ? "'Noto Naskh Arabic','Noto Sans Arabic','DejaVu Sans'," : ""}'Inter','Noto Sans','DejaVu Sans',Arial,sans-serif;padding:${h > 1500 ? (ar ? "250px 70px 620px 200px" : "250px 200px 620px 70px") : "80px"};display:flex;flex-direction:column}
 .bande{align-self:flex-start;background:#e10600;font-weight:900;font-size:40px;padding:14px 28px;letter-spacing:${ar ? 0 : 2}px}
 .ligne{flex:1;display:flex;align-items:center;font-weight:900;font-size:${taille}px;line-height:1.12;text-shadow:0 6px 30px #000;margin:40px 0}
 .chiffre{border-${ar ? "right" : "left"}:10px solid #e10600;padding:${ar ? "0 26px 0 0" : "0 0 0 26px"};margin-bottom:46px}
@@ -117,7 +117,7 @@ body{width:1080px;height:${h}px;overflow:hidden;background:radial-gradient(circl
 <div class="bande">${esc(haut)}</div>
 <div class="ligne">${esc(L)}</div>
 ${chiffre?.valeur ? `<div class="chiffre"><b dir="ltr">${esc(chiffre.valeur)}</b><span>${esc(chiffre.libelle || "")}</span></div>` : ""}
-<div class="pied">${logoTag}<span>${esc(chaine)}</span></div>
+${h > 1500 ? "" : `<div class="pied">${logoTag}<span>${esc(chaine)}</span></div>`}
 </body></html>`;
 }
 // carte d'APRÈS-LIVE 1080×1350 (4:5 : remplit l'écran dans le flux Shorts comme dans l'onglet Posts, sans recadrage) :
@@ -139,7 +139,7 @@ body{width:1080px;height:${h}px;overflow:hidden;position:relative;background:#0b
 .voile{position:absolute;inset:0;background:radial-gradient(circle at ${ar ? "85%" : "15%"} 20%,rgba(170,12,12,.6),transparent 62%),linear-gradient(160deg,#1a0303 0%,#0b0202 55%,#2a0505 100%)}
 .fond{position:absolute;inset:0;overflow:hidden}
 .filigrane{position:absolute;${ar ? "left" : "right"}:-140px;bottom:-140px;width:720px;height:720px;border-radius:50%;opacity:.08;object-fit:cover}
-.z{position:absolute;inset:0;padding:${h > 1500 ? "190px 70px 260px" : "70px"};display:flex;flex-direction:column}
+.z{position:absolute;inset:0;padding:${h > 1500 ? (ar ? "250px 70px 620px 200px" : "250px 200px 620px 70px") : "70px"};display:flex;flex-direction:column}
 .badge{align-self:flex-start;background:#e10600;font-weight:900;font-size:40px;padding:12px 24px;letter-spacing:${ar ? 0 : 2}px}
 h1{width:${larg}px;font-size:${tt}px;font-weight:900;line-height:1.1;margin:38px 0 34px;text-shadow:0 6px 28px #000}
 ul{list-style:none;width:${larg}px}
@@ -153,7 +153,7 @@ li:before{content:"▶";position:absolute;${ar ? "right" : "left"}:0;color:#ff3b
 <h1>${esc(titre)}</h1>
 <ul>${moments.slice(0, 3).map((m) => `<li>${esc(m)}</li>`).join("")}</ul>
 <div class="q">${esc(net(question) || (ar ? "" : T.q))}</div>
-<div class="pied">${logoTag}<span>${esc(chaine)}</span></div>
+${h > 1500 ? "" : `<div class="pied">${logoTag}<span>${esc(chaine)}</span></div>`}
 </div></body></html>`;
 }
 function capture(html, sortie, h = 1350) {
