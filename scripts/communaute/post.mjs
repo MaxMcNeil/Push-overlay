@@ -96,7 +96,7 @@ function chromePath() {
 }
 export function carteHtml({ lang = "fr", chaine = "", ligne = "", chiffre = null, logo = null } = {}) {
   const ar = AR(lang);
-  const haut = ar ? "🔴 بث مباشر بعد ساعة" : (LIB[lang] || LIB.fr).haut;
+  const haut = ar ? "🔴 بث مباشر بعد ساعة" : (LIB[lang] || LIB.fr).haut.split(" — ")[0];
   const L = net(ligne);
   const taille = L.length > 90 ? 54 : L.length > 60 ? 64 : 76;
   const logoTag = logo && existsSync(logo) ? `<img class="logo" src="file://${path.resolve(logo)}">` : "";
@@ -109,7 +109,7 @@ body{width:1080px;height:1080px;overflow:hidden;background:radial-gradient(circl
 .chiffre{border-${ar ? "right" : "left"}:10px solid #e10600;padding:${ar ? "0 26px 0 0" : "0 0 0 26px"};margin-bottom:46px}
 .chiffre b{display:block;font-size:92px;font-weight:900;color:#ff3b30;line-height:1}
 .chiffre span{font-size:32px;color:#f1d4d4}
-.pied{display:flex;align-items:center;gap:22px;font-size:34px;font-weight:800;color:#ff6b61}
+.pied{display:flex;align-items:center;gap:22px;font-size:38px;font-weight:900;color:#fff;text-shadow:0 2px 10px #000}
 .logo{width:92px;height:92px;border-radius:50%;object-fit:cover}
 </style></head><body>
 <div class="bande">${esc(haut)}</div>
@@ -119,7 +119,7 @@ ${chiffre?.valeur ? `<div class="chiffre"><b dir="ltr">${esc(chiffre.valeur)}</b
 </body></html>`;
 }
 // carte d'APRÈS-LIVE 1080×1080 (format carré : YouTube l'affiche en entier dans le fil, sans recadrage) :
-// accroche indignée en gros, moments forts, question, badge REPLAY ; ton portrait (fr) en fondu à droite, SANS contour.
+// accroche indignée en gros, moments forts, question, badge REPLAY — toujours sans visage (faceless).
 export function carteApresHtml({ lang = "fr", chaine = "", humour = "", moments = [], question = "", portrait = null, logo = null } = {}) {
   const ar = AR(lang), T = LIB[lang] || LIB.fr;
   const titre = net(humour).replace(/^📺\s*/, "") || (ar ? "كانوا يراهنون على أنكم لن تنتبهوا" : T.replay.replace(/^📺\s*/, ""));
@@ -133,7 +133,8 @@ body{width:1080px;height:1080px;overflow:hidden;position:relative;background:#0b
  font-family:${ar ? "'Noto Naskh Arabic','Noto Sans Arabic','DejaVu Sans'," : ""}'Inter','Noto Sans','DejaVu Sans',Arial,sans-serif}
 .ph{position:absolute;top:0;${ar ? "left" : "right"}:0;width:560px;height:1080px;background-size:cover;background-position:center top;
  -webkit-mask-image:linear-gradient(${ar ? "to left" : "to right"},transparent 0%,#000 38%);mask-image:linear-gradient(${ar ? "to left" : "to right"},transparent 0%,#000 38%)}
-.voile{position:absolute;inset:0;background:radial-gradient(circle at ${ar ? "85%" : "15%"} 25%,rgba(150,10,10,.55),transparent 60%)}
+.voile{position:absolute;inset:0;background:radial-gradient(circle at ${ar ? "85%" : "15%"} 20%,rgba(170,12,12,.6),transparent 62%),linear-gradient(160deg,#1a0303 0%,#0b0202 55%,#2a0505 100%)}
+.filigrane{position:absolute;${ar ? "left" : "right"}:-140px;bottom:-140px;width:620px;height:620px;border-radius:50%;opacity:.08;object-fit:cover}
 .z{position:absolute;inset:0;padding:70px;display:flex;flex-direction:column}
 .badge{align-self:flex-start;background:#e10600;font-weight:900;font-size:34px;padding:12px 24px;letter-spacing:${ar ? 0 : 2}px}
 h1{width:${larg}px;font-size:${tt}px;font-weight:900;line-height:1.1;margin:38px 0 34px;text-shadow:0 6px 28px #000}
@@ -141,9 +142,9 @@ ul{list-style:none;width:${larg}px}
 li{font-size:31px;font-weight:700;line-height:1.25;margin:0 0 18px;padding-${ar ? "right" : "left"}:40px;position:relative;text-shadow:0 3px 14px #000}
 li:before{content:"▶";position:absolute;${ar ? "right" : "left"}:0;color:#ff3b30}
 .q{margin-top:auto;width:${larg}px;font-size:34px;font-weight:800;color:#ffd2cc;line-height:1.2;text-shadow:0 3px 14px #000}
-.pied{display:flex;align-items:center;gap:18px;margin-top:26px;font-size:28px;font-weight:800;color:#ff6b61}
+.pied{display:flex;align-items:center;gap:18px;margin-top:26px;font-size:34px;font-weight:900;color:#fff;text-shadow:0 2px 10px #000}
 .logo{width:72px;height:72px;border-radius:50%;object-fit:cover}
-</style></head><body>${ph}<div class="voile"></div><div class="z">
+</style></head><body>${ph}<div class="voile"></div>${logo && existsSync(logo) ? `<img class="filigrane" src="file://${path.resolve(logo)}">` : ""}<div class="z">
 <div class="badge">${ar ? "📺 إعادة البث متاحة" : "📺 REPLAY"}</div>
 <h1>${esc(titre)}</h1>
 <ul>${moments.slice(0, 3).map((m) => `<li>${esc(m)}</li>`).join("")}</ul>
@@ -174,21 +175,13 @@ export const carte = (opts, sortie) => capture(carteHtml(opts), sortie);
 
 // ------------------------------------------------------------------ ligne de commande (étape « Écrans » des workflows War Room)
 //   node scripts/communaute/post.mjs carte output/warroom   → lit communaute.json, écrit post-communaute.jpg
-//   node scripts/communaute/post.mjs apres out-reportages → lit post-apres-live.json, écrit post-apres-live.jpg (portrait fr pris en silence)
+//   node scripts/communaute/post.mjs apres out-reportages → lit post-apres-live.json, écrit post-apres-live.jpg (sans visage)
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname) && process.argv[2] === "apres") {
   const dir = process.argv[3] || "out-reportages";
   try {
     const c = JSON.parse(readFileSync(`${dir}/post-apres-live.json`, "utf8"));
-    let logo = null, portrait = null;
+    let logo = null; const portrait = null;   // posts Communauté : toujours SANS visage (faceless)
     try { const { channelFor } = await import("../lib/channel.mjs"); logo = channelFor(c.lang === "ar" ? "ar" : (c.lang || "fr"))?.logo || null; } catch {}
-    if (c.lang !== "ar") {   // ton visage seulement sur la chaîne française
-      if (existsSync(`${dir}/portrait-post.jpg`)) portrait = `${dir}/portrait-post.jpg`;
-      else if (c.plage && existsSync("content/transcript.json")) {
-        const src = (await import("fs")).readdirSync("input").find((f) => /^video\./.test(f));
-        try { execFileSync("python3", ["scripts/shorts/portrait.py", `input/${src}`, String(c.plage[0]), String(c.plage[1]), "content/transcript.json", `${dir}/portrait-post.jpg`], { stdio: "inherit", timeout: 300000 }); portrait = `${dir}/portrait-post.jpg`; }
-        catch { console.log("  post d'après-live : pas de portrait net → carte sans photo"); }
-      }
-    }
     if (carteApres({ ...c, portrait, logo }, `${dir}/post-apres-live.jpg`)) console.log(`  post d'après-live : image ${dir}/post-apres-live.jpg`);
   } catch (e) { console.log(`  post d'après-live : pas d'image (${String(e.message).slice(0, 100)})`); }
 }
