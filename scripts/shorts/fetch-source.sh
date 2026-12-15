@@ -147,3 +147,23 @@ echo "::notice title=Source de la vidéo::${SRC:-${EVENT_TAG:-dernière release 
 ls -la input/
 ffprobe -v error -show_entries stream=codec_type,width,height:format=duration,size -of compact=p=0 "input/video.$EXT" \
   || die "Le fichier téléchargé n'est pas une vidéo lisible (lien Drive privé ? page HTML reçue à la place de la vidéo ?)."
+
+# 📐 Un replay de direct YouTube peut CHANGER DE RÉSOLUTION en cours de route (adaptation au débit) : ffmpeg plante alors
+# au milieu d'un Short (« Padded dimensions cannot be smaller than input dimensions »). On vérifie les images-clés (rapide)
+# et, si plusieurs tailles coexistent, on remet toute la vidéo à la taille la plus fréquente une seule fois, ici.
+V="input/video.$EXT"
+TAILLES=$(timeout 900 ffprobe -v error -skip_frame nokey -select_streams v:0 -show_entries frame=width,height -of csv=p=0 "$V" 2>/dev/null \
+  | sed 's/,$//' | sort | uniq -c | sort -rn || true)
+N=$(printf '%s\n' "$TAILLES" | grep -c '[0-9]' || true)
+if [ "${N:-0}" -gt 1 ]; then
+  WH=$(printf '%s\n' "$TAILLES" | head -n1 | awk '{print $2}'); W=${WH%,*}; H=${WH#*,}
+  W=$(( W / 2 * 2 )); H=$(( H / 2 * 2 ))
+  echo "::warning title=Résolution variable::Le replay change de taille en cours de route ($(printf '%s' "$TAILLES" | tr '\n' ';' | tr -s ' ')) → tout est remis en ${W}x${H} avant la découpe."
+  ffmpeg -hide_banner -loglevel error -y -i "$V" \
+    -vf "scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,setsar=1" \
+    -c:v libx264 -preset veryfast -crf 18 -c:a copy -movflags +faststart "input/norm.mp4" \
+    && mv -f "input/norm.mp4" "input/video.mp4" && { [ "$V" = "input/video.mp4" ] || rm -f "$V"; } \
+    && echo "Vidéo normalisée en ${W}x${H}" \
+    || echo "::warning::Normalisation impossible : on garde l'original"
+  [ -f input/video.mp4 ] && [ "$EXT" != mp4 ] && out ext mp4 || true
+fi
