@@ -2,7 +2,7 @@
 // Pour chacun : out-reportages/reportage-<id>-<titre>.mp4 (HORIZONTAL 1920×1080, coupe précise), une miniature 1280×720 SANS
 // photo (titre choc sur fond sombre, aux couleurs de la chaîne) et un .txt prêt à coller : titre, description, hashtags, tags.
 // Un reportage qui échoue n'empêche jamais les autres ni les Shorts.
-import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from "fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync , copyFileSync} from "fs";
 import { execFileSync } from "child_process";
 import path from "path";
 import { findVideo } from "../lib/util.mjs";
@@ -104,6 +104,7 @@ for (const x of R.reportages) {
       try {
         execFileSync("python3", ["scripts/shorts/portrait.py", src, String(x.start), String(x.end), "content/transcript.json", `${base}.portrait.jpg`], { stdio: "inherit" });
         portrait = path.resolve(`${base}.portrait.jpg`);
+        if (!existsSync("out-reportages/portrait-post.jpg")) try { copyFileSync(portrait, "out-reportages/portrait-post.jpg"); } catch {}
       } catch { console.log(`  (reportage ${x.id} : aucun portrait net de face trouvé → miniature sans photo)`); }
     }
     x.fichier = path.basename(`${base}.mp4`);

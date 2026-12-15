@@ -1290,8 +1290,10 @@ async function youtube(ordre) {
 - "choc" : pour le POST COMMUNAUTÉ publié 1 h avant le live, UNE question choc qui dérange (8 à 16 mots), tirée des dossiers
   (jamais « écrivez X si… », jamais « nous »/« on ») ;
 - "teaser" : UN fait marquant et peu connu tiré des dossiers (1 phrase, 25 mots max, avec un chiffre ou une date s'il y en a un) —
-  la valeur ajoutée qui donne envie de venir ; uniquement des faits présents dans les dossiers.
-Réponds : {"titres": ["…","…","…"], "accroche": "…", "question": "…", "tags": ["…"], "choc": "…", "teaser": "…"}
+  la valeur ajoutée qui donne envie de venir ; uniquement des faits présents dans les dossiers ;
+- "humour" : pour le POST COMMUNAUTÉ d'APRÈS-LIVE (replay), UNE phrase indignée avec une pointe d'HUMOUR NOIR (10 à 22 mots),
+  dans le ton de la chaîne (ironie mordante sur les puissants, jamais sur des victimes, jamais vulgaire, aucun fait inventé).
+Réponds : {"titres": ["…","…","…"], "accroche": "…", "question": "…", "tags": ["…"], "choc": "…", "teaser": "…", "humour": "…"}
 
 ${liste.map((x, i) => `${i + 1}. ${x}`).join("\n")}`, { maxTokens: 2000, temperature: 0.7 });
   } catch (e) { log(`  titre YouTube : IA indisponible (${String(e.message).slice(0, 80)}) → titre de secours`); }
@@ -1307,7 +1309,8 @@ ${liste.map((x, i) => `${i + 1}. ${x}`).join("\n")}`, { maxTokens: 2000, tempera
   // post Communauté (1 h avant le live) : mêmes garde-fous que le titre (noms et chiffres présents dans les dossiers)
   COMMU = { titre: (titres[0] || secours), accroche: acc, question: q,
     choc: ok(j.choc) && /\?\s*$/.test(String(j.choc)) && String(j.choc).length <= 140 ? LATIN(j.choc) : "",
-    teaser: ok(j.teaser) && String(j.teaser).length <= 220 ? LATIN(j.teaser) : "" };
+    teaser: ok(j.teaser) && String(j.teaser).length <= 220 ? LATIN(j.teaser) : "",
+    humour: ok(j.humour) && String(j.humour).length <= 180 ? LATIN(j.humour) : "" };
   const desc = [acc, "", "Au programme :", ...liste.slice(0, -1).map((x) => `▶ ${x}`), "… et un dernier dossier, gardé pour la fin.", "",
     "Toutes les sources sont citées à l'antenne. Les personnes mises en cause sont présumées innocentes tant qu'elles n'ont pas été condamnées.",
     "", q, "", `Tags : ${tags.join(", ")}`, "", hashtags.join(" ")].join("\n");
@@ -1446,14 +1449,15 @@ async function postCommunaute(ordre) {
   const { postAvant } = await import("../communaute/post.mjs");
   const C = COMMU || {};
   const d0 = ordre[0] || {};
-  let texte, question = C.choc || C.question || "", teaser = C.teaser || "", ligne = C.choc || C.titre || d0.titre || "";
+  let texte, question = C.choc || C.question || "", teaser = C.teaser || "", humour = C.humour || "", ligne = C.choc || C.titre || d0.titre || "";
   if (GOLFE) {
     // traduit ligne par ligne (comme youtube.txt) ; une ligne restée en français → version arabe sans IA (titres arabes des dossiers)
-    const src = [question, C.accroche || "", teaser, C.question || ""];
+    const src = [question, C.accroche || "", teaser, C.question || "", C.humour || ""];
     const tr = src.some(Boolean) ? await traduireAr(src.map((x) => x || "")).catch(() => []) : [];
     const arOk = (x, i) => !src[i] || (x && /[\u0600-\u06FF]/.test(x) && LATIN_RESTE(x).length <= 1);
     const T = src.map((x, i) => (arOk(tr[i], i) ? (tr[i] || "") : null));
-    if (T.some((x) => x === null)) { log("  post Communauté : traduction incomplète → version arabe simple"); T.splice(0, 4, "", "", "", ""); }
+    if (T.some((x) => x === null)) { log("  post Communauté : traduction incomplète → version arabe simple"); T.splice(0, 5, "", "", "", "", ""); }
+    humour = T[4] || "";
     question = T[0] || ""; teaser = T[2] || ""; ligne = T[0] || d0.titre || "";
     texte = postAvant({ lang: "ar", titre: d0.titre, accroche: T[1], question: T[0], teaser: T[2], chiffre: d0.chiffre, dossiers: ordre.map((d) => d.titre) });
     if (T[3]) question = T[3] || question;
@@ -1465,7 +1469,7 @@ async function postCommunaute(ordre) {
   writeFileSync(`${OUT}/communaute.json`, JSON.stringify({ lang: GOLFE ? "ar" : "fr", chaine: ED.chaine, ligne, chiffre: d0.chiffre || null }, null, 1));
   try {   // pour le post d'après-live (Video to Shorts « depuis le script »)
     const f = `${OUT}/decoupe.json`;
-    if (existsSync(f)) { const j = JSON.parse(readFileSync(f, "utf8")); j.communaute = { question, teaser }; writeFileSync(f, JSON.stringify(j, null, 1)); }
+    if (existsSync(f)) { const j = JSON.parse(readFileSync(f, "utf8")); j.communaute = { question, teaser, humour }; writeFileSync(f, JSON.stringify(j, null, 1)); }
   } catch {}
   log("  post Communauté prêt : post-communaute.txt (à poster ~1 h avant le live)");
 }

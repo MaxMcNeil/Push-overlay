@@ -14,15 +14,18 @@ const net = (s) => String(s || "").replace(/\s+/g, " ").trim();
 const puce = (x) => `▶ ${net(x)}`;
 
 const LIB = {
-  fr: { haut: "🔴 EN DIRECT DANS 1 HEURE", fait: "Ce que personne ne vous dit : ", soir: "Ce soir :", fin: "… et un dernier dossier, gardé pour la fin.",
-    cloche: "Activez la cloche 🔔 pour être prévenu dès le lancement.", replay: "📺 Le replay du live est en ligne sur la chaîne.",
-    forts: "Les moments forts :", prog: "Au programme :", q: "Quel dossier vous a le plus révolté, et pourquoi ?" },
+  fr: { haut: "🔴 EN DIRECT DANS 1 HEURE — préparez vos nerfs", fait: "Ce que personne ne vous dit : ", soir: "Ce soir :", fin: "… et un dernier dossier, gardé pour la fin.",
+    cloche: "Activez la cloche 🔔 pour être prévenu dès le lancement.", replay: "📺 Ils comptaient sur votre distraction. Raté : le replay est en ligne.",
+    forts: "Ce qu'ils auraient préféré que vous ne voyiez pas :", prog: "Au programme :", q: "Lequel de ces dossiers vous a fait rire… jaune ? Et pourquoi ?",
+    lien: "▶ Le replay complet : " },
   en: { haut: "🔴 LIVE IN 1 HOUR", fait: "What nobody tells you: ", soir: "Tonight:", fin: "… and one last story, kept for the end.",
-    cloche: "Turn on the bell 🔔 to be notified when we go live.", replay: "📺 The replay of the live is now on the channel.",
-    forts: "Key moments:", prog: "On the agenda:", q: "Which story made you the angriest, and why?" },
+    cloche: "Turn on the bell 🔔 to be notified when we go live.", replay: "📺 They were counting on you looking away. Too bad: the replay is online.",
+    forts: "What they'd rather you didn't see:", prog: "On the agenda:", q: "Which of these stories made you laugh… bitterly? Why?",
+    lien: "▶ Full replay: " },
   it: { haut: "🔴 IN DIRETTA TRA 1 ORA", fait: "Quello che nessuno vi dice: ", soir: "Stasera:", fin: "… e un ultimo dossier, tenuto per la fine.",
-    cloche: "Attivate la campanella 🔔 per essere avvisati all'inizio.", replay: "📺 Il replay della diretta è online sul canale.",
-    forts: "I momenti forti:", prog: "In programma:", q: "Quale dossier vi ha indignato di più, e perché?" },
+    cloche: "Attivate la campanella 🔔 per essere avvisati all'inizio.", replay: "📺 Contavano sulla vostra distrazione. Peccato: il replay è online.",
+    forts: "Quello che avrebbero preferito non vedeste:", prog: "In programma:", q: "Quale di questi dossier vi ha fatto ridere… amaro? E perché?",
+    lien: "▶ Il replay completo: " },
 };
 // ------------------------------------------------------------------ AVANT le live
 export function postAvant({ lang = "fr", titre = "", accroche = "", question = "", teaser = "", chiffre = null, dossiers = [] } = {}) {
@@ -61,21 +64,23 @@ export function postAvant({ lang = "fr", titre = "", accroche = "", question = "
 }
 
 // ------------------------------------------------------------------ APRÈS le live
-export function postApres({ lang = "fr", moments = [], dossiers = [], question = "", teaser = "" } = {}) {
+export function postApres({ lang = "fr", moments = [], dossiers = [], question = "", teaser = "", humour = "", lien = "" } = {}) {
   const m = [...new Set(moments.map(net).filter(Boolean))].slice(0, 3);
   const d = [...new Set(dossiers.map(net).filter(Boolean))].slice(0, 6);
   if (AR(lang)) {
     return [
-      "📺 إعادة البث المباشر متاحة الآن على القناة.",
+      net(humour) || "📺 كانوا يراهنون على أنكم لن تنتبهوا... إعادة البث متاحة الآن.",
+      ...(lien ? [`▶ البث كاملاً: ${lien}`] : []),
       "",
       ...(net(teaser) ? [`ما لا يقوله لكم أحد: ${net(teaser)}`, ""] : []),
-      ...(m.length ? ["أبرز اللحظات:", ...m.map(puce), ""] : d.length ? ["ملفات البث:", ...d.map(puce), ""] : []),
+      ...(m.length ? ["ما كانوا يفضلون ألا تروه:", ...m.map(puce), ""] : d.length ? ["ملفات البث:", ...d.map(puce), ""] : []),
       net(question) || "برأيكم، أي ملف من ملفات البث يطرح السؤال الأخطر، ولماذا؟",
     ].join("\n");
   }
   const T = LIB[lang] || LIB.fr;
   return [
-    T.replay,
+    net(humour) ? `📺 ${net(humour).replace(/^📺\s*/, "")}` : T.replay,
+    ...(lien ? [`${T.lien}${lien}`] : []),
     "",
     ...(net(teaser) ? [`${T.fait}${net(teaser)}`, ""] : []),
     ...(m.length ? [T.forts, ...m.map(puce), ""] : d.length ? [T.prog, ...d.map(puce), ""] : []),
@@ -113,26 +118,80 @@ ${chiffre?.valeur ? `<div class="chiffre"><b dir="ltr">${esc(chiffre.valeur)}</b
 <div class="pied">${logoTag}<span>${esc(chaine)}</span></div>
 </body></html>`;
 }
-export function carte(opts, sortie) {
+// carte d'APRÈS-LIVE 1080×1080 (format carré : YouTube l'affiche en entier dans le fil, sans recadrage) :
+// accroche indignée en gros, moments forts, question, badge REPLAY ; ton portrait (fr) en fondu à droite, SANS contour.
+export function carteApresHtml({ lang = "fr", chaine = "", humour = "", moments = [], question = "", portrait = null, logo = null } = {}) {
+  const ar = AR(lang), T = LIB[lang] || LIB.fr;
+  const titre = net(humour).replace(/^📺\s*/, "") || (ar ? "كانوا يراهنون على أنكم لن تنتبهوا" : T.replay.replace(/^📺\s*/, ""));
+  const tt = titre.length > 80 ? 52 : titre.length > 55 ? 60 : 68;
+  const ph = portrait && existsSync(portrait) ? `<div class="ph" style="background-image:url('file://${path.resolve(portrait)}')"></div>` : "";
+  const logoTag = logo && existsSync(logo) ? `<img class="logo" src="file://${path.resolve(logo)}">` : "";
+  const larg = ph ? 640 : 920;
+  return `<!doctype html><html lang="${ar ? "ar" : lang}" dir="${ar ? "rtl" : "ltr"}"><head><meta charset="utf-8"><style>
+*{margin:0;box-sizing:border-box}
+body{width:1080px;height:1080px;overflow:hidden;position:relative;background:#0b0202;color:#fff;
+ font-family:${ar ? "'Noto Naskh Arabic','Noto Sans Arabic','DejaVu Sans'," : ""}'Inter','Noto Sans','DejaVu Sans',Arial,sans-serif}
+.ph{position:absolute;top:0;${ar ? "left" : "right"}:0;width:560px;height:1080px;background-size:cover;background-position:center top;
+ -webkit-mask-image:linear-gradient(${ar ? "to left" : "to right"},transparent 0%,#000 38%);mask-image:linear-gradient(${ar ? "to left" : "to right"},transparent 0%,#000 38%)}
+.voile{position:absolute;inset:0;background:radial-gradient(circle at ${ar ? "85%" : "15%"} 25%,rgba(150,10,10,.55),transparent 60%)}
+.z{position:absolute;inset:0;padding:70px;display:flex;flex-direction:column}
+.badge{align-self:flex-start;background:#e10600;font-weight:900;font-size:34px;padding:12px 24px;letter-spacing:${ar ? 0 : 2}px}
+h1{width:${larg}px;font-size:${tt}px;font-weight:900;line-height:1.1;margin:38px 0 34px;text-shadow:0 6px 28px #000}
+ul{list-style:none;width:${larg}px}
+li{font-size:31px;font-weight:700;line-height:1.25;margin:0 0 18px;padding-${ar ? "right" : "left"}:40px;position:relative;text-shadow:0 3px 14px #000}
+li:before{content:"▶";position:absolute;${ar ? "right" : "left"}:0;color:#ff3b30}
+.q{margin-top:auto;width:${larg}px;font-size:34px;font-weight:800;color:#ffd2cc;line-height:1.2;text-shadow:0 3px 14px #000}
+.pied{display:flex;align-items:center;gap:18px;margin-top:26px;font-size:28px;font-weight:800;color:#ff6b61}
+.logo{width:72px;height:72px;border-radius:50%;object-fit:cover}
+</style></head><body>${ph}<div class="voile"></div><div class="z">
+<div class="badge">${ar ? "📺 إعادة البث متاحة" : "📺 REPLAY"}</div>
+<h1>${esc(titre)}</h1>
+<ul>${moments.slice(0, 3).map((m) => `<li>${esc(m)}</li>`).join("")}</ul>
+<div class="q">${esc(net(question) || (ar ? "" : T.q))}</div>
+<div class="pied">${logoTag}<span>${esc(chaine)}</span></div>
+</div></body></html>`;
+}
+function capture(html, sortie) {
   const chrome = chromePath();
   if (!chrome) { console.log("  post Communauté : Chrome introuvable → pas d'image (le texte reste prêt)"); return false; }
   const dir = mkdtempSync(path.join(os.tmpdir(), "post-"));
   try {
-    const html = path.join(dir, "carte.html"), png = path.join(dir, "carte.png");
-    writeFileSync(html, carteHtml(opts));
+    const f = path.join(dir, "carte.html"), png = path.join(dir, "carte.png");
+    writeFileSync(f, html);
     execFileSync(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--hide-scrollbars",
       "--allow-file-access-from-files", "--force-device-scale-factor=1", "--window-size=1080,1080", `--user-data-dir=${dir}/u`,
-      `--screenshot=${png}`, `file://${html}`], { stdio: "ignore", timeout: 90000 });
+      `--screenshot=${png}`, `file://${f}`], { stdio: "ignore", timeout: 90000 });
     if (!existsSync(png)) throw new Error("capture absente");
-    try { execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", png, "-q:v", "3", sortie], { stdio: "ignore", timeout: 60000 }); }
+    try { execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", png, "-q:v", "2", sortie], { stdio: "ignore", timeout: 60000 }); }
     catch { writeFileSync(sortie.replace(/\.jpe?g$/i, ".png"), readFileSync(png)); }
     return true;
   } catch (e) { console.log(`  post Communauté : image non créée (${String(e.message).slice(0, 100)}) — le texte reste prêt`); return false; }
   finally { try { rmSync(dir, { recursive: true, force: true }); } catch {} }
 }
+export const carteApres = (opts, sortie) => capture(carteApresHtml(opts), sortie);
+
+export const carte = (opts, sortie) => capture(carteHtml(opts), sortie);
 
 // ------------------------------------------------------------------ ligne de commande (étape « Écrans » des workflows War Room)
 //   node scripts/communaute/post.mjs carte output/warroom   → lit communaute.json, écrit post-communaute.jpg
+//   node scripts/communaute/post.mjs apres out-reportages → lit post-apres-live.json, écrit post-apres-live.jpg (portrait fr pris en silence)
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname) && process.argv[2] === "apres") {
+  const dir = process.argv[3] || "out-reportages";
+  try {
+    const c = JSON.parse(readFileSync(`${dir}/post-apres-live.json`, "utf8"));
+    let logo = null, portrait = null;
+    try { const { channelFor } = await import("../lib/channel.mjs"); logo = channelFor(c.lang === "ar" ? "ar" : (c.lang || "fr"))?.logo || null; } catch {}
+    if (c.lang !== "ar") {   // ton visage seulement sur la chaîne française
+      if (existsSync(`${dir}/portrait-post.jpg`)) portrait = `${dir}/portrait-post.jpg`;
+      else if (c.plage && existsSync("content/transcript.json")) {
+        const src = (await import("fs")).readdirSync("input").find((f) => /^video\./.test(f));
+        try { execFileSync("python3", ["scripts/shorts/portrait.py", `input/${src}`, String(c.plage[0]), String(c.plage[1]), "content/transcript.json", `${dir}/portrait-post.jpg`], { stdio: "inherit", timeout: 300000 }); portrait = `${dir}/portrait-post.jpg`; }
+        catch { console.log("  post d'après-live : pas de portrait net → carte sans photo"); }
+      }
+    }
+    if (carteApres({ ...c, portrait, logo }, `${dir}/post-apres-live.jpg`)) console.log(`  post d'après-live : image ${dir}/post-apres-live.jpg`);
+  } catch (e) { console.log(`  post d'après-live : pas d'image (${String(e.message).slice(0, 100)})`); }
+}
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname) && process.argv[2] === "carte") {
   const dir = process.argv[3] || "output/warroom";
   try {

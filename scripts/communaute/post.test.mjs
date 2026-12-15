@@ -6,7 +6,7 @@ import { postAvant, postApres, carteHtml } from "./post.mjs";
 const D = ["Dossier A", "Dossier B", "Dossier C", "Dossier surprise"];
 test("avant FR : question choc en tête, dernier dossier caché, fait marquant", () => {
   const t = postAvant({ lang: "fr", question: "Pourquoi personne ne dit rien ?", teaser: "Fait 2025.", dossiers: D });
-  assert.match(t, /^🔴 EN DIRECT DANS 1 HEURE\n\nPourquoi personne ne dit rien \?/);
+  assert.match(t, /^🔴 EN DIRECT DANS 1 HEURE[^\n]*\n\nPourquoi personne ne dit rien \?/);
   assert.match(t, /Ce que personne ne vous dit : Fait 2025\./);
   assert.ok(!t.includes("Dossier surprise") && t.includes("gardé pour la fin"));
 });
@@ -30,5 +30,9 @@ test("carte : échappe le HTML, RTL en arabe", () => {
 });
 test("avant EN / IT : bonne langue", () => {
   assert.match(postAvant({ lang: "en", titre: "T", dossiers: ["a"] }), /^🔴 LIVE IN 1 HOUR/);
-  assert.match(postApres({ lang: "it" }), /replay della diretta/);
+  assert.match(postApres({ lang: "it" }), /il replay è online/);
+});
+test("après : lien du replay toujours présent, accroche humour", () => {
+  const t = postApres({ lang: "fr", humour: "La loi est solide… pour les autres.", lien: "https://youtu.be/abcdefghijk" });
+  assert.match(t, /^📺 La loi est solide/); assert.match(t, /▶ Le replay complet : https:\/\/youtu\.be\/abcdefghijk/);
 });

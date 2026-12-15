@@ -198,6 +198,8 @@ jobs:
           SHORTS_FOCUS: ${{ inputs.consigne }}
           # chaîne (fond vert → Montage) et lancement à la main : best-of par défaut ; « classique » = ancien comportement
           FORMULE: ${{ inputs.formule || github.event.client_payload.formule || 'best' }}
+          REPLAY_URL: ${{ github.event.client_payload.video_url || inputs.source }}   # lien du replay dans le post d'après-live
+          CHAINE_ID: ${{ github.event.client_payload.chaine_id }}
         run: |
           if [ "$FORMULE" = classique ]; then node scripts/shorts/select.mjs
           elif [ "$FORMULE" = "depuis le script" ]; then echo "Formule DEPUIS LE SCRIPT : passages 🎬 / 📼 écrits pour être recoupés"; node scripts/shorts/depuis-script.mjs; cat shorts/decoupe-rapport.md >> "$GITHUB_STEP_SUMMARY"
@@ -234,6 +236,12 @@ jobs:
         timeout-minutes: 60
         run: node scripts/shorts/reportages.mjs
 
+      - name: Image du post Communauté d'après-live (1080×1080, ton portrait en fr)
+        if: always() && hashFiles('out-reportages/post-apres-live.json') != ''
+        continue-on-error: true
+        timeout-minutes: 10
+        run: node scripts/communaute/post.mjs apres out-reportages
+
       - name: Envoyer les reportages au dépôt
         if: inputs.formule == 'depuis le script' || github.event.client_payload.formule == 'depuis le script'
         uses: actions/upload-artifact@v6
@@ -244,6 +252,7 @@ jobs:
             out-reportages/moi-reportage-*
             out-reportages/reportages.json
             out-reportages/post-apres-live.txt
+            out-reportages/post-apres-live.jpg
           if-no-files-found: ignore
           retention-days: 3
           compression-level: 0
@@ -497,7 +506,8 @@ jobs:
           TAG=out-shorts; [ -n "$CHAINE_ID" ] && TAG="out-chaine-$CHAINE_ID"
           # 📣 post Communauté d'après-live (texte à coller dans YouTube Studio → Créer → Post), même s'il n'y a aucun reportage
           if [ -s out-reportages/post-apres-live.txt ]; then
-            for i in 1 2 3; do gh release upload "$TAG" out-reportages/post-apres-live.txt --repo "$REPO" --clobber && break; sleep 5; done
+            for f in out-reportages/post-apres-live.txt out-reportages/post-apres-live.jpg; do [ -s "$f" ] || continue
+              for i in 1 2 3; do gh release upload "$TAG" "$f" --repo "$REPO" --clobber && break; sleep 5; done; done
             { echo "### 📣 Post Communauté d'après-live (à coller dans YouTube Studio → Créer → Post)"; echo '```'; cat out-reportages/post-apres-live.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           fi
           F=(out-reportages/reportage-* out-reportages/moi-reportage-*)

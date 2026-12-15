@@ -159,10 +159,17 @@ writeFileSync("shorts/decoupe-rapport.md", rapport.join("\n") + "\n");
 try {
   const { postApres } = await import("../communaute/post.mjs");
   const C = choix.j.communaute || {};
-  const txt = postApres({ lang, moments: clips.map((c) => c.title), dossiers: (choix.j.shorts || []).map((x) => x.titre_dossier),
-    question: C.question || "", teaser: C.teaser || "" });
+  // lien du replay : TOUJOURS dans le post (lien YouTube du direct, ou retrouvé depuis l'identifiant « live-<id> »)
+  const u = process.env.REPLAY_URL || "", cid = process.env.CHAINE_ID || "";
+  const vid = (u.match(/(?:youtu\.be\/|v=|\/live\/)([\w-]{11})/) || [])[1] || (cid.match(/^live-([\w-]{11})$/) || [])[1] || "";
+  const lien = vid ? `https://youtu.be/${vid}` : "";
+  const moments = clips.map((c) => c.title);
+  const txt = postApres({ lang, moments, dossiers: (choix.j.shorts || []).map((x) => x.titre_dossier),
+    question: C.question || "", teaser: C.teaser || "", humour: C.humour || "", lien });
   mkdirSync("out-reportages", { recursive: true });
   writeFileSync("out-reportages/post-apres-live.txt", txt + "\n");
+  writeFileSync("out-reportages/post-apres-live.json", JSON.stringify({ lang, chaine: choix.j.chaine || "", humour: C.humour || "",
+    moments, question: C.question || "", plage: clips[0] ? [clips[0].start, clips[0].end] : null }, null, 1));
   console.log("Post Communauté d'après-live prêt : post-apres-live.txt");
 } catch (e) { console.log(`post Communauté d'après-live non préparé (${String(e.message).slice(0, 100)})`); }
 console.log(rapport.join("\n"));
