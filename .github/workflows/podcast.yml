@@ -158,7 +158,29 @@ jobs:
             echo "::error::Lancement du fond vert refusé (PUBLI_TOKEN a-t-il accès à vdo-BACKGROUND-replace-GREEN- ?). Source à donner à la main : $LIEN"; exit 1
           fi
           # voix seule (ou écran animé demandé) : « Faceless live arabic » en horizontal — la langue est reconnue dans ta voix
+          # (les Shorts d'un épisode en voix seule : pas de Shorts de toi à l'écran ; le Short 🐑 est déjà programmé)
           S="${TAG_SRC:-$LIEN}"
           gh workflow run faceless-live-arabic.yml --repo "$REPO" --ref "${{ github.ref_name }}" -f source="$S" -f format=horizontal -f podcast="$FICHE" \
             && echo "### 🎞️ Vidéo : écran animé horizontal (« Faceless live arabic », source $S)" >> "$GITHUB_STEP_SUMMARY" \
             || { echo "::error::Lancement de l'écran animé refusé : lance « Faceless live arabic » à la main, source = $S, format = horizontal."; exit 1; }
+
+      # ✂️ SHORTS DE L'ÉPISODE FILMÉ : la même découpe que tes lives, sur ton enregistrement VERTICAL d'origine (fond vert
+      # retiré, yeux, voix 1.1, programmés 1 par jour au meilleur créneau). Les passages 🎬 SHORT écrits dans le script
+      # (OSINT-teleprompter-, déposés dans Drive decoupe-lives/) sont retrouvés dans ta voix ; sans eux, les meilleurs moments.
+      - name: Shorts de l'épisode (découpe comme après un live)
+        if: steps.src.outputs.genre == 'video' && inputs.video != 'aucune (MP3 + chapitres + post seulement)'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          LIEN: ${{ steps.src.outputs.lien }}
+          NOM: ${{ steps.src.outputs.nom }}
+          TAG_SRC: ${{ steps.src.outputs.tag }}
+          LG: ${{ steps.chap.outputs.langue }}
+        run: |
+          U="${{ steps.src.outputs.decoupe }}"     # lives:<fichier>, lien Drive ou lien du fichier de release
+          CH=fr; [ "$LG" = ar ] && CH=ar
+          jq -nc --arg u "$U" --arg c "$CH" --arg i "podcast-$(date -u +%Y%m%d%H%M)" \
+            '{event_type:"decoupe-live",client_payload:{video_url:$u,chaine:$c,chaine_id:$i,formule:"depuis le script",origine:"podcast"}}' \
+            | gh api "repos/$REPO/dispatches" --input - \
+            && echo "### ✂️ Shorts de l'épisode : découpe lancée (Video to Shorts, comme après un live)" >> "$GITHUB_STEP_SUMMARY"

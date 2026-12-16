@@ -22,14 +22,15 @@ drive_get() {   # $1 = nom dans le dossier Drive des lives
   [ -n "$REMOTE" ] || die "Secret RCLONE_CONF absent : impossible de lire Google Drive."
   rclone copyto "$REMOTE:$DOSSIER/$1" "input/podcast/$1" -q || die "Fichier « $1 » introuvable dans Drive/$DOSSIER."
   local id; id=$(rclone lsjson "$REMOTE:$DOSSIER/$1" --no-mimetype 2>/dev/null | jq -r '.[0].ID // empty')
-  out nom "$1"; out tag ""; [ -n "$id" ] && out lien "https://drive.google.com/file/d/$id/view" || out lien "$REMOTE:$DOSSIER/$1"
+  out nom "$1"; out tag ""; out decoupe "lives:$1"; [ -n "$id" ] && out lien "https://drive.google.com/file/d/$id/view" || out lien "$REMOTE:$DOSSIER/$1"
 }
 release_get() { # $1 = tag
   gh release view "$1" --repo "$REPO" >/dev/null 2>&1 || die "Release « $1 » introuvable."
   local n; n=$(gh release view "$1" --repo "$REPO" --json assets -q '[.assets[]|select(.name|test("'"$MEDIA"'";"i"))]|sort_by(.size)|reverse|.[0].name // empty')
   [ -n "$n" ] || die "La release « $1 » ne contient ni son ni vidéo."
   gh release download "$1" --repo "$REPO" --pattern "$n" --dir input/podcast --clobber
-  out nom "$n"; out tag "$1"; out lien "https://github.com/$REPO/releases/download/$1/$(jq -rn --arg s "$n" '$s|@uri')"
+  local u; u="https://github.com/$REPO/releases/download/$1/$(jq -rn --arg s "$n" '$s|@uri')"
+  out nom "$n"; out tag "$1"; out lien "$u"; out decoupe "$u"
 }
 SRC="$(echo "${SOURCE:-}" | xargs || true)"
 if [ -z "$SRC" ]; then
@@ -57,7 +58,7 @@ else
       [ -n "$REMOTE" ] && rclone backend copyid "$REMOTE:" "$id" input/podcast/ --drive-acknowledge-abuse -q \
         || { pip install -q --break-system-packages gdown 2>/dev/null || pip install -q gdown; (cd input/podcast && gdown -q "https://drive.google.com/uc?id=$id"); } \
         || die "Téléchargement Google Drive refusé : partage le fichier « Tous les utilisateurs disposant du lien »."
-      out nom "$(ls input/podcast | head -1)"; out tag ""; out lien "https://drive.google.com/file/d/$id/view" ;;
+      out nom "$(ls input/podcast | head -1)"; out tag ""; out lien "https://drive.google.com/file/d/$id/view"; out decoupe "https://drive.google.com/file/d/$id/view" ;;
     *) release_get "$SRC" ;;
   esac
 fi

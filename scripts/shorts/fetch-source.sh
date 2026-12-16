@@ -125,6 +125,7 @@ if ok:
     fi
     [ -n "${ISSUE:-}" ] && fermer "✓ Vidéo récupérée : la découpe continue."
     f=$(ls -S input/dl/*.mp4 | head -n1); NAME=$(basename "$f"); mv "$f" "input/$NAME"; rm -rf input/dl
+  elif [[ "$SRC" =~ (drive|docs)\.google\.com/ ]]; then from_drive "$SRC"   # lien d'un fichier Drive (ex. podcast)
   elif [[ "$SRC" =~ ^https?:// ]]; then
     NAME=$(basename "${SRC%%\?*}"); [[ "$NAME" =~ $VIDEO_RE ]] || NAME="video.mp4"
     echo "Lien direct : $SRC"; curl -fL --retry 3 -o "input/$NAME" "$SRC" || die "Téléchargement impossible : $SRC"

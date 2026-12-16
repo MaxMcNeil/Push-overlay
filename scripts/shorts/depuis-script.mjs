@@ -166,7 +166,8 @@ writeFileSync("shorts/reportages.json", JSON.stringify({ lang, chaine: choix.j.c
 writeFileSync("shorts/decoupe-rapport.md", rapport.join("\n") + "\n");
 // 📣 post Communauté d'APRÈS-LIVE (l'API YouTube ne peut pas le publier) : « le replay est en ligne » + moments forts (les Shorts
 // réellement retrouvés) + question et fait marquant écrits avant le live. Jamais bloquant.
-try {
+// (épisode de podcast : le workflow « Podcast » a déjà fait son post « nouvel épisode » et son Short 🐑 → pas de doublon)
+if (!/^podcast/i.test(process.env.CHAINE_ID || "")) try {
   const { postApres } = await import("../communaute/post.mjs");
   const C = choix.j.communaute || {};
   // lien du replay : TOUJOURS dans le post (lien YouTube du direct, ou retrouvé depuis l'identifiant « live-<id> »)

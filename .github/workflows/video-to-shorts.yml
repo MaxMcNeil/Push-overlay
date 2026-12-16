@@ -202,7 +202,13 @@ jobs:
           CHAINE_ID: ${{ github.event.client_payload.chaine_id }}
         run: |
           if [ "$FORMULE" = classique ]; then node scripts/shorts/select.mjs
-          elif [ "$FORMULE" = "depuis le script" ]; then echo "Formule DEPUIS LE SCRIPT : passages 🎬 / 📼 écrits pour être recoupés"; node scripts/shorts/depuis-script.mjs; cat shorts/decoupe-rapport.md >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$FORMULE" = "depuis le script" ]; then echo "Formule DEPUIS LE SCRIPT : passages 🎬 / 📼 écrits pour être recoupés"
+            # épisode de podcast : si ses passages 🎬 ne sont pas retrouvés (script improvisé, pas de découpe écrite) → meilleurs moments
+            if ! node scripts/shorts/depuis-script.mjs; then
+              [[ "$CHAINE_ID" == podcast* ]] || exit 1
+              echo "::notice::Podcast : passages 🎬 du script non retrouvés → Shorts des meilleurs moments (formule best)"; node scripts/shorts/best.mjs
+            fi
+            cat shorts/decoupe-rapport.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
           elif [ "$FORMULE" = "best-of mélangé" ]; then echo "Formule BEST-OF MÉLANGÉ : 2 shorts des moments les plus intenses de toute la vidéo"; BEST_MODE=melange node scripts/shorts/best.mjs
           else echo "Formule BEST : 1 ou 2 shorts, chacun sur UN sujet (accroche, contexte, moments forts dans l'ordre, chute)"; node scripts/shorts/best.mjs; fi
         timeout-minutes: 30

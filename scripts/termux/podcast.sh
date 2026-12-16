@@ -22,7 +22,7 @@ fi
 N="podcast-$(date +%Y%m%d-%H%M)-$(basename "$F" | tr -c 'A-Za-z0-9._-' '_')"
 echo "▶ Enregistrement : $F ($(du -h "$F" | cut -f1)) → Drive/$DOSSIER/$N"
 rclone mkdir "$REMOTE:$DOSSIER" 2>/dev/null || true
-rclone copyto "$F" "$REMOTE:$DOSSIER/$N" --progress --retries 5 --low-level-retries 20 --drive-chunk-size 64M || { echo "✗ Envoi vers Google Drive interrompu : relance la même ligne (il reprend)."; command -v termux-notification >/dev/null && termux-notification --title "🎙️ Podcast" --content "⚠ Envoi interrompu : relance" >/dev/null 2>&1; exit 1; }
+rclone copyto "$F" "$REMOTE:$DOSSIER/$N" --progress --retries 5 --low-level-retries 20 --drive-chunk-size 64M || { echo "✗ Envoi vers Google Drive interrompu : relance la même ligne (l'envoi recommence)."; command -v termux-notification >/dev/null && termux-notification --title "🎙️ Podcast" --content "⚠ Envoi interrompu : relance" >/dev/null 2>&1; exit 1; }
 notif() { command -v termux-notification >/dev/null && termux-notification --title "🎙️ Podcast" --content "$1" >/dev/null 2>&1 || true; }
 if gh workflow run podcast.yml --repo MaxMcNeil/Push-overlay -f source="lives:$N"; then
   echo "✓ Workflow « Podcast » lancé : https://github.com/MaxMcNeil/Push-overlay/actions/workflows/podcast.yml"
