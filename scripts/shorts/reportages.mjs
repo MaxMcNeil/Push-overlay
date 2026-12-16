@@ -75,6 +75,15 @@ for (const x of R.reportages) {
           else { x.start += Number(o) + 0.3; console.log(`  (reportage ${x.id} : ${o} s d'écran du live retirées au début)`); }
         }
       } catch { /* contrôle facultatif */ }
+      // écran du live affiché PENDANT le passage (script relu sans « caméra seule », mauvaise version du script…) : une
+      // Première avec des bouts de bandeau coupés dans le cadre est pire que pas de Première → pas de Première
+      try {
+        const c = execFileSync("python3", ["scripts/shorts/ecran_incruste.py", "--couverture", src, String(x.start), String(x.end)]).toString().trim();
+        if (/^[\d.]+$/.test(c) && Number(c) > 0.12) {
+          console.log(`::warning::Reportage ${x.id} « ${x.titre} » : l'écran du live est affiché sur ${Math.round(Number(c) * 100)} % du passage — PAS de Première (texte du bandeau coupé dans le cadre). Les Shorts restent faits.`);
+          continue;
+        }
+      } catch { /* contrôle facultatif */ }
       const d = x.end - x.start;
       execFileSync("ffmpeg", ["-y", "-v", "error", "-ss", x.start.toFixed(3), "-i", src, "-t", d.toFixed(3), "-map", "0:v:0", "-map", "0:a:0?",
         "-af", `afade=t=in:d=0.3,afade=t=out:st=${Math.max(0, d - 0.4).toFixed(3)}:d=0.4`,

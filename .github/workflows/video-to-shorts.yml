@@ -334,8 +334,8 @@ jobs:
       # ---------- Short d'un live sur FOND VERT : décor vertical, yeux bleu clair 45 %, vitesse 1,1 ----------
       # Même outil que ta chaîne fond vert (vdo-BACKGROUND-replace-GREEN-). Passage sans fond vert : rien ne change.
       # En cas de souci : Short rendu avec le passage d'origine + avertissement (jamais de Short cassé).
-      # Réglages (facultatifs) : variables SHORTS_FOND (day / night), SHORTS_VITESSE (1.1), SHORTS_YEUX (60 : un live en 720p
-      # dilue le bleu ; 45 suffit sur une image 1080p).
+      # Réglages (facultatifs) : variables SHORTS_FOND (day / night), SHORTS_VITESSE (1.1), SHORTS_YEUX (75 : en vidéo l'iris est petit,
+      # 45 ne se voit pas ; 45 reste le réglage des miniatures), SHORTS_PEAU (douce / garde).
       - name: Fond vert, yeux et vitesse du passage ${{ matrix.id }} (live sur fond vert)
         if: vars.SHORTS_PLATEAU != 'non'
         timeout-minutes: 45
@@ -344,7 +344,7 @@ jobs:
           OWNER: ${{ github.repository_owner }}
           SHORTS_FOND: ${{ vars.SHORTS_FOND || vars.REPORTAGES_FOND || 'day' }}
           SHORTS_VITESSE: ${{ vars.SHORTS_VITESSE || '1.1' }}
-          SHORTS_YEUX: ${{ vars.SHORTS_YEUX || '60' }}
+          SHORTS_YEUX: ${{ vars.SHORTS_YEUX || '75' }}
         run: |
           D="shorts/clip-${{ matrix.id }}"
           cp "$D/transcript.json" "$D/video.mp4" "$RUNNER_TEMP/" 2>/dev/null || true
@@ -537,7 +537,7 @@ jobs:
           PUBLI_TOKEN: ${{ secrets.PUBLI_TOKEN }}
           FOND: ${{ vars.REPORTAGES_FOND || 'day' }}
           VITESSE: ${{ vars.REPORTAGES_VITESSE || '1.1' }}
-          YEUX: ${{ vars.REPORTAGES_YEUX || '60' }}
+          YEUX: ${{ vars.REPORTAGES_YEUX || '75' }}
         run: |
           shopt -s nullglob
           TAG="out-chaine-$CHAINE_ID"

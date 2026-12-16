@@ -103,11 +103,21 @@ function evaluer(j) {
   res.moyenne = sc.length ? sc.reduce((p, q) => p + q, 0) / sc.length : 0;
   return res;
 }
+// date d'écriture du script : champ « date », sinon celle du nom de la release (out-warroom-AAAAMMJJ-HHMM)
+const quand = (c) => {
+  const d = Date.parse(c.j.date || "");
+  if (Number.isFinite(d)) return d;
+  const m = c.f.match(/(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/);
+  return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) : 0;
+};
 let choix = null;
 for (const c of cands) {
   c.r = evaluer(c.j);
+  c.t = quand(c);
   console.log(`  ${c.f} (${c.j.edition || c.j.source || "?"}, ${c.j.date || "?"}) : fidélité moyenne ${(c.r.moyenne * 100).toFixed(0)} %`);
-  if (!choix || c.r.moyenne > choix.r.moyenne) choix = c;
+  // plusieurs VERSIONS du même script (refaites avant le live : écrans coupés pendant les Premières, textes corrigés…)
+  // ont presque la même fidélité : à 3 points près, la PLUS RÉCENTE gagne (c'est celle qui a été lue en direct)
+  if (!choix || c.r.moyenne > choix.r.moyenne + 0.03 || (Math.abs(c.r.moyenne - choix.r.moyenne) <= 0.03 && c.t > choix.t)) choix = c;
 }
 if (choix.r.moyenne < SEUIL * 0.6) {
   console.log(`::error::Aucun des ${cands.length} script(s) récent(s) ne correspond à cette vidéo (meilleur : ${(choix.r.moyenne * 100).toFixed(0)} %). Est-ce bien l'enregistrement d'un live lu depuis un script marqué 🎬 / 📼 ?`);
