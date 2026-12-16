@@ -110,6 +110,32 @@ def caler(secs, mots, duree):
     return res
 
 
+def fiche_script():
+    """Titre, description, mots-clés et hashtags écrits avec le script (description.txt d'OSINT-teleprompter-)."""
+    try:
+        d = open("input/script/description.txt", encoding="utf-8").read()
+    except OSError:
+        return {}
+    titres = re.search(r"=== TITRES[^\n]*===\s*\n([\s\S]*?)\n\s*===", d)
+    titre = next((x.strip() for x in (titres.group(1).splitlines() if titres else []) if x.strip()), "")
+    corps = re.split(r"=== DESCRIPTION[^\n]*===\s*\n", d)[-1] if "=== DESCRIPTION" in d else d
+    lignes = corps.strip().split("\n")
+    tags, hashtags, garde = [], [], []
+    for l in lignes:
+        if re.match(r"^\s*#\w", l):
+            hashtags += re.findall(r"#[\w\u0600-\u06ff]+", l)
+        elif l.count(",") >= 5 and not re.search(r"[.!?]\s*$", l.strip()):
+            tags += [x.strip() for x in l.split(",") if x.strip()]
+        elif re.match(r"^\d{1,2}:\d{2}(?::\d{2})? ", l):
+            continue                      # chapitres estimés : remplacés par les vrais
+        else:
+            garde.append(l)
+    desc = re.sub(r"\n{3,}", "\n\n", "\n".join(garde)).strip()
+    desc = re.sub(r"^(Dans ce live|In this live|In questa diretta)\s*:", lambda m: {"Dans ce live": "Dans cet épisode",
+                  "In this live": "In this episode", "In questa diretta": "In questo episodio"}[m.group(1)] + " :", desc, flags=re.M)
+    return {"titre": titre[:100], "description": desc[:4500], "tags": tags[:30], "hashtags": hashtags[:15]}
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     v = float(os.getenv("VITESSE", "1") or 1)
@@ -157,6 +183,11 @@ def main():
         open(f"{OUT}/description-youtube.txt", "w", encoding="utf-8").write(d)
     except OSError:
         pass
+    # fiche pour le MONTAGE (Montage LV final la reprend : titre, description, mots-clés, et ces chapitres replacés sur la
+    # vidéo finale, inserts et animations compris) — temps = vidéo d'entrée du montage (déjà à la vitesse finale)
+    fiche = fiche_script()
+    fiche["chapitres"] = [{"t": round(t, 2), "titre": ti} for t, ti in propre]
+    json.dump(fiche, open(f"{OUT}/podcast-fiche.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     # métadonnées du MP3 (titre, chaîne, chapitres lisibles dans les lecteurs de podcast)
     esc = lambda s: re.sub(r"([=;#\\\n])", r"\\\1", s)
     m = [";FFMETADATA1", f"title={esc(os.getenv('TITRE', '') or 'Podcast')}", f"artist={esc(os.getenv('CHAINE', ''))}",

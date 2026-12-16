@@ -108,7 +108,7 @@ jobs:
           shopt -s nullglob
           F=(output/podcast/podcast.mp3 output/podcast/chapitres-youtube.txt output/podcast/description-youtube.txt \
              output/podcast/post-communaute.jpg output/podcast/post-communaute.txt output/podcast/post-communaute-moutons.mp4 \
-             output/podcast/post-communaute-moutons.json output/podcast/communaute.json)
+             output/podcast/post-communaute-moutons.json output/podcast/communaute.json output/podcast/podcast-fiche.json)
           for i in 1 2 3; do
             gh release create "$TAG" --repo "$REPO" --prerelease --target "${{ github.sha }}" \
               --title "🎙️ PODCAST — ${{ steps.scr.outputs.dossier || steps.src.outputs.nom }}" \
@@ -137,6 +137,7 @@ jobs:
           GENRE: ${{ steps.src.outputs.genre }}
           LIEN: ${{ steps.src.outputs.lien }}
           TAG_SRC: ${{ steps.src.outputs.tag }}
+          FICHE: https://github.com/${{ github.repository }}/releases/download/${{ steps.rel.outputs.tag }}/podcast-fiche.json
           V: ${{ steps.chap.outputs.vitesse }}
           FOND: ${{ vars.REPORTAGES_FOND || 'day' }}
           YEUX: ${{ vars.REPORTAGES_YEUX || '75' }}
@@ -144,18 +145,20 @@ jobs:
           if [ "$GENRE" = video ] && [ "${{ inputs.video }}" = auto ]; then
             # filmé : même chaîne que tes Premières (fond vert → plateau horizontal → Montage LV final → Première + Shorts)
             [ -n "$PUBLI_TOKEN" ] || { echo "::error::Secret PUBLI_TOKEN absent : vidéo non lancée (lance vdo-BACKGROUND-replace-GREEN- à la main, cadre = plateau horizontal, source = $LIEN)."; exit 1; }
-            BODY=$(jq -nc --arg s "$LIEN" --arg f "$FOND" --arg v "$V" --arg y "$YEUX" \
-              '{ref:"main",inputs:{source:$s,cadre:"plateau horizontal",enchainer:"true",eye_strength:$y,eye_color:"bleu_clair",fond:$f,vitesse:$v,chaine_format:"horizontal"}}')
+            BODY=$(jq -nc --arg s "$LIEN" --arg f "$FOND" --arg v "$V" --arg y "$YEUX" --arg p "$FICHE" \
+              '{ref:"main",inputs:{source:$s,cadre:"plateau horizontal",enchainer:"true",eye_strength:$y,eye_color:"bleu_clair",fond:$f,vitesse:$v,chaine_format:"horizontal",chaine_podcast:$p}}')
             for i in 1 2 3; do
               curl -fsS -X POST -H "Authorization: Bearer $PUBLI_TOKEN" -H "Accept: application/vnd.github+json" \
                 "https://api.github.com/repos/${{ github.repository_owner }}/vdo-BACKGROUND-replace-GREEN-/actions/workflows/replace-background-beauty.yml/dispatches" \
                 -d "$BODY" && { echo "### 🎬 Vidéo : fond vert → plateau horizontal → Montage LV final → Première (vdo-BACKGROUND-replace-GREEN-)" >> "$GITHUB_STEP_SUMMARY"; exit 0; }
+              # fond vert pas encore à jour (réglage « chaine_podcast » inconnu) : lancé quand même, sans la fiche
+              BODY=$(jq -c 'del(.inputs.chaine_podcast)' <<<"$BODY")
               sleep $((i * 10))
             done
             echo "::error::Lancement du fond vert refusé (PUBLI_TOKEN a-t-il accès à vdo-BACKGROUND-replace-GREEN- ?). Source à donner à la main : $LIEN"; exit 1
           fi
           # voix seule (ou écran animé demandé) : « Faceless live arabic » en horizontal — la langue est reconnue dans ta voix
           S="${TAG_SRC:-$LIEN}"
-          gh workflow run faceless-live-arabic.yml --repo "$REPO" --ref "${{ github.ref_name }}" -f source="$S" -f format=horizontal \
+          gh workflow run faceless-live-arabic.yml --repo "$REPO" --ref "${{ github.ref_name }}" -f source="$S" -f format=horizontal -f podcast="$FICHE" \
             && echo "### 🎞️ Vidéo : écran animé horizontal (« Faceless live arabic », source $S)" >> "$GITHUB_STEP_SUMMARY" \
             || { echo "::error::Lancement de l'écran animé refusé : lance « Faceless live arabic » à la main, source = $S, format = horizontal."; exit 1; }

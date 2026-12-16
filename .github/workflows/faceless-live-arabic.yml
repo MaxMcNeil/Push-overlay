@@ -29,6 +29,10 @@ on:
         type: choice
         options: [auto, gcc, sa, ae, qa, kw, om, bh]
         default: auto
+      podcast:
+        description: "🎙️ Fiche d'un épisode de podcast (remplie toute seule par le workflow « Podcast » ; vide = vidéo normale)"
+        required: false
+        default: ""
       photos:
         description: "Tag d'une release de captures d'écran / photos / vidéos (facultatif ; celles jointes à la release de la voix sont prises aussi)"
         required: false
@@ -230,6 +234,7 @@ jobs:
           EXPLAINER_TRIGGERS: ${{ inputs.extraits == 'aucun' && 'non' || 'oui' }}
           EXPLAINER_OPENER: ${{ (inputs.extraits == 'tout' || inputs.extraits == 'sans rythme') && 'oui' || 'non' }}
           EXPLAINER_RHYTHM: ${{ (inputs.extraits == 'tout' || inputs.extraits == 'sans ouverture choc') && 'oui' || 'non' }}
+          PODCAST_FICHE: ${{ inputs.podcast }}
         run: |
           node scripts/explainer/plan.mjs
           echo "matrix=$(cat content/matrix.json)" >> "$GITHUB_OUTPUT"

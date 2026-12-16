@@ -1062,6 +1062,21 @@ async function main() {
   mkdirSync("output", { recursive: true });
   // Langue + Tags AVANT la description (les lecteurs prennent tout ce qui suit « Description » comme description) :
   // le direct et la vidéo programmée reçoivent les mêmes mots-clés YouTube, la bonne langue et la catégorie Actualités
+  // 🎙️ épisode de podcast (workflow « Podcast ») : titre, description, mots-clés écrits avec l'épisode + chapitres calés sur
+  // la voix, replacés sur la vidéo (chaque extrait inséré avant un chapitre le décale d'autant). Fiche illisible : rien ne change.
+  if (process.env.PODCAST_FICHE) {
+    try {
+      const f = await (await fetch(process.env.PODCAST_FICHE)).json();
+      const hms = (t) => { t = Math.round(t); const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60; return h ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`; };
+      const sortie = (t) => t + cuts.filter((c) => c.voiceAt <= t + 0.01).reduce((a, c) => a + c.dur, 0);
+      let last = -1e9; const ch = [];
+      for (const c of f.chapitres || []) { const t = ch.length ? sortie(Number(c.t) || 0) : 0; if (t - last >= 10 && c.titre) { ch.push(`${hms(t)} ${c.titre}`); last = t; } }
+      if (f.titre) yt.title = String(f.titre).slice(0, 100);
+      if (Array.isArray(f.tags) && f.tags.length) yt.tags = f.tags.slice(0, 30);
+      if (f.description) yt.description = [f.description, ch.length >= 3 ? ch.join("\n") : "", (f.hashtags || []).join(" ")].filter(Boolean).join("\n\n");
+      console.log(`  🎙️ podcast : fiche de l'épisode reprise (${ch.length} chapitres)`);
+    } catch (e) { console.log(`  🎙️ fiche du podcast illisible (${e.message}) : fiche du plan gardée`); }
+  }
   writeFileSync("output/youtube-metadata.txt", `Titre: ${yt.title}\nLangue: ${lang}\nTags: ${yt.tags.join(", ")}\nDescription :\n${yt.description}\n`);
   // miniatures (première + direct, toutes deux 16:9) : texte + la photo la plus forte du plan + logo → content/miniature.json
   {
@@ -1071,7 +1086,8 @@ async function main() {
   }
   writeFileSync("output/youtube.json", JSON.stringify(yt, null, 1));
   // 📣 post Communauté (l'API YouTube ne peut pas le publier) : texte à poster ~1 h avant le direct ; image faite à la publication
-  try {
+  // (épisode de podcast : le workflow « Podcast » a déjà fait son post « nouvel épisode » et son Short 🐑 → pas de doublon)
+  if (!process.env.PODCAST_FICHE) try {
     const { postAvant } = await import("../communaute/post.mjs");
     writeFileSync("output/post-communaute.txt", postAvant({ lang, titre: yt.title, question: yt.choc || yt.title, teaser: yt.teaser, dossiers: yt.points || [] }) + "\n");
     writeFileSync("output/communaute.json", JSON.stringify({ lang, chaine: ch.nom || "", ligne: yt.choc || yt.title, chiffre: null }, null, 1));

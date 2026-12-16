@@ -70,3 +70,5 @@ ffmpeg -nostdin -y -v error -i "$F" -map 0:a:0 -vn -ac 1 -ar 48000 -c:a pcm_s16l
 D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 input/voice.wav | cut -d. -f1); out duree "$D"
 echo "Enregistrement : $(basename "$F") — $G — $((D / 60)) min $((D % 60)) s"
 [ "$D" -ge 300 ] || echo "::warning::Enregistrement de $((D / 60)) min seulement : est-ce bien le podcast ?"
+# limite de GitHub : 6 h par job. Montage LV final ≈ 2× la durée de la vidéo → au-delà de ~2 h 30 de vidéo finale, risque
+[ "$D" -le 9900 ] || echo "::warning::Enregistrement de $((D / 60)) min : au-delà de ~2 h 45, le montage vidéo risque de dépasser la limite de 6 h de GitHub. Coupe-le en 2 épisodes (le MP3 et les chapitres, eux, sont toujours faits)."
