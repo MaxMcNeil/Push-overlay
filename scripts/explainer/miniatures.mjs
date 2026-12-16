@@ -15,10 +15,13 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 const fonts = path.resolve("templates/explainer/fonts");
 let m = {};
 try { m = JSON.parse(readFileSync("content/miniature.json", "utf8")); } catch { console.log("::warning::miniature.json absent : texte tiré du titre"); }
-let texte = String(m.text || "").trim();
+// mots bannis de TOUTES les miniatures (consigne du 15/12/2026) : « LIVE MAINTENANT », « EN DIRECT », « مباشر »…
+const SANS_LIVE = /\b(?:live|lives|maintenant|now|en\s+direct|direct|in\s+diretta|diretta)\b|(?:مباشرة?|الآن|لايف)|[●🔴]/giu;
+const propre = (t) => String(t || "").replace(SANS_LIVE, " ").replace(/\s+/g, " ").trim().replace(/^[\s:–—|·,-]+|[\s:–—|·,-]+$/g, "");
+let texte = propre(m.text);
 if (!texte) {
   const t = (readFileSync("output/youtube-metadata.txt", "utf8").match(/^Titre:\s*(.+)$/m) || [])[1] || "";
-  texte = t.split(/\s[|:–—-]\s|[:؟?!]/)[0].split(/\s+/).slice(0, 5).join(" ");
+  texte = propre(t.split(/\s[|:–—-]\s|[:؟?!]/)[0]).split(/\s+/).slice(0, 5).join(" ");
 }
 if (!texte) { console.log("::warning::Miniatures non faites : pas de texte."); process.exit(0); }
 const rtl = /[؀-ۿ]/.test(texte);
@@ -40,7 +43,7 @@ html,body{margin:0;width:${W}px;height:${H}px;overflow:hidden;background:#071022
   font-size:40px;line-height:1;padding:12px 24px;border-radius:12px;display:flex;align-items:center;gap:14px}
 .live i{width:18px;height:18px;border-radius:50%;background:#fff;display:inline-block}
 </style></head><body><div class="bg"></div><div class="sh"></div>${m.logo && existsSync(m.logo) ? `<img class="logo" src="${url(m.logo)}">` : ""}
-${live ? `<div class="live"><i></i>${rtl ? "مباشر" : "EN DIRECT"}</div>` : ""}
+
 <div class="t" id="t">${esc(mots.join(" "))}${fin ? `<b>${esc(fin)}</b>` : ""}</div>
 <script>window.fit=async()=>{await document.fonts.ready;const t=document.getElementById("t");let s=120;
 t.style.fontSize=s+"px";while((t.scrollHeight>t.clientHeight||t.scrollWidth>t.clientWidth)&&s>48){s-=4;t.style.fontSize=s+"px";}return s;}</script></body></html>`;
