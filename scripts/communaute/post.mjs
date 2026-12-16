@@ -95,9 +95,10 @@ function chromePath() {
   return [process.env.CHROME_PATH, "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser",
     "/snap/bin/chromium", "/opt/google/chrome/chrome"].filter(Boolean).find((p) => existsSync(p)) || null;
 }
-export function carteHtml({ lang = "fr", chaine = "", ligne = "", chiffre = null, logo = null, h = 1350 } = {}) {
+export function carteHtml({ lang = "fr", chaine = "", ligne = "", chiffre = null, logo = null, h = 1350, haut: bande = "" } = {}) {
   const ar = AR(lang);
-  const haut = ar ? "🔴 بث مباشر بعد ساعة" : (LIB[lang] || LIB.fr).haut.split(" — ")[0];
+  // bandeau : « en direct dans 1 h » par défaut ; un autre format (podcast…) donne le sien
+  const haut = net(bande) || (ar ? "🔴 بث مباشر بعد ساعة" : (LIB[lang] || LIB.fr).haut.split(" — ")[0]);
   const L = net(ligne);
   const taille = L.length > 90 ? 66 : L.length > 60 ? 78 : 92;
   const logoTag = logo && existsSync(logo) ? `<img class="logo" src="file://${path.resolve(logo)}">` : "";
@@ -227,7 +228,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
       const ar = c.lang === "ar";
       writeFileSync(`${dir}/post-communaute-moutons.json`, JSON.stringify({ titre: (net(c.ligne) || (ar ? "🔴 بث مباشر بعد ساعة" : "🔴 Ce soir en direct")).slice(0, 95),
         description: [txt, ar ? "#الخليج #السعودية #أخبار" : "#Moutons #France #JournalDuNON"].filter(Boolean).join("\n\n"),
-        tags: ar ? ["الخليج", "السعودية", "أخبار"] : ["Le Journal du NON", "actualité France", "direct"] }, null, 1));
+        tags: c.tags || (ar ? ["الخليج", "السعودية", "أخبار"] : ["Le Journal du NON", "actualité France", "direct"]) }, null, 1));
     }
     rmSync(`${dir}/post-communaute-916.jpg`, { force: true });
   } catch (e) { console.log(`  post Communauté : pas d'image (${String(e.message).slice(0, 100)})`); }

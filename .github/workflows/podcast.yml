@@ -1,0 +1,161 @@
+name: 🎙️ Podcast (grand dossier)
+
+# TON ENREGISTREMENT DU PODCAST → tout le reste, tout seul.
+#   1) Écris l'épisode : OSINT-teleprompter- → « Générer le script », style « podcast (grand dossier) ».
+#   2) Enregistre-le : en VIDÉO (OBS, comme un live → Google Drive, dossier des lives) ou en VOIX SEULE (téléphone →
+#      dépose le fichier dans une release de ce dépôt, n'importe quel nom, ou dans le dossier Drive des lives).
+#   3) Lance ce workflow, champs vides : il prend ton DERNIER enregistrement et ton DERNIER script de podcast.
+#
+# Ce qu'il fait :
+#   • chapitres YouTube CALÉS SUR TA VRAIE VOIX (pas une estimation) + description prête
+#   • MP3 du podcast (niveau standard podcast, chapitres intégrés) pour Spotify / Apple / Deezer
+#   • post Communauté 4:5 (faceless, texte dans l'image) + Short 🐑 programmé dans l'heure
+#   • la VIDÉO : enregistrement vidéo → fond vert + yeux + « plateau horizontal » → Montage LV final → Première + Shorts
+#                voix seule        → « Faceless live arabic » en horizontal (écran animé, toutes langues) → publication
+#   Résultats : release « out-podcast-… » (Releases).
+
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "Ton enregistrement — VIDE = le plus récent (Drive « lives » ou release avec un son / une vidéo). Sinon : lien Google Drive d'un fichier, tag de release, ou lives:<nom du fichier dans le Drive des lives>"
+        required: false
+        default: ""
+      script:
+        description: "Script de l'épisode (OSINT-teleprompter-) — VIDE = ton dernier podcast écrit. Sinon : nom (ou début du nom) de son dossier, ex. 2026-12-17_09h12"
+        required: false
+        default: ""
+      video:
+        description: "Vidéo de l'épisode : auto = vidéo montée si tu es filmé, écran animé si c'est ta voix seule"
+        type: choice
+        options: ["auto", "écran animé (même si je suis filmé)", "aucune (MP3 + chapitres + post seulement)"]
+        default: "auto"
+
+permissions:
+  contents: write
+  actions: write     # lancer « Faceless live arabic » (écran animé) dans ce même dépôt
+
+concurrency:
+  group: podcast-${{ github.run_id }}
+
+jobs:
+  podcast:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Outils (ffmpeg…) — avec cache
+        uses: ./.github/actions/setup-media
+
+      - name: Ton enregistrement (voix ou vidéo)
+        id: src
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SOURCE: ${{ inputs.source }}
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+          LIVES_DRIVE: ${{ vars.LIVES_DRIVE }}
+        run: bash scripts/podcast/source.sh
+
+      - name: Le script de l'épisode (titres des chapitres, description, post)
+        id: scr
+        env:
+          SCRIPT: ${{ inputs.script }}
+        run: bash scripts/podcast/script.sh
+
+      - name: Chapitres calés sur ta voix
+        id: chap
+        env:
+          LANGUE: ${{ steps.scr.outputs.langue }}
+          # la vidéo filmée est accélérée (voix 1.1 comme ta chaîne fond vert) : chapitres et MP3 suivent la même vitesse
+          VITESSE: ${{ steps.src.outputs.genre == 'video' && inputs.video == 'auto' && (vars.PODCAST_VITESSE || '1.1') || '1' }}
+        run: |
+          pip install -q --break-system-packages faster-whisper 2>/dev/null || pip install -q faster-whisper
+          LG="${LANGUE:-fr}"; echo "langue=$LG" >> "$GITHUB_OUTPUT"; echo "vitesse=$VITESSE" >> "$GITHUB_OUTPUT"
+          export TITRE="$(grep -m1 '^# ' input/script/script_annote.md 2>/dev/null | sed 's/^# //')"
+          export CHAINE="$(node -e 'import("./scripts/lib/channel.mjs").then(m=>process.stdout.write(m.channelFor(process.argv[1])?.nom||""))' "$LG" 2>/dev/null || true)"
+          export LANGUE="$LG"
+          python3 scripts/podcast/chapitres.py
+          { echo "### 🎙️ Chapitres (calés sur ta voix)"; echo '```'; cat output/podcast/chapitres-youtube.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: MP3 du podcast (niveau podcast −16 LUFS, chapitres intégrés)
+        env:
+          V: ${{ steps.chap.outputs.vitesse }}
+        run: |
+          ffmpeg -nostdin -y -v error -i input/voice.wav -i output/podcast/mp3-meta.txt -map 0:a -map_metadata 1 -map_chapters 1 \
+            -af "atempo=${V:-1},highpass=f=70,loudnorm=I=-16:TP=-1.5:LRA=11" -ac 1 -ar 44100 -c:a libmp3lame -b:a 128k -id3v2_version 3 \
+            output/podcast/podcast.mp3
+          ls -la output/podcast/podcast.mp3
+
+      - name: Post Communauté 4:5 + Short 🐑
+        continue-on-error: true
+        run: |
+          node scripts/podcast/post.mjs output/podcast "${{ steps.chap.outputs.langue }}"
+          [ -s output/podcast/communaute.json ] && node scripts/communaute/post.mjs carte output/podcast || true
+
+      - name: Release des résultats
+        id: rel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          TAG="out-podcast-$(date -u +%Y%m%d-%H%M)"; echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          shopt -s nullglob
+          F=(output/podcast/podcast.mp3 output/podcast/chapitres-youtube.txt output/podcast/description-youtube.txt \
+             output/podcast/post-communaute.jpg output/podcast/post-communaute.txt output/podcast/post-communaute-moutons.mp4 \
+             output/podcast/post-communaute-moutons.json output/podcast/communaute.json)
+          for i in 1 2 3; do
+            gh release create "$TAG" --repo "$REPO" --prerelease --target "${{ github.sha }}" \
+              --title "🎙️ PODCAST — ${{ steps.scr.outputs.dossier || steps.src.outputs.nom }}" \
+              --notes "Enregistrement : ${{ steps.src.outputs.nom }} (${{ steps.src.outputs.genre }}) · script : ${{ steps.scr.outputs.dossier || 'aucun' }}. MP3 pour les plateformes de podcast, chapitres et description pour YouTube, post Communauté. Run [#${{ github.run_number }}](https://github.com/$REPO/actions/runs/${{ github.run_id }})." \
+              "${F[@]}" && break
+            sleep $((i * 10)); gh release delete "$TAG" --repo "$REPO" -y --cleanup-tag >/dev/null 2>&1 || true
+          done
+          echo "### 📦 [$TAG](https://github.com/$REPO/releases/tag/$TAG) : MP3, chapitres, description, post" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Short 🐑 programmé dans l'heure
+        continue-on-error: true
+        env:
+          PUBLI_TOKEN: ${{ secrets.PUBLI_TOKEN }}
+          DEPOT_PUBLICATION: ${{ vars.DEPOT_PUBLICATION || 'MaxMcNeil/liveYOUTUBE-AUTO' }}
+          REPO: ${{ github.repository }}
+        run: |
+          [ -s output/podcast/post-communaute-moutons.mp4 ] || { echo "pas de Short 🐑"; exit 0; }
+          bash scripts/communaute/programmer-post.sh "${{ steps.rel.outputs.tag }}" output/podcast "${{ steps.chap.outputs.langue }}"
+
+      - name: La vidéo de l'épisode
+        if: inputs.video != 'aucune (MP3 + chapitres + post seulement)'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PUBLI_TOKEN: ${{ secrets.PUBLI_TOKEN }}
+          GENRE: ${{ steps.src.outputs.genre }}
+          LIEN: ${{ steps.src.outputs.lien }}
+          TAG_SRC: ${{ steps.src.outputs.tag }}
+          V: ${{ steps.chap.outputs.vitesse }}
+          FOND: ${{ vars.REPORTAGES_FOND || 'day' }}
+          YEUX: ${{ vars.REPORTAGES_YEUX || '75' }}
+        run: |
+          if [ "$GENRE" = video ] && [ "${{ inputs.video }}" = auto ]; then
+            # filmé : même chaîne que tes Premières (fond vert → plateau horizontal → Montage LV final → Première + Shorts)
+            [ -n "$PUBLI_TOKEN" ] || { echo "::error::Secret PUBLI_TOKEN absent : vidéo non lancée (lance vdo-BACKGROUND-replace-GREEN- à la main, cadre = plateau horizontal, source = $LIEN)."; exit 1; }
+            BODY=$(jq -nc --arg s "$LIEN" --arg f "$FOND" --arg v "$V" --arg y "$YEUX" \
+              '{ref:"main",inputs:{source:$s,cadre:"plateau horizontal",enchainer:"true",eye_strength:$y,eye_color:"bleu_clair",fond:$f,vitesse:$v,chaine_format:"horizontal"}}')
+            for i in 1 2 3; do
+              curl -fsS -X POST -H "Authorization: Bearer $PUBLI_TOKEN" -H "Accept: application/vnd.github+json" \
+                "https://api.github.com/repos/${{ github.repository_owner }}/vdo-BACKGROUND-replace-GREEN-/actions/workflows/replace-background-beauty.yml/dispatches" \
+                -d "$BODY" && { echo "### 🎬 Vidéo : fond vert → plateau horizontal → Montage LV final → Première (vdo-BACKGROUND-replace-GREEN-)" >> "$GITHUB_STEP_SUMMARY"; exit 0; }
+              sleep $((i * 10))
+            done
+            echo "::error::Lancement du fond vert refusé (PUBLI_TOKEN a-t-il accès à vdo-BACKGROUND-replace-GREEN- ?). Source à donner à la main : $LIEN"; exit 1
+          fi
+          # voix seule (ou écran animé demandé) : « Faceless live arabic » en horizontal — la langue est reconnue dans ta voix
+          S="${TAG_SRC:-$LIEN}"
+          gh workflow run faceless-live-arabic.yml --repo "$REPO" --ref "${{ github.ref_name }}" -f source="$S" -f format=horizontal \
+            && echo "### 🎞️ Vidéo : écran animé horizontal (« Faceless live arabic », source $S)" >> "$GITHUB_STEP_SUMMARY" \
+            || { echo "::error::Lancement de l'écran animé refusé : lance « Faceless live arabic » à la main, source = $S, format = horizontal."; exit 1; }
