@@ -569,16 +569,19 @@ jobs:
             sleep 20   # deux lancements jamais à la même seconde
           done
 
-      # 📅 « Après le live » : tout part sur YouTube en privé programmé (liveYOUTUBE-AUTO, où sont tes autorisations Google)
+      # 📅 « Après le live » ET chaîne fond vert → Montage : les Shorts partent sur YouTube en privé programmé
+      # (liveYOUTUBE-AUTO, 1 par jour au meilleur créneau, en tenant compte de ce qui est déjà programmé).
+      # Avant, les Shorts de la chaîne fond vert restaient dans la release sans jamais être programmés.
       - name: Programmer sur YouTube (Après le live → programmer)
-        if: github.event.action == 'decoupe-live'
+        if: github.event.action == 'decoupe-live' || (github.event.action == 'chaine-shorts' && github.event.client_payload.chaine_id != '')
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           CHAINE_ID: ${{ github.event.client_payload.chaine_id }}
-          CHAINE: ${{ github.event.client_payload.chaine }}
+          CHAINE: ${{ github.event.client_payload.chaine || (needs.select.outputs.lang == 'ar' && 'ar' || 'fr') }}
           STATS: ${{ toJSON(github.event.client_payload.stats) }}
-          REPLAY: ${{ github.event.client_payload.video_url }}
+          # lien « vidéo complète » : le replay du direct ; en chaîne fond vert, jamais le lien Drive privé de la source
+          REPLAY: ${{ github.event.action == 'decoupe-live' && github.event.client_payload.video_url || '' }}
           PUBLI_TOKEN: ${{ secrets.PUBLI_TOKEN }}
         run: |
           set -euo pipefail
