@@ -117,13 +117,40 @@ function pieceOf(start, end, tight) {
   if (keep.length > 1) { const g = guardKeep(keep, soundActivity(src, start, dur), dur); keep = g.keep; moved = g.moved; }
   return { start, end, dur, rel, keep, moved };
 }
+// Recale un passage sur des PHRASES ENTIÈRES grâce aux mots horodatés : la transcription range souvent le dernier mot de la
+// phrase précédente (« …votre cerveau ? ») au début d'un passage, ou les premiers mots de la suivante à la fin.
+//  • début : 1 à 3 mots qui finissent une phrase (. ? ! …) avant la vraie phrase → on démarre au mot suivant
+//  • fin   : 1 à 3 mots d'une phrase qui commence sans finir → on s'arrête après la dernière phrase complète
+// Jamais plus de 3 mots retirés de chaque côté, jamais un passage raccourci de plus d'un quart ; écran de fin intact.
+const FIN = /[.?!…]["»”')\]]*$/;
+export function phraseEntiere(g, words = tr.words) {
+  const ws = (words || []).filter((w) => w.t0 >= g.start - 0.05 && w.t1 <= g.end + 0.12);
+  let { start, end } = g;
+  if (ws.length >= 6) {
+    const i = ws.slice(0, 3).findIndex((w) => FIN.test((w.w || "").trim()));
+    // bout de phrase = commence en minuscule ou par un guillemet/parenthèse fermant (« Non. » en majuscule reste : accroche)
+    const suite = /^[a-zà-ÿ»”)\]]/.test((ws[0].w || "").trim());
+    if (i >= 0 && suite && ws[i + 1]) start = Math.max(g.start, ws[i + 1].t0 - 0.08);
+    if (!g.outro && !FIN.test((ws.at(-1).w || "").trim())) {
+      let j = -1;
+      for (let k = ws.length - 2; k >= ws.length - 4 && k >= 0; k--) if (FIN.test((ws[k].w || "").trim())) { j = k; break; }
+      if (j >= 0) end = Math.min(g.end, ws[j].t1 + 0.15);
+    }
+  }
+  if (end - start < (g.end - g.start) * 0.75) return { start: g.start, end: g.end };
+  if (start !== g.start || end !== g.end) console.log(`    phrase entière : ${g.start.toFixed(2)}–${g.end.toFixed(2)} → ${start.toFixed(2)}–${end.toFixed(2)}`);
+  return { start, end };
+}
+
 const enc = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart"];
 for (const c of sel.clips) {
   const dir = `shorts/clip-${c.id}`;
   mkdirSync(dir, { recursive: true });
   const best = Array.isArray(c.segments) && c.segments.length > 0;
   // BEST-OF : plusieurs moments de la vidéo ; silences resserrés plus fort (0,3 s) : rythme maximal
-  const segs = best ? c.segments : [{ start: c.start, end: c.end }];
+  // jamais un bout de la phrase d'avant au début (« cerveau ? 1947, Washington… ») ni le début de la suivante à la fin
+  const segs = (best ? c.segments : [{ start: c.start, end: c.end }]).map((g) => ({ ...g, ...phraseEntiere(g) }));
+  if (!best) { c.start = segs[0].start; c.end = segs[0].end; }
   // (la suite réelle qui passe sous l'écran de fin n'est pas resserrée : rien à couper sous une carte)
   const pieces = segs.map((g) => pieceOf(g.start, g.end, best ? (g.outro ? 0 : Math.min(TIGHT, 0.3)) : TIGHT));
   const moved = pieces.reduce((n, p) => n + p.moved, 0);
