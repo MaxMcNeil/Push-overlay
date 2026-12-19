@@ -175,10 +175,15 @@ jobs:
           D=shorts/decoupe-candidats; mkdir -p "$D"
           if [ -n "$FORCE_TAG" ] && gh release view "$FORCE_TAG" --repo "$REPO" >/dev/null 2>&1; then TAGS="$FORCE_TAG"
           else
-            # War Room de moins de 10 jours qui ont un decoupe.json
-            TAGS=$(gh api "repos/$REPO/releases?per_page=60" -q '[.[]|select((.tag_name|startswith("out-warroom")) and ((now - (.created_at|fromdateiso8601)) < 864000) and ([.assets[].name]|index("decoupe.json")))]|sort_by(.created_at)|reverse|.[0:8]|.[].tag_name' || true)
+            # TOUTE release de moins de 10 jours qui contient un decoupe*.json (War Room, scripts écrits dans le chat…) :
+            # aucun nom de tag à respecter
+            TAGS=$(gh api "repos/$REPO/releases?per_page=60" -q '[.[]|select(((now - (.created_at|fromdateiso8601)) < 864000) and ([.assets[].name|test("^decoupe.*\\.json$")]|any))]|sort_by(.created_at)|reverse|.[0:10]|.[].tag_name' || true)
           fi
-          for t in $TAGS; do gh release download "$t" --repo "$REPO" -p decoupe.json -O "$D/$t.json" --clobber 2>/dev/null || true; done
+          for t in $TAGS; do
+            for a in $(gh release view "$t" --repo "$REPO" --json assets -q '.assets[].name' 2>/dev/null | grep -E '^decoupe.*\.json$'); do
+              gh release download "$t" --repo "$REPO" -p "$a" -O "$D/$t-$a" --clobber 2>/dev/null || true
+            done
+          done
           if [ -z "$FORCE_TAG" ] && [ -n "$RCLONE_CONF" ]; then
             command -v rclone >/dev/null || { curl -sSf --retry 3 https://rclone.org/install.sh | sudo bash >/dev/null 2>&1 || true; }
             mkdir -p ~/.config/rclone && printf '%s\n' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
@@ -204,9 +209,10 @@ jobs:
           if [ "$FORMULE" = classique ]; then node scripts/shorts/select.mjs
           elif [ "$FORMULE" = "depuis le script" ]; then echo "Formule DEPUIS LE SCRIPT : passages 🎬 / 📼 écrits pour être recoupés"
             # épisode de podcast : si ses passages 🎬 ne sont pas retrouvés (script improvisé, pas de découpe écrite) → meilleurs moments
+            # script introuvable (écrit ailleurs, improvisé, podcast…) : JAMAIS d'échec → Shorts des meilleurs moments
             if ! node scripts/shorts/depuis-script.mjs; then
-              [[ "$CHAINE_ID" == podcast* ]] || exit 1
-              echo "::notice::Podcast : passages 🎬 du script non retrouvés → Shorts des meilleurs moments (formule best)"; node scripts/shorts/best.mjs
+              echo "::warning::Passages 🎬 du script non retrouvés → Shorts des meilleurs moments (formule best), le reste de la chaîne continue"
+              rm -f shorts/reportages.json; node scripts/shorts/best.mjs
             fi
             cat shorts/decoupe-rapport.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
           elif [ "$FORMULE" = "best-of mélangé" ]; then echo "Formule BEST-OF MÉLANGÉ : 2 shorts des moments les plus intenses de toute la vidéo"; BEST_MODE=melange node scripts/shorts/best.mjs
