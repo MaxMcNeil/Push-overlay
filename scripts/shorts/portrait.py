@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Ton portrait pour la miniature d'un reportage (fr uniquement — jamais pour Gulf Think-Tank).
 
-Image prise PENDANT UN SILENCE (bouche fermée, d'après la transcription), de face, regard dans la caméra, yeux ouverts et net ;
+Image prise quand tu es POSÉ (bouche fermée et immobile MESURÉE image par image, pose.py ; secours : silence de la transcription), de face, regard dans la caméra, yeux ouverts et net ;
 recadrée sur le visage et le cou (ni thorax ni ventre). Même méthode que la miniature de Montage LV final.
 Usage : portrait.py <vidéo> <début s> <fin s> <transcript.json> <sortie.jpg>   (code 1 = aucun visage net trouvé)"""
 import json
@@ -59,6 +59,33 @@ def note(img):
 
 
 best = (-1.0, None, None)
+# 1) MESURÉ (MediaPipe, pose.py) : tes vrais moments « posé bouche fermée et immobile », yeux ouverts, de face —
+#    indépendant du minutage du script. 2) Secours : silences de la transcription (ci-dessous).
+import os
+mp_py = os.environ.get("MP_PYTHON")
+if mp_py and os.path.exists(mp_py):
+    js = out + ".pose.json"
+    r = subprocess.run([mp_py, str(Path(__file__).with_name("pose.py")), src, js, f"{t0 + 1:.2f}", f"{t1 - 1:.2f}"],
+                       capture_output=True, text=True, timeout=900)
+    print((r.stdout.strip().splitlines() or ["pose : pas de sortie"])[-1])
+    try:
+        poses = json.load(open(js, encoding="utf-8")).get("choix", [])
+    except (OSError, ValueError):
+        poses = []
+    for c in poses[:6]:
+        r = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{c['t']:.2f}", "-i", src, "-frames:v", "1", "-f", "image2pipe", "-vcodec", "png", "-"],
+                           capture_output=True, timeout=60)
+        img = cv2.imdecode(np.frombuffer(r.stdout, np.uint8), cv2.IMREAD_COLOR) if r.stdout else None
+        if img is None:
+            continue
+        s, box = note(img)
+        if box is None:
+            x, y, w, h = c["box"]
+            box = (x, y, w, w)
+        s = 100 + float(c["score"]) * 10 + max(0.0, s)     # un moment mesuré « posé » passe toujours devant
+        if s > best[0]:
+            best = (s, img, box)
+    sil = [] if best[1] is not None else sil
 for t in sil:
     r = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.2f}", "-i", src, "-frames:v", "1", "-f", "image2pipe", "-vcodec", "png", "-"],
                        capture_output=True, timeout=60)
