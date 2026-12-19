@@ -31,5 +31,5 @@ jobs:
               traceback.print_exc()
           P
           mkdir -p clip && cp debug/gv.mp4 clip/video.mp4 && echo '{"words":[]}' > clip/transcript.json
-          sed -i 's/| grep -v "^\\s\*\$" | tail -6//' scripts/shorts/plateau-short.sh
+          
           OWNER=MaxMcNeil bash scripts/shorts/plateau-short.sh clip 2>&1 | grep -vE "W0000|I0000" | tail -40
