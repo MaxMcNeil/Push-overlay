@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
-      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg >/dev/null
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg python3-numpy >/dev/null
       - run: |
           set -x
           python3 --version
