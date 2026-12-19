@@ -95,6 +95,22 @@ html.vis,html.vis body,.vis #root{background:transparent!important}
 .vis #titre,.vis .fait,.vis #big,.vis #num,.vis #lieu,.vis #chiffre,.vis #src,.vis #top{text-shadow:0 2px 4px #000,0 0 14px rgba(0,0,0,.9)}
 .vis #src{color:#cfe6ea}
 .vis .box h4{font-size:18px;letter-spacing:2px}
+/* LISIBILITÉ RÉELLE (captures du live du 19/12 : sur une veste à motifs, les faits « grisés », la légende du chiffre et les
+   sources devenaient illisibles ; la boîte « localisation » mordait sur la tête) : plaques sombres plus opaques, faits
+   secondaires lisibles (juste moins lumineux), plus de boîte localisation à côté du visage. */
+.vis .fait{background:rgba(3,12,18,.86)}
+.vis .fait.on{background:rgba(3,12,18,.94)}
+.vis .fait.dim{opacity:1;color:#b9c9ce}
+.vis #chiffre .l{background:rgba(3,12,18,.86);padding:6px 10px;color:#e6f6ff}
+.vis #chiffre .v{background:rgba(3,12,18,.55);padding:0 10px;border-radius:4px}
+.vis #titre{background:rgba(3,12,18,.62);padding:4px 12px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.vis #now{background:rgba(3,12,18,.7)}
+.vis #src{background:rgba(3,12,18,.86);padding:6px 10px;width:auto;max-width:900px;color:#e6f6ff}
+.vis #side .box:not(#menace){display:none}
+.vis #side{left:842px;width:202px}
+.vis #cat{font-size:24px}
+.vis #num{background:rgba(3,12,18,.7);padding:6px 0}
+.vis #big .s,.vis #big .k{background:rgba(3,12,18,.7);display:inline-block;padding:4px 10px}
 /* ÉDITION ARABE (Gulf Think-Tank) : police arabe, lecture de droite à gauche, jamais d'espacement entre lettres (casse la liaison) */
 html.ar *{font-family:"CA",sans-serif!important;letter-spacing:0!important}
 html.ar #bas,html.ar #big,html.ar #src,html.ar .fait,html.ar #cd{direction:rtl;text-align:right}
