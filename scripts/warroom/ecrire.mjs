@@ -61,7 +61,7 @@ et donnent du piquant : raconte-les comme des faits, avec leur gravité, au cond
 };
 const SIGN = new RegExp(`^${ED.signature}`, "i");
 const WPM = Number(process.env.WARROOM_WPM || (GOLFE ? 105 : 145));          // l'arabe se lit plus lentement
-const MAX_DOSSIERS = Number(process.env.WARROOM_MAX || (process.env.WARROOM_FORMAT === "sujets" ? 15 : 8));   // live : 6 à 8 dossiers profonds, pas 15 brèves
+const MAX_DOSSIERS = Number(process.env.WARROOM_MAX || (process.env.WARROOM_FORMAT === "sujets" ? 15 : 10));   // live ≈ 60 min : 10 dossiers profonds, pas 15 brèves
 const T0 = Date.now(), BUDGET = Number(process.env.WARROOM_BUDGET_MIN || 120) * 60e3;
 const reste = () => BUDGET - (Date.now() - T0);
 const dormir = (s) => new Promise((r) => setTimeout(r, s * 1000));
@@ -794,8 +794,12 @@ async function ecrireDossier0(g, rang = 0, depart = 0) {
   const contre = CONTRE_CATS.includes(n.categorie);
   const mots_cible = SUJETS ? Math.round(Math.max(550, Math.min(950, 350 + g.texte.length / 18)))   // une vidéo de 4 à 7 min : historique, mécanisme, projection
     // MOINS DE DOSSIERS, PLUS PROFONDS (audit du 12/12) : les 2 plus forts sont de vrais récits d'enquête (≈ 6 min), les autres ≈ 3-4 min
-    : rang < 2 ? Math.round(Math.max(650, Math.min(1000, 400 + g.texte.length / 25)))
-    : Math.round(Math.max(420, Math.min(750, 280 + g.texte.length / 30)));
+    // LIVES PLUS LONGS (mesuré le 19/12 : l'audience montait encore à 40 min, YouTube pousse le live tant qu'il dure) :
+    // les 3 plus forts = vrais récits d'enquête (≈ 6 min) — dont la 2e VAGUE vers 45 min —, les autres ≈ 4 min
+    // (Golfe inchangé : mesuré sur Gulf Think-Tank, les longs directs y perdent 80 % du public à mi-parcours)
+    : rang < (GOLFE ? 2 : 3) ? Math.round(Math.max(650, Math.min(1000, 400 + g.texte.length / 25)))
+    : GOLFE ? Math.round(Math.max(420, Math.min(750, 280 + g.texte.length / 30)))
+    : Math.round(Math.max(520, Math.min(850, 330 + g.texte.length / 28)));
   const j = await ia(`Tu écris pour un live YouTube d'actualité choc (chaîne « ${ED.chaine} »). Réponds en JSON valide.`,
     `Écris le DOSSIER ci-dessous pour le présentateur, qui le lira au prompteur.${n.affaire_ancienne && n.fait_nouveau ? `
 AFFAIRE ANCIENNE : la PREMIÈRE PHRASE est le FAIT NOUVEAU du jour (« ${String(n.fait_nouveau).slice(0, 200)} »), daté (« ce samedi »,
@@ -1205,7 +1209,16 @@ async function habiller(dossiers) {
   const accrocheForte = (d) => /\d/.test(String(d.texte || "").split(/(?<=[.!?…])\s+/)[0] || "");
   const force = (d) => d.choc - (TECH.test(`${d.titre} ${String(d.texte || "").slice(0, 300)}`) && !accrocheForte(d) ? 2 : 0);
   const tri = [...dossiers].sort((a, b) => force(b) - force(a) || b.gravite - a.gravite);
-  const ordre = tri.length > 3 ? [tri[1], tri[0], ...tri.slice(3), tri[2]] : tri.length > 1 ? [tri[1], tri[0], ...tri.slice(2)] : tri;
+  // DEUX VAGUES (19/12/2026) : le plus fort dans les 15 premières minutes, puis une 2e VAGUE de choc (le 3e plus fort) vers les
+  // deux tiers du live (~45 min, quand YouTube amène le plus de monde), et un dernier dossier « RÉSERVE », à lire seulement si
+  // l'audience monte encore (sinon ⏭ vers la clôture).
+  let ordre;
+  if (tri.length >= 6 && !GOLFE) {
+    const reste = tri.slice(3), k = Math.max(1, Math.round(tri.length * 0.65) - 2);
+    ordre = [tri[1], tri[0], ...reste.slice(0, k), tri[2], ...reste.slice(k)];
+  } else ordre = tri.length > 3 ? [tri[1], tri[0], ...tri.slice(3), tri[2]] : tri.length > 1 ? [tri[1], tri[0], ...tri.slice(2)] : tri;
+  const iReserve = tri.length >= 6 && !GOLFE && ordre[ordre.length - 1] !== tri[2] ? ordre.length - 1 : -1;
+  const iVague = tri.length >= 6 && !GOLFE ? ordre.indexOf(tri[2]) : -1;
   let hab = { ouverture: "", transitions: [], cloture: "" };
   try {
     hab = await ia(`Tu écris pour un live YouTube d'actualité choc (« ${ED.chaine} »). Réponds en JSON valide.`,
@@ -1760,6 +1773,8 @@ async function main() {
     const bloc = blocDossier({ i: i + 1, total: ordre.length, categorie: GOLFE ? d.categorie_ar : d.categorie, titre: d.titre, texte: tx,
       faits: d.faits, t0, wpm: WPM, ecran0: ecranLibre, golfe: GOLFE, mmss });
     ecranLibre = bloc.prochain;
+    if (!SUJETS && i === iVague) P.push(GOLFE ? "▶ 🌊 الموجة الثانية : أقوى ملف في النصف الثاني — ارفع النبرة" : "▶ 🌊 2e VAGUE : le gros dossier de la 2e partie — monte le ton, c'est là que YouTube amène le plus de monde", "");
+    if (!SUJETS && i === iReserve) P.push(GOLFE ? "▶ 🔋 ملف احتياطي : اقرأه فقط إذا كان عدد المشاهدين ما زال يرتفع، وإلا اضغط ⏭ للختام" : "▶ 🔋 RÉSERVE : lis ce dossier SEULEMENT si le nombre de spectateurs monte encore — sinon ⏭ vers la clôture", "");
     t = t0 + duree(sansMarques(bloc.texteLu));                   // minutage avec les relances d'écran
     segs.push({ type: "dossier", n: i + 1, t0, t1: t, ...d, ecrans: bloc.ecrans, texte: undefined, _src: undefined, _victimes: undefined, _seule: undefined, aVerifier: undefined });
     P.push(...bloc.lignes.map((l) => lignesPrompteur(l, GOLFE)));
@@ -1815,7 +1830,7 @@ async function main() {
   // ÉDITION REFUSÉE (12/12/2026 : « pas de résultat médiocre fait avec des modèles de repli ; dis-le-moi et je relance demain ») :
   // une édition dégradée n'est PAS publiée — sinon elle devient la « dernière War Room » et l'après-live découperait le live
   // d'après elle. Le job s'arrête en erreur avec la raison ; WARROOM_PUBLIER_INCOMPLET=1 pour publier quand même.
-  const DUREE_MIN = Number(process.env.WARROOM_DUREE_MIN || (GOLFE ? 20 : 25));
+  const DUREE_MIN = Number(process.env.WARROOM_DUREE_MIN || (GOLFE ? 20 : 40));
   const graves = [
     ...ALERTES.filter((x) => /non vérifiables|saturée|quotas|de repli|seulement \d+ dossier/.test(x)),
     ...(!SUJETS && t < DUREE_MIN * 60 ? [`live trop court : ≈ ${Math.round(t / 60)} min (minimum ${DUREE_MIN} min)`] : []),
