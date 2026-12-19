@@ -235,6 +235,19 @@ jobs:
           echo "lang=$(node -p "require('./shorts/selection.json').lang")" >> "$GITHUB_OUTPUT"
           cp content/transcript.json shorts/source-transcript.json
 
+      # Miniatures : tes moments « posé bouche fermée » MESURÉS (MediaPipe dans SON environnement : il apporte sa propre
+      # version d'OpenCV). Jamais bloquant : sans lui, choix par les silences de la transcription.
+      - name: Mesure de ta pose pour les miniatures (MediaPipe) — jamais bloquant
+        if: inputs.formule == 'depuis le script' || github.event.client_payload.formule == 'depuis le script'
+        continue-on-error: true
+        run: |
+          python3 -m venv "$RUNNER_TEMP/mpenv" \
+            && for i in 1 2 3; do timeout 300 "$RUNNER_TEMP/mpenv/bin/pip" install -q "mediapipe==0.10.32" && break; sleep 10; done \
+            && "$RUNNER_TEMP/mpenv/bin/python" -c "import mediapipe" \
+            && echo "MP_PYTHON=$RUNNER_TEMP/mpenv/bin/python" >> "$GITHUB_ENV" \
+            && echo "Mesure de la pose : prête" \
+            || echo "::notice::MediaPipe indisponible : miniatures choisies par les silences de la transcription"
+
       # 📼 reportages (formule « depuis le script ») : coupés ici, dans le format d'origine, + miniature sans photo + texte prêt à coller
       - name: Reportages 📼 (début → fin écrits dans le script)
         if: inputs.formule == 'depuis le script' || github.event.client_payload.formule == 'depuis le script'
