@@ -1,0 +1,35 @@
+name: Debug Beauté (temporaire)
+on:
+  push:
+    branches: [debug-beaute-2012]
+jobs:
+  t:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg >/dev/null
+      - run: |
+          set -x
+          python3 --version
+          T=$RUNNER_TEMP/x; mkdir -p $T
+          git clone -q --depth 1 https://github.com/MaxMcNeil/vdo-BACKGROUND-replace-GREEN- $T/vdo
+          ls -la $T/vdo/models
+          python3 -m venv $T/venv
+          $T/venv/bin/pip install --quiet "mediapipe==1.1.1" || $T/venv/bin/pip install --quiet mediapipe
+          $T/venv/bin/python -c "import cv2, numpy; print(cv2.__version__, numpy.__version__)" || $T/venv/bin/pip install --quiet numpy opencv-contrib-python-headless
+          $T/venv/bin/pip list 2>/dev/null | grep -iE "mediapipe|numpy|opencv"
+          $T/venv/bin/python - <<'P'
+          import traceback
+          try:
+              import mediapipe as mp
+              from mediapipe.tasks import python as mpp
+              from mediapipe.tasks.python import vision
+              print("mp", mp.__version__)
+              o=vision.FaceLandmarkerOptions(base_options=mpp.BaseOptions(model_asset_path="RT/x/vdo/models/face_landmarker.task".replace("RT","${{ runner.temp }}")),running_mode=vision.RunningMode.VIDEO,num_faces=2)
+              l=vision.FaceLandmarker.create_from_options(o); print("landmarker OK")
+          except Exception:
+              traceback.print_exc()
+          P
+          mkdir -p clip && cp debug/gv.mp4 clip/video.mp4 && echo '{"words":[]}' > clip/transcript.json
+          sed -i 's/| grep -v "^\\s\*\$" | tail -6//' scripts/shorts/plateau-short.sh
+          OWNER=MaxMcNeil bash scripts/shorts/plateau-short.sh clip 2>&1 | grep -vE "W0000|I0000" | tail -40
