@@ -43,6 +43,9 @@ garde() { echo "::warning title=Short fond vert::$1 — Short rendu SANS décor 
 
 # 2) outils du fond vert (dépôt public : rien à configurer)
 git clone -q --depth 1 "https://github.com/$OWNER/vdo-BACKGROUND-replace-GREEN-" "$T/vdo" || garde "dépôt fond vert inaccessible"
+# MediaPipe a besoin de libEGL : absente des runners GitHub → 0 % de visages (ni yeux ni peau) — installée ici
+ldconfig -p | grep -q "libEGL.so.1" || sudo apt-get install -y -qq --no-install-recommends libgl1 libegl1 libgles2 libglib2.0-0 >/dev/null 2>&1 \
+  || echo "::warning::libEGL non installée : yeux et peau risquent de ne pas être retouchés"
 python3 -m venv "$T/venv" || garde "Python indisponible"
 "$T/venv/bin/pip" install --quiet "mediapipe==1.1.1" || "$T/venv/bin/pip" install --quiet mediapipe \
   || echo "::warning::MediaPipe indisponible : yeux naturels sur ce Short"
@@ -68,7 +71,8 @@ BG="$T/vdo/input/background-vertical.jpg"
 PEAU=(); grep -q -- '"--peau"' "$T/vdo/scripts/beauty.py" && PEAU=(--peau "${SHORTS_PEAU:-douce}")
 "$T/venv/bin/python" "$T/vdo/scripts/beauty.py" --src "$V" --w "$OW" --h "$OH" --fps "$FPS" --bg "$BG" --key "$KEY" \
   --skin 0 --eyes "${SHORTS_YEUX:-75}" --eye-color bleu_clair --clean-edges true --vert-interieur doux --contour fin "${PEAU[@]}" \
-  --models "$M" --out "$T/k.mp4" 2>&1 | grep -v "^\s*$" | tail -6
+  --models "$M" --out "$T/k.mp4" 2>&1 | grep -v "^\s*$" | tee "$T/beaute.log" | tail -6
+grep -q "visage détecté sur 0 (0 %)" "$T/beaute.log" && echo "::warning title=Yeux non retouchés::Aucun visage détecté sur ce Short ($(grep -m1 -iE "indisponible|error" "$T/beaute.log" | cut -c1-160))"
 test -s "$T/k.mp4" || garde "fond vert en échec"
 
 # 5) vitesse (image + voix, même durée) puis son d'origine remis
