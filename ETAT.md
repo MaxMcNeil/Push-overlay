@@ -5,19 +5,19 @@ Ce qui bloque, pourquoi, quand ça se débloque et quoi faire.
 <!-- workflows:start -->
 ## Workflows
 
-_Vérifié le 19/12/2026 à 19:47 (heure italienne), automatiquement à la fin de chacun de tes lancements (aucune exécution planifiée)._
+_Vérifié le 19/12/2026 à 22:30 (heure italienne), automatiquement à la fin de chacun de tes lancements (aucune exécution planifiée)._
 
 - ✅ **Build Video** : dernier lancement réussi (15/12 à 10:50) · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/49509928817)
 - ✅ **Émission radio** : dernier lancement réussi (04/12 à 10:18) · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/47303946369)
 - ✅ **Faceless live arabic** : dernier lancement réussi (04/12 à 11:56) · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/47305270356)
 - ℹ️ **🎙️ Podcast (grand dossier)** : jamais lancé (ou en cours)
 - ✅ **Publier un live écrit à la main (temporaire)** : dernier lancement réussi (15/12 à 13:36) · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/49541350218)
-- ❌ **Sujets du jour Golfe (3 textes arabes à lire → vidéos Faceless)** : dernier lancement en échec (18/12 à 18:01, failure), 2 échecs d'affilée — dernier succès le 10/12 à 13:28 · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/50334219228)
+- ❌ **Sujets du jour Golfe (3 textes arabes à lire → vidéos Faceless)** : dernier lancement en échec (19/12 à 20:06, failure), 3 échecs d'affilée — dernier succès le 10/12 à 13:28 · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/50521960388)
   - **Cause** : quota ou limite atteint chez Gemini (Google IA) (étape « sujets → Actu du Golfe + écriture des 3 sujets (arabe, valeur ajoutée, faits vérifiés) »)
   - **Quoi faire** : se débloque demain à 9 h 01 (remise à zéro des quotas Google)
-  - Message : `| Gemini | gemini-3.1-flash-lite | 44 | 121 429 | 134 587 |`
+  - Message : `Gemini gemini-3.7-flash (clé 1/1) : quota atteint (429, quota du JOUR de ce modèle) [GenerateRequestsPerDayPerProjectPerModel-FreeTier] → modèle suivant`
 - ✅ **Ranger les releases** : dernier lancement réussi (24/10 à 20:22) · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/40120369392)
-- ✅ **Video to Shorts** : dernier lancement réussi (19/12 à 19:47) · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/50521733711)
+- ✅ **Video to Shorts** : dernier lancement réussi (19/12 à 22:30) · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/50538111275)
 - ✅ **War Room Golfe (Gulf Think-Tank, arabe)** : dernier lancement réussi (28/11 à 14:03) · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/46143462201)
 - ℹ️ **War Room visible (toi plein écran)** : dernier lancement annulé (25/11 à 08:02) — à la main ou remplacé par un plus récent · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/45563693994)
 - ❌ **War Room du jour** : dernier lancement en échec (13/12 à 14:09, failure), 2 échecs d'affilée — dernier succès le 12/12 à 14:24 · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/49106381269)
