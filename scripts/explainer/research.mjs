@@ -10,7 +10,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync, rmSync } from "fs";
 import { execFileSync } from "child_process";
 import path from "path";
 import { pathToFileURL } from "url";
-import { callGroq, callClaude, groqKeys, keysOf, parseJson } from "../lib/llm.mjs";
+import { callGroq, callClaude, callGemini, geminiKeys, groqKeys, keysOf, parseJson } from "../lib/llm.mjs";
 import { sentencesOf } from "./plan.mjs";
 
 const OUT = process.env.RESEARCH_OUT || "output/research";
@@ -189,12 +189,34 @@ async function telecharge(u) {
   dejaPris.add(u);
   return { buf, ext: buf[0] === 0x89 ? "png" : buf.slice(8, 12).toString() === "WEBP" ? "webp" : "jpg" };
 }
+// ZÉRO RISQUE (exigence absolue) : une photo n'est gardée que si l'IA de vision la CONTRÔLE — personne : identifiée À
+// L'AVEUGLE (on ne lui souffle pas le nom) et c'est bien elle, certitude ≥ 70 ; lieu/fait : aucun visage qui domine.
+// Sans IA (quota épuisé, clé absente, erreur) : AUCUNE photo — le montage ne garde que cartes, chiffres, citations, animations.
+const plat = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+async function photoSure(buf, ext, q, personne) {
+  if (process.env.ZERO_RISQUE === "oui" || !geminiKeys().length) return false;
+  const parts = [{ inlineData: { mimeType: ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg", data: buf.toString("base64") } }];
+  try {
+    if (personne) {
+      const j = parseJson(await callGemini("Tu identifies des personnalités publiques sur des photos de presse. Réponds en JSON valide.",
+        'Qui est la personne PRINCIPALE de cette photo (au premier plan) ? Si tu ne la reconnais pas avec certitude, nom = "". Une autre personnalité domine-t-elle aussi ? Est-ce une vraie photo (pas un dessin, montage, mème) ? JSON : {"nom":"","certitude":0-100,"autre_personnalite":true|false,"vraie_photo":true|false}', { parts, deadline: Date.now() + 60000 }));
+      if (!j || !j.nom || Number(j.certitude) < 70 || j.autre_personnalite || j.vraie_photo === false) return false;
+      const attendus = plat(q).split(/\s+(?:et|and|و)\s+/)[0].split(/\s+/).filter((w) => w.length > 2);
+      const vu = plat(j.nom);
+      return attendus.length > 0 && attendus.filter((w) => vu.includes(w)).length >= Math.min(2, attendus.length);
+    }
+    const j = parseJson(await callGemini("Tu contrôles des photos de presse. Réponds en JSON valide.",
+      'Un ou plusieurs VISAGES de personnes sont-ils bien visibles et reconnaissables sur cette image (portrait, personne au premier plan) ? Une silhouette lointaine, de dos ou floue ne compte pas. JSON : {"visage":true|false}', { parts, deadline: Date.now() + 60000 }));
+    return !!j && j.visage === false;
+  } catch { return false; }
+}
+
 export async function photos(m, idx, dir, budget) {
   const out = [];
   for (const q of m.photo) {
     if (out.length >= 2 || budget.n <= 0) break;
     const personne = /^(?:\p{Lu}[\p{L}'’-]+\s+){1,3}\p{Lu}[\p{L}'’-]+(?:\s+(?:et|and|و)\s+.+)?$/u.test(q.trim()) || /\s+و\s+/.test(q);
-    const essais = async (f) => { for (const c of await f()) { if (out.length >= 2) return; for (const u of c.img ? [c.img] : [await ogImage(c.page)]) { const im = await telecharge(u); if (!im) continue; const name = `${String(idx).padStart(2, "0")}-${(hote(c.page) || hote(u)).replace(/[^\w.-]/g, "")}-${m.sujet.normalize("NFD").replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-").slice(0, 40) || "photo"}-${out.length + 1}.${im.ext}`; writeFileSync(path.join(dir, name), im.buf); out.push({ fichier: name, auteur: hote(c.page) || hote(u), licence: "photo de presse", page: c.page }); budget.n--; return; } } };
+    const essais = async (f) => { for (const c of await f()) { if (out.length >= 2) return; for (const u of c.img ? [c.img] : [await ogImage(c.page)]) { const im = await telecharge(u); if (!im) continue; if (!(await photoSure(im.buf, im.ext, q, personne))) { console.log(`    photo écartée (non vérifiée) : ${hote(c.page) || hote(u)}`); continue; } const name = `${String(idx).padStart(2, "0")}-${(hote(c.page) || hote(u)).replace(/[^\w.-]/g, "")}-${m.sujet.normalize("NFD").replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-").slice(0, 40) || "photo"}-${out.length + 1}.${im.ext}`; writeFileSync(path.join(dir, name), im.buf); out.push({ fichier: name, auteur: hote(c.page) || hote(u), licence: "photo de presse", page: c.page }); budget.n--; return; } } };
     try {
       for (const f of personne ? [() => bingImages(q), () => bingNews(q)] : [() => bingNews(q), () => bingImages(q)]) { if (out.length >= 2 || budget.n <= 0) break; const n0 = out.length; await essais(f); if (out.length > n0) break; }
     } catch { /* jamais bloquant */ }
