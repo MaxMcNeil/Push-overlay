@@ -26,7 +26,7 @@ export function couperEcrans(texte, { avance = Number(process.env.ECRAN_COUPE_AV
   for (let i = 0; i < L.length; i++) {
     const l = L[i], s = l.trim();
     const e = ECRAN(s);
-    if (s.startsWith("▶") && /OUVERTURE/.test(s.toUpperCase())) { ouverture = true; ecranCourant = null; }
+    if (s.startsWith("▶") && /OUVERTURE|CAMÉRA SEULE AU DÉBUT/.test(s.toUpperCase())) { ouverture = /CAMÉRA SEULE AU DÉBUT/.test(s.toUpperCase()) ? "camera" : true; ecranCourant = null; }
     else if (e !== null && e !== 90) { ecranCourant = e; ouverture = false; }
     if (debutPassage(s) && !dansVideo) {
       const etiquette = s.startsWith("▶ 📼") ? "la vidéo horizontale (écran retiré jusqu'à la fin de la vidéo)" : "le Short (écran retiré : le Short sera propre)";
@@ -68,7 +68,7 @@ export function couperEcrans(texte, { avance = Number(process.env.ECRAN_COUPE_AV
       const suivant = (L[k] || "").trim();
       const nouveauDossier = suivant.startsWith("▶") && (ECRAN(suivant) !== null || /CLÔTURE|CLOTURE/.test(suivant.toUpperCase()));
       if (!nouveauDossier && (ecranCourant !== null || ouverture))
-        out.push(ouverture ? "▶ OUVERTURE (retour de l'écran)" : `▶ DOSSIER ${ecranCourant} (retour de l'écran)`);
+        out.push(ouverture === "camera" ? "▶ DOSSIER 90 (retour : caméra seule au début)" : ouverture ? "▶ OUVERTURE (retour de l'écran)" : `▶ DOSSIER ${ecranCourant} (retour de l'écran)`);
     }
   }
   return out.join("\n");

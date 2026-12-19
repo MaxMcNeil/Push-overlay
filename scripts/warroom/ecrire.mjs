@@ -9,6 +9,9 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync, appendFileSync } from "fs";
 import { providers, parseJson } from "../lib/llm.mjs";
 import { collecter, deshtml, GOLFE } from "./collect.mjs";
+// RÈGLE (19/12) — Le Journal du NON : début du direct en CAMÉRA SEULE (écran vide wr-90), toi en gros plan pour le fil vertical ;
+// la War Room n'apparaît qu'au dossier 1. Le mot « ouverture » est banni de ce repère : l'app Prompteur l'enverrait sur wr-00.
+const MARQUE_DEBUT_CAMERA = "▶ DOSSIER 90 · caméra seule au début : toi en gros plan, la War Room arrive au dossier 1";
 import { blocDossier } from "./ecrans-dossier.mjs";
 import { choisir as choisirDecoupe, marquer as marquerDecoupe, lignesPrompteur, sansMarques } from "./decoupe.mjs";
 import { nomLisible, sourceCredible, plafonnerFaitsDivers, assemblerDossier, reparerSignature } from "./qualite.mjs";
@@ -1741,7 +1744,7 @@ async function main() {
   if (ordre.length < Math.min(5, MAX_DOSSIERS)) alerte(`seulement ${ordre.length} dossier(s)`);
   // minutage (débit de lecture) + prompteur avec repères
   let t = 0;
-  const P = [`WAR ROOM${GOLFE ? " GOLFE" : ""} — ${new Date().toLocaleDateString(GOLFE ? "ar" : "fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}`, "", "▶ OUVERTURE", "", ouverture, ""];
+  const P = [`WAR ROOM${GOLFE ? " GOLFE" : ""} — ${new Date().toLocaleDateString(GOLFE ? "ar" : "fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}`, "", GOLFE ? "▶ OUVERTURE" : MARQUE_DEBUT_CAMERA, "", ouverture, ""];
   const segs = [{ type: "ouverture", t0: 0, t1: (t += duree(ouverture)) }];
   // l'ouverture reprend souvent MOT POUR MOT la 1re phrase du dossier 1 : elle n'est pas lue deux fois d'affilée
   if (ordre[0]?.texte) {
