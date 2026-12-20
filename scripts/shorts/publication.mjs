@@ -11,7 +11,7 @@ let stats = {};
 try { stats = JSON.parse(process.env.STATS || "{}") || {}; } catch {}
 const replay = (process.env.REPLAY || "").replace(/^https?:\/\/(www\.)?youtube\.com\/watch\?v=([\w-]+).*/, "https://youtu.be/$2");
 const out = existsSync("out") ? readdirSync("out") : [];
-const desc = (d, h, t, lien) => [String(d || "").trim(), `▶ ${lien} : {LIEN}`, (h || []).join(" "), (t || []).join(", ")].filter(Boolean).join("\n\n");
+const desc = (d, h, t, lien) => [String(d || "").trim(), `▶ ${lien} : {LIEN}`, (h || []).join(" "), (t || []).flatMap((x) => String(x).split(/[,،]/)).map((x) => x.trim()).filter(Boolean).join(", ")].filter(Boolean).join("\n\n");   // jamais « ، » entre les tags
 const videos = [];
 for (const r of R.reportages) {
   if (!r.fichier || !existsSync(`out-reportages/${r.fichier}`)) continue;

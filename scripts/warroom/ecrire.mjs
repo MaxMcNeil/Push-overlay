@@ -1329,7 +1329,7 @@ ${liste.map((x, i) => `${i + 1}. ${x}`).join("\n")}`, { maxTokens: 2000, tempera
     humour: ok(j.humour) && String(j.humour).length <= 180 ? LATIN(j.humour) : "" };
   const desc = [acc, "", "Au programme :", ...liste.slice(0, -1).map((x) => `▶ ${x}`), "… et un dernier dossier, gardé pour la fin.", "",
     "Toutes les sources sont citées à l'antenne. Les personnes mises en cause sont présumées innocentes tant qu'elles n'ont pas été condamnées.",
-    "", q, "", `Tags : ${tags.join(", ")}`, "", hashtags.join(" ")].join("\n");
+    "", q, "", tags.join(", "), "", hashtags.join(" ")].join("\n");   // tags dans la description, sans le mot « tags »
   return [`TITRE (choisis-en un) :`, ...(titres.length ? titres : [secours]).map((x) => `- ${x}`), "", "DESCRIPTION :", desc, "",
     "TAGS (à coller dans le champ Tags de YouTube Studio) :", tags.join(", "), ""].join("\n");
 }
@@ -1497,7 +1497,7 @@ function youtubeSecoursAr(ordre) {
     "الخليج", "السعودية", "الإمارات", "قطر", "الكويت", "عُمان", "البحرين", "تحليل جيوسياسي", "Gulf Think-Tank"])].slice(0, 40);
   const desc = [`${ordre.length} ملفات الليلة. وقائع موثّقة وآراء صريحة: والحكم لكم.`, "", "البرنامج:", ...t.slice(0, -1).map((x) => `▶ ${x}`),
     "… وملف أخير محفوظ للنهاية.", "", "جميع المصادر مذكورة على الهواء. كل شخص متهم بريء حتى تثبت إدانته.", "",
-    "برأيكم، أي ملف من ملفات الليلة يطرح السؤال الأخطر؟", "", `الوسوم: ${tags.join("، ")}`, "", "#الخليج #السعودية #الإمارات #قطر #تحليل #GulfThinkTank"];
+    "برأيكم، أي ملف من ملفات الليلة يطرح السؤال الأخطر؟", "", tags.join(", "), "", "#الخليج #السعودية #الإمارات #قطر #تحليل #GulfThinkTank"];   // tags : virgule latine « , » (YouTube refuse « ، »), sans le mot « الوسوم »
   return ["العنوان (اختر واحداً):", ...t.slice(0, 2).map((x) => `- ${x}… والسؤال الذي لا يطرحه أحد`), "", "الوصف:", ...desc, "",
     "الوسوم (للصق في خانة Tags في YouTube Studio):", tags.join(", "), ""].join("\n");
 }
