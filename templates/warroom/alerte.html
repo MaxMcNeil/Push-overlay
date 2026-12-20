@@ -12,17 +12,18 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:transparent}
 .bar{position:absolute;left:0;right:0;height:14px;background:rgba(255,48,69,.9)}
 #t{position:absolute;left:0;right:0;top:860px;text-align:center;font:900 150px/1 "IT";letter-spacing:16px;color:#fff;text-shadow:0 0 50px #ff3045}
 #s{position:absolute;left:0;right:0;top:1030px;text-align:center;font:700 34px/1 "JB";letter-spacing:10px;color:#ffd0d5}
-/* édition Golfe : texte arabe (jamais d'espacement entre lettres : il casse les liaisons de l'écriture arabe) */
-body.ar #t{font:900 170px/1.2 "CA";letter-spacing:0;top:820px;direction:rtl}
-body.ar #s{font:700 52px/1.2 "CA";letter-spacing:0;top:1050px;direction:rtl}
+/* édition Golfe : pas de mot (ni « alerte » ni « urgent ») : le LOGO de la chaîne, dans le même flash rouge */
+#lg{position:absolute;left:50%;top:960px;width:420px;height:420px;margin:-210px 0 0 -210px;border-radius:50%;display:none;
+  box-shadow:0 0 80px 20px rgba(255,48,69,.75),0 0 0 6px rgba(255,48,69,.9)}
+body.logo #lg{display:block} body.logo #t,body.logo #s{display:none}
 </style></head><body>
-<div id="f"></div><div class="bar" id="b1"></div><div class="bar" id="b2"></div><div class="bar" id="b3"></div><div id="t">ALERTE</div><div id="s">NOUVEAU DOSSIER</div>
+<div id="f"></div><div class="bar" id="b1"></div><div class="bar" id="b2"></div><div class="bar" id="b3"></div><img id="lg" alt=""><div id="t">ALERTE</div><div id="s">NOUVEAU DOSSIER</div>
 <script>
 const $=(i)=>document.getElementById(i),c=(x)=>Math.max(0,Math.min(1,x));let D=1.2;
 window.init=async function(spec){D=spec.duration||1.2;
-  if(spec.lang==="ar"){document.body.classList.add("ar");$("t").textContent="عاجل";$("s").textContent="ملف جديد"}await document.fonts.ready;seek(0);return{scenes:[]}};
+  if(spec.logo){document.body.classList.add("logo");$("lg").src=spec.logo;await new Promise((r)=>{if($("lg").complete)r();else{$("lg").onload=r;$("lg").onerror=r}})}await document.fonts.ready;seek(0);return{scenes:[]}};
 window.seek=function(t){const p=t/D,inn=c(p/.15),out=1-c((p-.55)/.35),a=inn*out;
   $("f").style.opacity=(a*(.7+.3*Math.sin(t*60))).toFixed(3);
-  $("t").style.opacity=a;$("s").style.opacity=a*.9;$("t").style.transform=`scale(${1.25-.25*inn}) translateX(${(Math.sin(t*90)*10*(1-inn+.2)).toFixed(1)}px)`;
+  $("t").style.opacity=a;$("lg").style.opacity=a;$("lg").style.transform=`scale(${(1.25-.25*inn).toFixed(3)})`;$("s").style.opacity=a*.9;$("t").style.transform=`scale(${1.25-.25*inn}) translateX(${(Math.sin(t*90)*10*(1-inn+.2)).toFixed(1)}px)`;
   [["b1",.2],["b2",.5],["b3",.8]].forEach(([id,k])=>{const y=((t*1900*(1+k))%1920);$(id).style.top=y+"px";$(id).style.opacity=a*.8});return 1};
 </script></body></html>

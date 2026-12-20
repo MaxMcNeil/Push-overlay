@@ -87,7 +87,7 @@ if (VISIBLE) {
     await ch.start(1080, 1920);
     await ch.send("Page.navigate", { url: "file://" + path.resolve("templates/warroom/alerte.html") });
     for (let i = 0; i < 100; i++) { if (await ch.eval("typeof window.init==='function'&&document.readyState==='complete'")) break; await new Promise((r) => setTimeout(r, 50)); }
-    await ch.eval(`init(${JSON.stringify({ duration: D, lang: AR ? "ar" : "fr" })})`);   // édition Golfe : « عاجل » en arabe
+    await ch.eval(`init(${JSON.stringify({ duration: D, ...(AR && logo ? { logo: "file://" + logo } : {}) })})`);   // édition Golfe : logo de la chaîne, aucun mot
     await ch.send("Emulation.setDefaultBackgroundColorOverride", { color: { r: 0, g: 0, b: 0, a: 0 } });
     for (let k = 0; k < Math.round(D * fps); k++) {
       await ch.eval(`seek(${(k / fps).toFixed(4)})`);
