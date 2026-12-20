@@ -16,7 +16,8 @@ const ar = R.lang === "ar";
 const slug = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50) || "reportage";
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
-async function miniature(titre, fichier, portrait) {
+async function miniature(titre, fichier, portrait, pays = []) {
+  const { htmlDrapeaux } = await import("../lib/drapeaux.mjs");
   const { Chrome } = await import("../explainer/render.mjs");
   const F = path.resolve("templates/explainer/fonts");
   const marque = R.chaine || (ar ? "" : "Le Journal du NON");
@@ -32,9 +33,9 @@ html,body{margin:0;width:1280px;height:720px;overflow:hidden;background:#07080b}
 .m{position:absolute;bottom:34px;${ar ? "right" : "left"}:70px;font:900 28px T,sans-serif;color:#ff4b3e}
 .p{position:absolute;top:0;right:0;height:720px;width:560px;background:url(file://${portrait || ""}) center 30%/cover no-repeat;
   -webkit-mask-image:linear-gradient(to right,transparent 0,#000 110px)}
-${portrait ? ".t{right:540px!important;font-size:104px}" : ""}
+${portrait ? ".t{right:540px!important;font-size:104px}" : ""}${pays.length ? `.t{top:${ar ? 220 : 140}px}` : ""}
 </style></head><body><div class="f"></div><div class="b"></div>${portrait ? '<div class="p"></div>' : ""}<div class="k">${ar ? "عاجل · تقرير" : "ENQUÊTE"}</div>
-<div class="t"><span id="t">${esc(titre)}</span></div><div class="m">${esc(marque)}</div>
+${htmlDrapeaux(pays, { cote: ar ? "left" : "right", haut: 40, largeur: 200 })}<div class="t"><span id="t">${esc(titre)}</span></div><div class="m">${esc(marque)}</div>
 <script>const t=document.getElementById("t"),b=t.parentElement;let s=parseFloat(getComputedStyle(t).fontSize);
 while((t.scrollHeight>b.clientHeight||t.scrollWidth>b.clientWidth)&&s>40){s-=4;t.style.fontSize=s+"px"}</script></body></html>`;
   const f = path.resolve(`${OUT}/_mini.html`);
@@ -116,11 +117,15 @@ for (const x of R.reportages) {
       } catch { console.log(`  (reportage ${x.id} : aucun portrait net de face trouvé → miniature sans photo)`); }
     }
     x.fichier = path.basename(`${base}.mp4`);
-    try { await miniature(x.miniature || x.titre, `${base}.jpg`, portrait); x.miniature_fichier = path.basename(`${base}.jpg`); if (portrait) rmSync(portrait, { force: true }); } catch (e) { console.log(`::warning::Miniature du reportage ${x.id} impossible (${String(e.message).slice(0, 100)}) : la vidéo reste publiée.`); }
+    // chaîne arabe : le drapeau du pays dont parle le reportage, toujours (règle du 20/12/2026)
+    let pays = [];
+    if (ar) { const { paysDe } = await import("../lib/drapeaux.mjs"); pays = paysDe([x.miniature, x.titre, x.description, (x.tags || []).join(" "), x.texte, R.titre]);
+      console.log(pays.length ? `  drapeau(x) : ${pays.join(", ")}` : `::warning::Reportage ${x.id} : aucun pays reconnu, miniature sans drapeau.`); }
+    try { await miniature(x.miniature || x.titre, `${base}.jpg`, portrait, pays); x.miniature_fichier = path.basename(`${base}.jpg`); if (portrait) rmSync(portrait, { force: true }); } catch (e) { console.log(`::warning::Miniature du reportage ${x.id} impossible (${String(e.message).slice(0, 100)}) : la vidéo reste publiée.`); }
     writeFileSync(`${base}.txt`, [
       `TITRE : ${x.titre}`, "", "DESCRIPTION :", x.description, "", (x.hashtags || []).join(" "), "",
       (x.tags || []).join(", "), "", `(coupé de ${fmt(x.start)} à ${fmt(x.end)} dans l'enregistrement du live — ${fmt(d)})`,
-      ar ? "Miniature : sans photo (règle de la chaîne du Golfe)." : "",
+      ar ? "Miniature : sans photo, avec le drapeau du pays (règles de la chaîne du Golfe)." : "",
     ].join("\n") + "\n");
     console.log(`  ✓ reportage ${x.id} « ${x.titre} » — ${fmt(d)}`);
     ok++;

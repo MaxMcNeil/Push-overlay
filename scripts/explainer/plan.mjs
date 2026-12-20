@@ -1082,7 +1082,10 @@ async function main() {
   {
     const imgs = [...new Set(scenes.filter((x) => x.type !== "outro").flatMap((x) => (x.data?.media || []).filter((d) => d.kind === "img" && d.image).map((d) => d.image)))];
     // image 1 : première ; image 2 (autre photo du plan) : direct — deux miniatures qui ne se ressemblent pas
-    writeFileSync("content/miniature.json", JSON.stringify({ text: yt.miniature, lang, image: imgs[0] || null, image2: imgs[1] || null, logo }, null, 1));
+    // drapeau(x) du pays dont parle la voix (règle du 20/12/2026 : toute miniature arabe montre le drapeau du pays)
+    const { paysDe } = await import("../lib/drapeaux.mjs");
+    const pays = paysDe([yt.title, yt.miniature, full], process.env.EXPLAINER_PAYS === "auto" ? "" : process.env.EXPLAINER_PAYS);
+    writeFileSync("content/miniature.json", JSON.stringify({ text: yt.miniature, lang, image: imgs[0] || null, image2: imgs[1] || null, logo, pays }, null, 1));
   }
   writeFileSync("output/youtube.json", JSON.stringify(yt, null, 1));
   // 📣 post Communauté (l'API YouTube ne peut pas le publier) : texte à poster ~1 h avant le direct ; image faite à la publication
