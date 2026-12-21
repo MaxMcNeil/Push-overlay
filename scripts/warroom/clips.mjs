@@ -87,7 +87,7 @@ if (VISIBLE) {
     await ch.start(1080, 1920);
     await ch.send("Page.navigate", { url: "file://" + path.resolve("templates/warroom/alerte.html") });
     for (let i = 0; i < 100; i++) { if (await ch.eval("typeof window.init==='function'&&document.readyState==='complete'")) break; await new Promise((r) => setTimeout(r, 50)); }
-    await ch.eval(`init(${JSON.stringify({ duration: D })})`);
+    await ch.eval(`init(${JSON.stringify({ duration: D, ...(AR && logo ? { logo: "file://" + logo } : {}) })})`);   // édition Golfe : logo de la chaîne, aucun mot
     await ch.send("Emulation.setDefaultBackgroundColorOverride", { color: { r: 0, g: 0, b: 0, a: 0 } });
     for (let k = 0; k < Math.round(D * fps); k++) {
       await ch.eval(`seek(${(k / fps).toFixed(4)})`);
@@ -95,7 +95,14 @@ if (VISIBLE) {
       writeFileSync(`${dir}/${String(k).padStart(4, "0")}.png`, Buffer.from(r.data, "base64"));
     }
   } finally { ch.stop(); }
-  execFileSync("ffmpeg", ["-y", "-v", "error", "-framerate", String(fps), "-i", `${dir}/%04d.png`, "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-b:v", "2M", "-auto-alt-ref", "0", `${OUT}/ecrans/alerte.webm`]);
+  // son DOUX de la transition, fabriqué ici (aucun droit) : deux notes de carillon qui s'éteignent + léger souffle,
+  // volume bas (crête ≈ −18 dB) — style chaîne d'info, jamais « bling bling »
+  const SON = "aevalsrc='0.32*sin(2*PI*659.25*t)*exp(-4.5*t)+0.12*sin(2*PI*1318.5*t)*exp(-7*t)+0.30*gte(t,0.16)*sin(2*PI*493.88*t)*exp(-4*(t-0.16))" +
+    "+0.10*gte(t,0.16)*sin(2*PI*987.8*t)*exp(-7*(t-0.16))':s=48000:d=" + D + ",afade=t=in:d=0.01[c];anoisesrc=color=pink:d=" + D + ":r=48000:a=0.5," +
+    "bandpass=f=900:w=700,afade=t=in:d=0.45,afade=t=out:st=0.45:d=0.7,volume=0.35[n];[c][n]amix=inputs=2:normalize=0,lowpass=f=7000," +
+    "aecho=0.6:0.5:90:0.25,afade=t=out:st=" + (D - 0.25) + ":d=0.25,pan=stereo|c0=c0|c1=c0,volume=-2dB[a]";
+  execFileSync("ffmpeg", ["-y", "-v", "error", "-framerate", String(fps), "-i", `${dir}/%04d.png`, "-filter_complex", SON, "-map", "0:v", "-map", "[a]",
+    "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-b:v", "2M", "-auto-alt-ref", "0", "-c:a", "libopus", "-b:a", "96k", "-t", String(D), `${OUT}/ecrans/alerte.webm`]);
   rmSync(dir, { recursive: true, force: true });
   console.log("  ✓ alerte.webm (transition, fond transparent)");
 }
