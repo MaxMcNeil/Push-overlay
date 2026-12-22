@@ -68,7 +68,7 @@ BG="$T/vdo/input/background-vertical.jpg"
 [ "$OW" -gt "$OH" ] && BG="${BG/-vertical/}"
 
 # 4) fond vert + yeux bleu clair + peau trop orange adoucie (option passée seulement si l'outil la connaît : jamais de casse)
-PEAU=(); grep -q -- '"--peau"' "$T/vdo/scripts/beauty.py" && PEAU=(--peau "${SHORTS_PEAU:-douce}")
+PEAU=(); grep -q -- '"--peau"' "$T/vdo/scripts/beauty.py" && PEAU=(--peau "${SHORTS_PEAU:-garde}")
 "$T/venv/bin/python" "$T/vdo/scripts/beauty.py" --src "$V" --w "$OW" --h "$OH" --fps "$FPS" --bg "$BG" --key "$KEY" \
   --skin 0 --eyes "${SHORTS_YEUX:-75}" --eye-color bleu_clair --clean-edges true --vert-interieur doux --contour fin "${PEAU[@]}" \
   --models "$M" --out "$T/k.mp4" 2>&1 | grep -v "^\s*$" | tee "$T/beaute.log" | tail -6
