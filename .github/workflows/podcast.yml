@@ -9,7 +9,7 @@ name: 🎙️ Podcast (grand dossier)
 # Ce qu'il fait :
 #   • chapitres YouTube CALÉS SUR TA VRAIE VOIX (pas une estimation) + description prête
 #   • MP3 du podcast (niveau standard podcast, chapitres intégrés) pour Spotify / Apple / Deezer
-#   • post Communauté 4:5 (faceless, texte dans l'image) + Short 🐑 programmé dans l'heure
+#   • post Communauté carré 1:1 (faceless, texte dans l'image) + Short 🐑 programmé dans l'heure
 #   • la VIDÉO : enregistrement vidéo → fond vert + yeux + « plateau horizontal » → Montage LV final → Première + Shorts
 #                voix seule        → « Faceless live arabic » en horizontal (écran animé, toutes langues) → publication
 #   Résultats : release « out-podcast-… » (Releases).
@@ -96,7 +96,7 @@ jobs:
             output/podcast/podcast.mp3
           ls -la output/podcast/podcast.mp3
 
-      - name: Post Communauté 4:5 + Short 🐑
+      - name: Post Communauté 1:1 + Short 🐑
         continue-on-error: true
         run: |
           node scripts/podcast/post.mjs output/podcast "${{ steps.chap.outputs.langue }}"

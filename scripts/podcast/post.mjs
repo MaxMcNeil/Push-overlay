@@ -1,4 +1,4 @@
-// 🎙️ Podcast — post Communauté (image 4:5 faceless, texte dedans) + Short 🐑 « moutons », à partir du post écrit par
+// 🎙️ Podcast — post Communauté (image carrée 1:1 faceless, texte dedans) + Short 🐑 « moutons », à partir du post écrit par
 // OSINT-teleprompter- (post-communaute.txt). Rien n'est inventé : sans post écrit, pas de post (le podcast part quand même).
 // Usage : node scripts/podcast/post.mjs <dossier de sortie> <langue>
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";

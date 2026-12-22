@@ -264,7 +264,7 @@ jobs:
         timeout-minutes: 60
         run: node scripts/shorts/reportages.mjs
 
-      - name: "Post Communauté d'après-live — image 4:5 + Short « moutons » (programmé)"
+      - name: "Post Communauté d'après-live — image carrée 1:1 + Short « moutons » (programmé)"
         if: always() && hashFiles('out-reportages/post-apres-live.json') != ''
         continue-on-error: true
         timeout-minutes: 10

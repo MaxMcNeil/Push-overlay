@@ -88,14 +88,22 @@ export function postApres({ lang = "fr", moments = [], dossiers = [], question =
   ].join("\n");
 }
 
-// ------------------------------------------------------------------ IMAGE verticale 1080×1350 (4:5) — dans le flux Shorts, YouTube affiche un post carré tout petit entre deux bandes noires ; le 4:5 remplit la largeur
+// ------------------------------------------------------------------ IMAGE CARRÉE 1080×1080 (1:1) — règle du 22/12/2026, toutes chaînes et langues :
+// le carré est le format que YouTube affiche ENTIER, sans recadrage, dans l'onglet Posts. (Dans le flux Shorts il paraît
+// plus petit, entre deux bandes : choix assumé, l'image entière d'abord.) Le 9:16 (h = 1920) reste pour le Short « moutons ».
+export const COTE = 1080;
+// AJUSTE : si le texte déborde (accroche longue, arabe…), tout le texte rétrécit pas à pas jusqu'à tenir dans l'image.
+// Pas appliqué au 9:16 (h > 1500), qui a déjà toute la hauteur.
+const AJUSTE = (h, boite, sel) => (h > 1500 ? "" : `<script>(function(){var b=document.querySelector(${JSON.stringify(boite)});if(!b)return;
+var els=[].slice.call(document.querySelectorAll(${JSON.stringify(sel)}));
+for(var i=0;i<24&&b.scrollHeight>b.clientHeight+1;i++)els.forEach(function(e){e.style.fontSize=(parseFloat(getComputedStyle(e).fontSize)*0.94)+"px"});})();</script>`);
 // espaces insécables avant ? ! : ; » et après « : jamais un « ? » tout seul en début de ligne
 const esc = (s) => net(s).replace(/ ([?!:;»])/g, "\u00a0$1").replace(/« /g, "«\u00a0").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 function chromePath() {
   return [process.env.CHROME_PATH, "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser",
     "/snap/bin/chromium", "/opt/google/chrome/chrome"].filter(Boolean).find((p) => existsSync(p)) || null;
 }
-export function carteHtml({ lang = "fr", chaine = "", ligne = "", chiffre = null, logo = null, h = 1350, haut: bande = "" } = {}) {
+export function carteHtml({ lang = "fr", chaine = "", ligne = "", chiffre = null, logo = null, h = COTE, haut: bande = "" } = {}) {
   const ar = AR(lang);
   // bandeau : « en direct dans 1 h » par défaut ; un autre format (podcast…) donne le sien
   const haut = net(bande) || (ar ? "🔴 بث مباشر بعد ساعة" : (LIB[lang] || LIB.fr).haut.split(" — ")[0]);
@@ -110,7 +118,7 @@ body{width:1080px;height:${h}px;overflow:hidden;background:radial-gradient(circl
 .bande{align-self:flex-start;background:#e10600;font-weight:900;font-size:40px;padding:14px 28px;letter-spacing:${ar ? 0 : 2}px}
 .ligne{flex:1;display:flex;align-items:center;font-weight:900;font-size:${taille}px;line-height:1.12;text-shadow:0 6px 30px #000;margin:40px 0}
 .chiffre{border-${ar ? "right" : "left"}:10px solid #e10600;padding:${ar ? "0 26px 0 0" : "0 0 0 26px"};margin-bottom:46px}
-.chiffre b{display:block;font-size:120px;font-weight:900;color:#ff3b30;line-height:1}
+.chiffre b{display:block;font-size:120px;font-weight:900;color:#ff3b30;line-height:1;text-align:${ar ? "right" : "left"}}
 .chiffre span{font-size:42px;color:#f1d4d4}
 .pied{display:flex;align-items:center;gap:22px;font-size:38px;font-weight:900;color:#fff;text-shadow:0 2px 10px #000}
 .logo{width:92px;height:92px;border-radius:50%;object-fit:cover}
@@ -119,11 +127,12 @@ body{width:1080px;height:${h}px;overflow:hidden;background:radial-gradient(circl
 <div class="ligne">${esc(L)}</div>
 ${chiffre?.valeur ? `<div class="chiffre"><b dir="ltr">${esc(chiffre.valeur)}</b><span>${esc(chiffre.libelle || "")}</span></div>` : ""}
 ${h > 1500 ? "" : `<div class="pied">${logoTag}<span>${esc(chaine)}</span></div>`}
+${AJUSTE(h, "body", ".ligne,.chiffre b,.chiffre span")}
 </body></html>`;
 }
-// carte d'APRÈS-LIVE 1080×1350 (4:5 : remplit l'écran dans le flux Shorts comme dans l'onglet Posts, sans recadrage) :
+// carte d'APRÈS-LIVE 1080×1080 (1:1, affichée entière dans l'onglet Posts, sans recadrage) :
 // accroche indignée en gros, moments forts, question, badge REPLAY — toujours sans visage (faceless).
-export function carteApresHtml({ lang = "fr", chaine = "", humour = "", moments = [], question = "", portrait = null, logo = null, h = 1350 } = {}) {
+export function carteApresHtml({ lang = "fr", chaine = "", humour = "", moments = [], question = "", portrait = null, logo = null, h = COTE } = {}) {
   const ar = AR(lang), T = LIB[lang] || LIB.fr;
   const titre = net(humour).replace(/^📺\s*/, "") || (ar ? "كانوا يراهنون على أنكم لن تنتبهوا" : T.replay.replace(/^📺\s*/, ""));
   const tt = titre.length > 80 ? 66 : titre.length > 55 ? 74 : 84;
@@ -135,7 +144,7 @@ export function carteApresHtml({ lang = "fr", chaine = "", humour = "", moments 
 html{overflow:hidden}
 body{width:1080px;height:${h}px;overflow:hidden;position:relative;background:#0b0202;color:#fff;
  font-family:${ar ? "'Noto Naskh Arabic','Noto Sans Arabic','DejaVu Sans'," : ""}'Inter','Noto Sans','DejaVu Sans',Arial,sans-serif}
-.ph{position:absolute;top:0;${ar ? "left" : "right"}:0;width:560px;height:1350px;background-size:cover;background-position:center top;
+.ph{position:absolute;top:0;${ar ? "left" : "right"}:0;width:560px;height:${h}px;background-size:cover;background-position:center top;
  -webkit-mask-image:linear-gradient(${ar ? "to left" : "to right"},transparent 0%,#000 38%);mask-image:linear-gradient(${ar ? "to left" : "to right"},transparent 0%,#000 38%)}
 .voile{position:absolute;inset:0;background:radial-gradient(circle at ${ar ? "85%" : "15%"} 20%,rgba(170,12,12,.6),transparent 62%),linear-gradient(160deg,#1a0303 0%,#0b0202 55%,#2a0505 100%)}
 .fond{position:absolute;inset:0;overflow:hidden}
@@ -155,9 +164,9 @@ li:before{content:"▶";position:absolute;${ar ? "right" : "left"}:0;color:#ff3b
 <ul>${moments.slice(0, 3).map((m) => `<li>${esc(m)}</li>`).join("")}</ul>
 <div class="q">${esc(net(question) || (ar ? "" : T.q))}</div>
 ${h > 1500 ? "" : `<div class="pied">${logoTag}<span>${esc(chaine)}</span></div>`}
-</div></body></html>`;
+</div>${AJUSTE(h, ".z", "h1,li,.q")}</body></html>`;
 }
-function capture(html, sortie, h = 1350) {
+function capture(html, sortie, h = COTE) {
   const chrome = chromePath();
   if (!chrome) { console.log("  post Communauté : Chrome introuvable → pas d'image (le texte reste prêt)"); return false; }
   const dir = mkdtempSync(path.join(os.tmpdir(), "post-"));
@@ -174,9 +183,9 @@ function capture(html, sortie, h = 1350) {
   } catch (e) { console.log(`  post Communauté : image non créée (${String(e.message).slice(0, 100)}) — le texte reste prêt`); return false; }
   finally { try { rmSync(dir, { recursive: true, force: true }); } catch {} }
 }
-export const carteApres = (opts, sortie) => capture(carteApresHtml(opts), sortie, opts.h || 1350);
+export const carteApres = (opts, sortie) => capture(carteApresHtml(opts), sortie, opts.h || COTE);
 
-export const carte = (opts, sortie) => capture(carteHtml(opts), sortie, opts.h || 1350);
+export const carte = (opts, sortie) => capture(carteHtml(opts), sortie, opts.h || COTE);
 
 // 🐑 SHORT « MOUTONS » (15 s, 9:16) : la carte du post en plein écran vertical, zoom lent, son = un mouton puis le troupeau.
 // Contrairement au post, un Short peut être envoyé et programmé par les workflows.
