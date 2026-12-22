@@ -217,7 +217,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
       const titre = (net(c.humour).replace(/^📺\s*/, "") || (ar ? "كانوا يراهنون على أنكم لن تنتبهوا" : "Ils comptaient sur votre distraction. Raté.")).slice(0, 95);
       writeFileSync(`${dir}/post-moutons.json`, JSON.stringify({ titre,
         description: [net(c.question), ...(c.moments || []).slice(0, 3).map((m) => `▶ ${net(m)}`)].filter(Boolean).join("\n"),
-        hashtags: ar ? ["#الخليج", "#السعودية", "#أخبار"] : ["#Moutons", "#France", "#JournalDuNON"], tags: c.moments || [] }, null, 1));
+        hashtags: ar ? ["#الخليج", "#السعودية", "#أخبار"] : ["#LeJournalDuNON", "#France", "#Scandale"], tags: [] }, null, 1));   // mots-clés : ceux des Shorts du live (publication.mjs)
       console.log(`  Short moutons d'après-live : ${dir}/post-moutons.mp4`);
     }
     rmSync(`${dir}/post-apres-live-916.jpg`, { force: true });
@@ -236,7 +236,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
       let txt = ""; try { txt = readFileSync(`${dir}/post-communaute.txt`, "utf8").trim(); } catch {}
       const ar = c.lang === "ar";
       writeFileSync(`${dir}/post-communaute-moutons.json`, JSON.stringify({ titre: (net(c.ligne) || (ar ? "🔴 بث مباشر بعد ساعة" : "🔴 Ce soir en direct")).slice(0, 95),
-        description: [txt, ar ? "#الخليج #السعودية #أخبار" : "#Moutons #France #JournalDuNON"].filter(Boolean).join("\n\n"),
+        description: [txt, ar ? "#الخليج #السعودية #أخبار" : "#LeJournalDuNON #France #Direct"].filter(Boolean).join("\n\n"),
         tags: c.tags || (ar ? ["الخليج", "السعودية", "أخبار"] : ["Le Journal du NON", "actualité France", "direct"]) }, null, 1));
     }
     rmSync(`${dir}/post-communaute-916.jpg`, { force: true });

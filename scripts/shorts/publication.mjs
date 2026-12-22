@@ -11,25 +11,40 @@ let stats = {};
 try { stats = JSON.parse(process.env.STATS || "{}") || {}; } catch {}
 const replay = (process.env.REPLAY || "").replace(/^https?:\/\/(www\.)?youtube\.com\/watch\?v=([\w-]+).*/, "https://youtu.be/$2");
 const out = existsSync("out") ? readdirSync("out") : [];
-const desc = (d, h, t, lien) => [String(d || "").trim(), `▶ ${lien} : {LIEN}`, (h || []).join(" "), (t || []).flatMap((x) => String(x).split(/[,،]/)).map((x) => x.trim()).filter(Boolean).join(", ")].filter(Boolean).join("\n\n");   // jamais « ، » entre les tags
+// MOTS-CLÉS YouTube propres : jamais une phrase entière, un emoji ou un « # » (YouTube les affiche tels quels dans les
+// paramètres de la vidéo) ; 2 à 30 caractères, 15 au plus, 450 caractères en tout ; séparés par la virgule latine.
+const tagsPropres = (t) => {
+  const out = [], vu = new Set();
+  for (const x of (t || []).flatMap((y) => String(y).split(/[,،;|]/))) {
+    const k = x.replace(/[#«»"“”]/g, "").replace(/\p{Extended_Pictographic}|\uFE0F/gu, "").replace(/\s+/g, " ").trim();
+    if (k.length < 2 || k.length > 30 || k.split(" ").length > 4 || /[:!?…]/.test(k) || vu.has(k.toLowerCase())) continue;
+    vu.add(k.toLowerCase()); out.push(k);
+    if (out.length >= 15 || out.join(", ").length > 450) break;
+  }
+  return out;
+};
+const desc = (d, h, t, lien) => [String(d || "").trim(), `▶ ${lien} : {LIEN}`, (h || []).join(" "), tagsPropres(t).join(", ")].filter(Boolean).join("\n\n");   // jamais « ، » entre les tags
 const videos = [];
 for (const r of R.reportages) {
   if (!r.fichier || !existsSync(`out-reportages/${r.fichier}`)) continue;
   if (r.via_montage) continue;   // part en Montage horizontal (fond vert) puis en Première : jamais publié tel quel
   videos.push({ type: "reportage", fichier: r.fichier, miniature: r.miniature_fichier || "", titre: r.titre,
-    description: desc(r.description, r.hashtags, r.tags, ar ? "البث المباشر الكامل" : "Le direct complet"), tags_yt: r.tags || [] });
+    description: desc(r.description, r.hashtags, r.tags, ar ? "البث المباشر الكامل" : "Le direct complet"), tags_yt: tagsPropres(r.tags) });
 }
 // 🐑 Short « moutons » (carte du post d'après-live + bêlements) : premier Short programmé, lien du replay dans la description
 if (existsSync("out-reportages/post-moutons.mp4") && existsSync("out-reportages/post-moutons.json")) {
   try {
     const m = JSON.parse(readFileSync("out-reportages/post-moutons.json", "utf8"));
-    videos.push({ type: "short", fichier: "post-moutons.mp4", titre: m.titre, description: desc(m.description, m.hashtags, m.tags, ar ? "البث المباشر الكامل" : "Le direct complet"), tags_yt: m.tags || [] });
+    // mots-clés et hashtags du Short moutons = ceux des Shorts du live (les vrais sujets), plus la chaîne
+    const tg = tagsPropres([...sel.clips.flatMap((c) => c.tags || []), ...(ar ? ["الخليج", "تحليل"] : ["Le Journal du NON", "actualité France"])]);
+    const hs = [...new Set([...sel.clips.flatMap((c) => c.hashtags || []).slice(0, 4), ...(ar ? ["#الخليج"] : ["#LeJournalDuNON"])])].slice(0, 5);
+    videos.push({ type: "short", fichier: "post-moutons.mp4", titre: m.titre, description: desc(m.description, hs, tg, ar ? "البث المباشر الكامل" : "Le direct complet"), tags_yt: tg });
   } catch {}
 }
 for (const c of sel.clips) {
   const f = out.find((x) => x.startsWith(`short-${c.id}-`) && x.endsWith(".mp4"));
   if (!f) continue;
-  videos.push({ type: "short", fichier: f, titre: c.title || c.hook || "", description: desc(c.description, c.hashtags, c.tags, ar ? "الفيديو الكامل" : "Vidéo complète"), tags_yt: c.tags || [] });
+  videos.push({ type: "short", fichier: f, titre: c.title || c.hook || "", description: desc(c.description, c.hashtags, c.tags, ar ? "الفيديو الكامل" : "Vidéo complète"), tags_yt: tagsPropres(c.tags) });
 }
 // COÛTS DE PRODUCTION (tableau de bord) : runs qui ont fabriqué ces vidéos — ce découpage + le script du live (War Room / OSINT)
 const runs = [{ depot: process.env.GITHUB_REPOSITORY || "", id: process.env.GITHUB_RUN_ID || "" }];
