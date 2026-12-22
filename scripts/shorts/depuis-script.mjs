@@ -25,10 +25,20 @@ const TT = W.map((w) => norm(w.w));
 const IDX = new Map();
 for (let i = 0; i + 1 < TT.length; i++) { const k = TT[i] + " " + TT[i + 1]; (IDX.get(k) || IDX.set(k, []).get(k)).push(i); }
 
-/** Où le passage a-t-il été dit ? → { i0, i1 (indices de mots), score (0..1) } ou null. */
+/** Où le passage a-t-il été dit ? → { i0, i1 (indices de mots), score (0..1) } ou null (la meilleure lecture). */
 export function aligner(texte, apres = 0) {
+  const tous = alignerTous(texte, apres);
+  if (!tous.length) return null;
+  // passage lu PLUSIEURS fois (tu te reprends, tu le relis pour ceux qui arrivent) : la lecture la plus complète ;
+  // à fidélité égale (5 points), la DERNIÈRE (quand tu te reprends, c'est la version propre)
+  const m = Math.max(...tous.map((a) => a.score));
+  return tous.filter((a) => a.score >= m - 0.05).at(-1);
+}
+
+/** TOUTES les lectures du passage dans l'enregistrement (répétitions comprises), dans l'ordre. */
+export function alignerTous(texte, apres = 0) {
   const P = toks(texte);
-  if (P.length < 4 || !TT.length) return null;
+  if (P.length < 4 || !TT.length) return [];
   // 1) vote : chaque bigramme du passage retrouvé dans la transcription propose un point de départ
   const votes = new Map();
   for (let j = 0; j + 1 < P.length; j++) {
@@ -38,10 +48,22 @@ export function aligner(texte, apres = 0) {
       votes.set(d, (votes.get(d) || 0) + 1);
     }
   }
-  if (!votes.size) return null;
+  if (!votes.size) return [];
   const vote = (d) => (votes.get(d - 1) || 0) + (votes.get(d) || 0) * 2 + (votes.get(d + 1) || 0);
-  let best = null, bv = 0;
-  for (const d of votes.keys()) { const v = vote(d); if (v > bv) { bv = v; best = d; } }
+  // pics de votes : un par lecture du passage (deux lectures sont séparées d'au moins un quart du passage)
+  const ds = [...votes.keys()].map((d) => [d, vote(d)]).sort((x, y) => y[1] - x[1]);
+  const max = ds[0][1], ecart = Math.max(2, Math.round(P.length / 16)), pics = [];
+  for (const [d, v] of ds) {
+    if (v < Math.max(3, max * 0.3)) break;
+    if (pics.every((q) => Math.abs(q - d) > ecart)) pics.push(d);
+    if (pics.length >= 6) break;
+  }
+  const out = [];
+  for (const best of pics) { const a = alignerAutour(P, best); if (a && !out.some((o) => o.i0 === a.i0)) out.push(a); }
+  return out.sort((x, y) => x.i0 - y.i0);
+}
+
+function alignerAutour(P, best) {
   const s0 = Math.max(0, best * 4 - Math.round(P.length * 0.5) - 8), s1 = Math.min(TT.length, best * 4 + Math.round(P.length * 1.8) + 8);
   // 2) appariement dans l'ordre (plus longue sous-suite commune) sur cette fenêtre
   const T = TT.slice(s0, s1), n = P.length, m = T.length;
@@ -79,6 +101,52 @@ function bornes(i0, i1) {
   return { start: +Math.min(start, t0).toFixed(3), end: +Math.max(end, t1).toFixed(3) };
 }
 
+// ---------------------------------------------------------------- hors script (réponses aux commentaires, passages relus)
+// Dans un passage retrouvé, tout ce qui n'est pas DU SCRIPT de ce passage, dit d'une traite pendant au moins `minS` secondes
+// (tu lis un commentaire et tu y réponds, tu relis un bloc pour ceux qui arrivent, tu te reprends longuement) est RETIRÉ
+// de la vidéo. Les petits ajouts naturels (une phrase, une transition) restent. Appariement dans l'ordre (comme le Prompteur)
+// sur les mots porteurs de sens : un passage relu ne peut être apparié qu'une fois, l'autre lecture devient « hors script ».
+const VIDE = new Set(("les des une que qui pour dans par sur avec pas plus mais est sont ont ete etre cette ces leur leurs nous vous ils elles " +
+  "tout tous toute aux comme fait faire bien aussi donc alors encore deja meme sans entre apres avant sous chez elle lui son ses").split(" "));
+const porteur = (t) => t.length >= 4 && !VIDE.has(t);
+export function horsScript(i0, i1, texte, minS) {
+  const P = toks(texte).filter(porteur);
+  const idx = []; for (let i = i0; i <= i1; i++) if (porteur(TT[i])) idx.push(i);
+  if (P.length < 20 || idx.length < 20 || P.length * idx.length > 25e6) return [];
+  const T = idx.map((i) => TT[i]), n = P.length, m = T.length;
+  const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let a = n - 1; a >= 0; a--) for (let b = m - 1; b >= 0; b--)
+    L[a][b] = P[a] === T[b] ? L[a + 1][b + 1] + 1 : Math.max(L[a + 1][b], L[a][b + 1]);
+  const pris = [];
+  for (let a = 0, b = 0; a < n && b < m; ) {
+    if (P[a] === T[b]) { pris.push([a, b]); a++; b++; } else if (L[a + 1][b] >= L[a][b + 1]) a++; else b++;
+  }
+  // ancres = mots appariés qui ont un voisin apparié proche (dans le script ET dans ce que tu as dit) : un mot isolé
+  // retrouvé par hasard au milieu d'une réponse à un commentaire ne compte pas
+  const anc = pris.filter((p, k) => [pris[k - 1], pris[k + 1]].some((q) => q && Math.abs(q[0] - p[0]) <= 6 && Math.abs(q[1] - p[1]) <= 6))
+    .map(([, b]) => idx[b]);
+  if (anc.length < 10) return [];
+  const coupes = [];
+  const pause = (i, sens) => {     // bord de coupe sur une vraie pause (≥ 0,3 s) au plus 3 s plus loin : jamais au milieu d'une phrase
+    const t = sens > 0 ? W[i].t1 : W[i].t0;
+    for (let j = i; j + sens >= 0 && j + sens < W.length && Math.abs((sens > 0 ? W[j].t1 : W[j].t0) - t) <= 3; j += sens) {
+      const g = sens > 0 ? W[j + 1].t0 - W[j].t1 : W[j].t0 - W[j - 1].t1;
+      if (g >= 0.3) return sens > 0 ? W[j].t1 + Math.min(0.2, g / 2) : W[j].t0 - Math.min(0.2, g / 2);
+    }
+    return sens > 0 ? W[i].t1 + 0.05 : W[i].t0 - 0.05;
+  };
+  for (let k = 0; k + 1 < anc.length; k++) {
+    const a = anc[k], b = anc[k + 1];
+    if (W[b].t0 - W[a].t1 < minS) continue;
+    const c0 = pause(a, 1), c1 = pause(b, -1);
+    if (c1 - c0 >= minS * 0.8) coupes.push([+c0.toFixed(3), +c1.toFixed(3)]);
+  }
+  // garde-fou : plus de la moitié « hors script » = l'appariement a échoué, on ne coupe rien
+  const tot = coupes.reduce((x, [p, q]) => x + q - p, 0);
+  return tot > (W[i1].t1 - W[i0].t0) * 0.5 ? [] : coupes;
+}
+const MIN_HORS_SHORT = Number(process.env.HORS_SCRIPT_SHORT_S || 6), MIN_HORS_VIDEO = Number(process.env.HORS_SCRIPT_VIDEO_S || 20);
+
 // ---------------------------------------------------------------- quel script ?
 const DIR = "shorts/decoupe-candidats";
 const cands = [];
@@ -96,8 +164,19 @@ function evaluer(j) {
   const res = { shorts: [], videos: [] };
   for (const s of j.shorts || []) res.shorts.push({ s, a: aligner(s.texte) });
   for (const v of j.videos || []) {
-    const a = aligner(v.debut), b = a ? aligner(v.fin, a.i1) : null;
-    res.videos.push({ v, a, b });
+    // début et fin lus plusieurs fois (récapitulatif, passage relu) : la paire début → fin la plus proche, jamais un début
+    // relu plus tard avec la fin d'un autre moment (vidéo de 40 min) ni une fin relue après coup
+    let pair = { a: null, b: null }, cle = null;
+    for (const a of alignerTous(v.debut)) {
+      if (a.score < SEUIL) continue;
+      const b = alignerTous(v.fin, a.i1).find((x) => x.score >= SEUIL);
+      if (!b) { if (!pair.a) pair = { a, b: null }; continue; }
+      const d = W[b.i1].t1 - W[a.i0].t0;
+      const k = [d >= 90 && d <= 25 * 60 ? 0 : 1, d];             // durée plausible d'abord, puis la plus courte
+      if (!cle || k[0] < cle[0] || (k[0] === cle[0] && k[1] < cle[1])) { cle = k; pair = { a, b }; }
+    }
+    if (!pair.a) { const a = aligner(v.debut); pair = { a, b: a ? aligner(v.fin, a.i1) : null }; }
+    res.videos.push({ v, ...pair });
   }
   const sc = [...res.shorts.map((x) => x.a?.score || 0), ...res.videos.flatMap((x) => [x.a?.score || 0, x.b?.score || 0])];
   res.moyenne = sc.length ? sc.reduce((p, q) => p + q, 0) / sc.length : 0;
@@ -134,7 +213,11 @@ for (const { s, a } of choix.r.shorts) {
   const b = bornes(a.i0, a.i1), d = b.end - b.start;
   if (d < 12 || d > 175) { rapport.push(`- 🎬 ${s.id} : durée ${d.toFixed(0)} s incohérente, écarté`); continue; }
   const id = String(clips.length + 1).padStart(2, "0");
-  clips.push({ id, label: s.id, formule: "script", loop: false, start: b.start, end: b.end, duration: +d.toFixed(2),
+  const hs = horsScript(a.i0, a.i1, s.texte, MIN_HORS_SHORT).filter(([p, q]) => p > b.start && q < b.end);
+  const segments = hs.length ? hs.reduce((acc, [p, q]) => { acc.at(-1).end = p; acc.push({ start: q, end: b.end }); return acc; },
+    [{ start: b.start, end: b.end }]).filter((g) => g.end - g.start > 0.5) : undefined;
+  if (hs.length) rapport.push(`  ✂ ${s.id} : ${hs.length} passage(s) hors script retiré(s) (${hs.map(([p, q]) => `${fmt(p)}–${fmt(q)}`).join(", ")})`);
+  clips.push({ id, label: s.id, formule: "script", loop: false, start: b.start, end: b.end, duration: +d.toFixed(2), ...(segments ? { segments } : {}),
     title: s.titre || "", hook: "", description: s.description || "", hashtags: s.hashtags || [], tags: s.tags || [],
     why: `passage 🎬 ${s.id} écrit pour un Short (lu à ${Math.round(a.score * 100)} % mot pour mot)`, score: Math.round(a.score * 100),
     source: "script", text: s.texte.slice(0, 3000) });
@@ -148,7 +231,13 @@ for (const { v, a, b } of choix.r.videos) {
   }
   const x = bornes(a.i0, b.i1), d = x.end - x.start;
   if (d < 90 || d > 25 * 60) { rapport.push(`- 📼 ${v.id} : durée ${fmt(d)} incohérente, écarté`); continue; }
-  reps.push({ id: v.id, start: x.start, end: x.end, duree: +d.toFixed(1), titre: v.titre || "", description: v.description || "",
+  // ce qui n'est pas le dossier (réponses aux commentaires, bloc relu) : retiré de la Première — il faut le texte du dossier
+  const texteDossier = v.texte || [v.debut, v.fin].join(" ");
+  const coupes = v.texte ? horsScript(a.i0, b.i1, texteDossier, MIN_HORS_VIDEO).filter(([p, q]) => p > x.start && q < x.end) : [];
+  if (coupes.length) rapport.push(`  ✂ ${v.id} : ${coupes.length} passage(s) hors dossier retiré(s) — ${coupes.map(([p, q]) => `${fmt(p)}–${fmt(q)} (${Math.round(q - p)} s)`).join(", ")}`);
+  else if (!v.texte) rapport.push(`  (${v.id} : pas de texte du dossier dans la découpe → aucun passage hors dossier retiré)`);
+  reps.push({ id: v.id, start: x.start, end: x.end, coupes, duree: +(d - coupes.reduce((t, [p, q]) => t + q - p, 0)).toFixed(1), texte: v.texte || "",
+    titre: v.titre || "", description: v.description || "",
     hashtags: v.hashtags || [], tags: v.tags || [], dossier: v.titre_dossier || v.titre_section || "" });
   rapport.push(`- 📼 ${v.id} « ${v.titre} » : ${fmt(x.start)} → ${fmt(x.end)} (${fmt(d)}), début lu à ${Math.round(a.score * 100)} %, fin à ${Math.round(b.score * 100)} %`);
 }
