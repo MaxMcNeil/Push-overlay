@@ -10,7 +10,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync, rmSync } from "fs";
 import { execFileSync } from "child_process";
 import path from "path";
 import { pathToFileURL } from "url";
-import { callGroq, callClaude, callGemini, geminiKeys, groqKeys, keysOf, parseJson } from "../lib/llm.mjs";
+import { callGroq, callClaude, callGemini, geminiKeys, groqKeys, keysOf, parseJson, modePayant } from "../lib/llm.mjs";
 import { sentencesOf } from "./plan.mjs";
 
 const OUT = process.env.RESEARCH_OUT || "output/research";
@@ -30,7 +30,9 @@ function blocks(sents, maxChars = 3200) {
   return out;
 }
 async function askText(sys, user) {
-  const list = [groqKeys().length ? ["groq", callGroq] : null, process.env.ANTHROPIC_API_KEY ? ["claude", callClaude] : null].filter(Boolean);
+  // clé Gemini payante : c'est elle qui repère les moments forts (Groq / Claude ne sont pas utilisés dans ce mode)
+  const list = modePayant() ? [["gemini", callGemini]]
+    : [groqKeys().length ? ["groq", callGroq] : null, process.env.ANTHROPIC_API_KEY ? ["claude", callClaude] : null].filter(Boolean);
   for (const [name, fn] of list) {
     try { const j = parseJson(await fn(sys, user, { temperature: 0.2, maxTokens: 2500, timeoutMs: 120000, deadline: Date.now() + 150000 })); if (j) return j; }
     catch (e) { console.log(`  recherche : IA ${name} indisponible (${String(e.message).slice(0, 90)})`); }
