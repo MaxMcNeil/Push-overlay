@@ -32,6 +32,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  GEMINI_PAYANTE: ${{ secrets.GEMINI_PAYANTE }}   # clé Gemini payante : si présente, seule clé IA utilisée
+  IA_MODE: ${{ vars.IA_MODE }}                      # « gratuit » = ignorer la clé payante
   # CLÉS DÉDIÉES à la War Room Golfe : secrets WARROOM_GOLFE_GEMINI_API_KEY, WARROOM_GOLFE_GROQ_API_KEY, WARROOM_GOLFE_OPENROUTER_API_KEY,
   # WARROOM_GOLFE_CLOUDFLARE_AI_TOKEN + WARROOM_GOLFE_CLOUDFLARE_ACCOUNT_ID ; à défaut de chacune, celles de la
   # chaîne du Golfe (Faceless : EXPLAINER_…), puis celles du dépôt (une ou plusieurs clés,

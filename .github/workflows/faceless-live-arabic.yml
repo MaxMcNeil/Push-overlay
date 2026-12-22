@@ -78,6 +78,8 @@ permissions:
   actions: read
 
 env:
+  GEMINI_PAYANTE: ${{ secrets.GEMINI_PAYANTE }}   # clé Gemini payante : si présente, seule clé IA utilisée
+  IA_MODE: ${{ vars.IA_MODE }}                      # « gratuit » = ignorer la clé payante
   STATUS_ROLE: faceless   # noté sur la release (Build Video ne supprime jamais une release utilisée par un autre workflow)
   # CLÉS DÉDIÉES à ce workflow (facultatives) : secrets EXPLAINER_GEMINI_API_KEY et EXPLAINER_GROQ_API_KEY.
   # Si une clé dédiée existe, elle est la SEULE utilisée ici pour ce fournisseur (les clés partagées avec Build Video
