@@ -25,55 +25,179 @@ def _px(src, t, vf, n):
     return [raw[i:i + 3] for i in range(0, len(raw) - 2, 3)]
 
 
-# BANDE TITRE du live (PNG overlay OBS en haut, toujours affichée) : elle occupe le haut de l'image en permanence, donc
-# l'ancienne zone de contrôle (1,5 → 6 %) n'y voyait jamais de vert. Dans ce cas on contrôle les CÔTÉS du bandeau
-# « ANALYSE INDÉPENDANTE » des écrans War Room (10,5 → 14,5 % de la hauteur, 3–20 % et 80–97 % de la largeur : jamais
-# la tête). Sans bande titre (ancien live, ou vidéo déjà débarrassée de la bande) : l'ancienne zone, où tombe alors le bandeau.
+# BANDE TITRE du live (PNG overlay OBS, affichée tout le live) : sa place n'est PAS fixe — tu peux la monter, la descendre,
+# changer sa hauteur. On la MESURE sur chaque enregistrement (16 images) : la rangée de lignes non vertes, toujours
+# présente, en haut de l'image (entre 0 et 30 % de la hauteur). On retire tout ce qui est au-dessus de son bord bas.
+#   • bande jusqu'à 20 % de la hauteur : retirée (recadrage léger, même format) ;
+#   • plus bas : on ne recadre pas (ce serait couper ta tête), avertissement dans le résumé.
+# Contrôle de l'écran War Room (refuse un Short / une Première où il est resté affiché) dans une zone que la bande ne
+# couvre pas et où ta tête ne va pas : côtés du bandeau « ANALYSE INDÉPENDANTE » (10,5 → 14,5 %), sinon le badge
+# « DOSSIER 01/09 » (18 → 23,5 %, à droite), sinon le bord gauche du panneau du dossier (60 → 80 %). Sans bande : l'ancienne
+# zone (1,5 → 6 %). Une zone cachée par le mur blanc du bord est remplacée par la suivante.
 _TITRE = {}
+TITRE_MAX = 0.20
+# MUR BLANC au bord de l'image (le tissu vert ne couvre pas tout le cadre) : il n'est jamais vert, il ne doit compter ni
+# comme « écran du live affiché » ni comme bande titre. Repéré sur chaque enregistrement : pixels clairs et sans couleur
+# (blanc, gris, beige pâle) sur au moins 10 images sur 12 — ignorés dans tous les contrôles. Ta peau et tes vêtements
+# bougent et ne restent pas « gris clair » partout ; les écrans War Room et la bande titre sont sombres ou colorés.
+_MUR = {}
+
+
+def _cache_disque(src):
+    """Mesures (bande titre, murs) gardées sur disque : le script est appelé plusieurs fois par live, on ne remesure pas."""
+    import hashlib
+    import json
+    import os
+    import tempfile
+    try:
+        st = os.stat(src)
+        k = hashlib.md5(f"{os.path.abspath(src)}|{st.st_size}|{int(st.st_mtime)}".encode()).hexdigest()[:16]
+    except OSError:
+        return None, None
+    f = os.path.join(os.environ.get("RUNNER_TEMP") or tempfile.gettempdir(), f"ecran_incruste_{k}.json")
+    try:
+        with open(f, encoding="utf-8") as h:
+            return f, json.load(h)
+    except (OSError, ValueError):
+        return f, {}
+
+
+def _noter(src, cle, val):
+    import json
+    f, d = _cache_disque(src)
+    if f is None:
+        return
+    d[cle] = val
+    try:
+        with open(f, "w", encoding="utf-8") as h:
+            json.dump(d, h)
+    except OSError:
+        pass
+
+
+def _neutre(p):
+    r, g, b = p
+    return min(r, g, b) >= 105 and max(r, g, b) - min(r, g, b) <= 45
+
+
+def murs(src):
+    """Colonnes de MUR (clair, sans couleur, immobile) collées au bord gauche / droit : [(x0, x1)] en part de la largeur.
+    Mesuré entre 28 et 46 % de la hauteur, où aucun écran War Room ne s'affiche et où ta tête est au centre."""
+    if src not in _MUR:
+        _, d = _cache_disque(src)
+        if d and "murs" in d:
+            _MUR[src] = [tuple(x) for x in d["murs"]]
+            return _MUR[src]
+        tot = duree(src)
+        cpt, vus = [0] * 180, 0
+        for k in range(12):
+            px = _px(src, tot * (k + 0.5) / 12, "crop=iw:ih*0.18:0:ih*0.28,scale=180:18", 180 * 18) if tot > 0 else None
+            if not px:
+                continue
+            vus += 1
+            for x in range(180):
+                if sum(1 for y in range(18) if _neutre(px[y * 180 + x])) >= 15:
+                    cpt[x] += 1
+        mur = [vus >= 6 and c >= 0.8 * vus for c in cpt]
+        res = []
+        g = 0
+        while g < 90 and mur[g]:
+            g += 1
+        d = 180
+        while d > 90 and mur[d - 1]:
+            d -= 1
+        if g:
+            res.append((0.0, g / 180 + 0.01))
+        if d < 180:
+            res.append((d / 180 - 0.01, 1.0))
+        _MUR[src] = res
+        _noter(src, "murs", res)
+    return _MUR[src]
+
+
+def _dans_mur(src, x):
+    return any(a <= x <= b for a, b in murs(src))
+
+
+ENTETE = ("split[a][b];[a]crop=iw*0.17:ih*0.04:iw*0.03:ih*0.105[g];[b]crop=iw*0.17:ih*0.04:iw*0.80:ih*0.105[d];"
+          "[g][d]hstack,scale=180:8", 180 * 8,
+          lambda i: (0.03 + (i % 180) / 90 * 0.17) if i % 180 < 90 else (0.80 + (i % 180 - 90) / 90 * 0.17))
+PANNEAU = ("crop=iw*0.10:ih*0.20:iw*0.04:ih*0.60,scale=36:40", 36 * 40, lambda i: 0.04 + (i % 36) / 36 * 0.10)
+BADGE = ("crop=iw*0.15:ih*0.055:iw*0.80:ih*0.18,scale=60:16", 60 * 16, lambda i: 0.80 + (i % 60) / 60 * 0.15)   # « DOSSIER 01/09 »
+ANCIENNE = ("crop=iw:ih*0.045:0:ih*0.015,scale=180:8", 180 * 8, lambda i: (i % 180) / 180)
+
+
+def _zones(src):
+    """Zones de contrôle possibles, par ordre de préférence : (filtre, nb de pixels, x(i) en part de la largeur)."""
+    T = titre(src)
+    if T == 0:
+        return [ANCIENNE]
+    if 0 < T <= 0.118:                 # la bande s'arrête avant le bandeau « ANALYSE INDÉPENDANTE » (10,5 %)
+        return [ENTETE, BADGE, PANNEAU]
+    if 0 < T <= 0.178:                 # avant le badge « DOSSIER 01/09 » (18 %, à droite)
+        return [BADGE, PANNEAU]
+    return [PANNEAU]                   # bande plus basse (ou trop basse) : le panneau du dossier
 
 
 def bande(src, t):
-    """Pixels de la zone de contrôle de l'écran du live."""
-    if titre(src) > 0:
-        return _px(src, t, "split[a][b];[a]crop=iw*0.17:ih*0.04:iw*0.03:ih*0.105[g];[b]crop=iw*0.17:ih*0.04:iw*0.80:ih*0.105[d];"
-                           "[g][d]hstack,scale=180:8", 180 * 8)
-    return _px(src, t, "crop=iw:ih*0.045:0:ih*0.015,scale=180:8", 180 * 8)
+    """Pixels de la zone de contrôle de l'écran du live, SANS le mur blanc éventuel (None si illisible).
+    Une zone presque entièrement couverte par le mur est remplacée par la suivante."""
+    for vf, n, xpos in _zones(src):
+        garde = [i for i in range(n) if not _dans_mur(src, xpos(i))]
+        if len(garde) < 0.3 * n:
+            continue
+        px = _px(src, t, vf, n)
+        if not px:
+            return None
+        return [px[i] for i in garde]
+    return None
 
 
 def _profil(src, t):
-    """Part de pixels NON verts par ligne, de 0 à 20 % de la hauteur (40 lignes)."""
-    px = _px(src, t, "crop=iw:ih*0.2:0:0,scale=90:40", 90 * 40)
+    """Part de pixels NON verts par ligne (mur blanc du bord exclu), de 0 à 30 % de la hauteur (60 lignes de 0,5 %)."""
+    px = _px(src, t, "crop=iw:ih*0.30:0:0,scale=90:60", 90 * 60)
     if not px:
         return None
-    return [sum(1 for p in px[r * 90:(r + 1) * 90] if not vert(p)) / 90 for r in range(40)]
+    cols = [x for x in range(90) if not _dans_mur(src, (x + 0.5) / 90)]
+    if len(cols) < 30:
+        return None
+    return [sum(1 for x in cols if not vert(px[r * 90 + x])) / len(cols) for r in range(60)]
 
 
 def titre(src):
-    """Hauteur (part de l'image, ex. 0.103) de la bande titre posée en haut pendant tout le live sur fond vert, 0 sinon.
-
-    Bande = lignes du haut NON vertes sur ≥ 80 % des images, avec du vert juste en dessous sur au moins 3 images
-    (preuve que c'est un live sur fond vert). Entre 4 et 14 % de la hauteur, sinon 0 (on ne touche à rien)."""
+    """Bord bas de la bande titre (part de la hauteur, ex. 0.109) ; 0 = pas de bande ; -1 = bande trop basse pour la retirer."""
     if src in _TITRE:
+        return _TITRE[src]
+    _, d = _cache_disque(src)
+    if d and "titre" in d:
+        _TITRE[src] = d["titre"]
         return _TITRE[src]
     tot = duree(src)
     res = 0.0
     if tot > 0:
-        profils = [p for p in (_profil(src, tot * (i + 0.5) / 16) for i in range(16)) if p]
-        hauts = []
-        for p in profils:                      # par image : lignes du haut non vertes d'affilée, puis du vert juste dessous
-            bas = 0
-            while bas < 40 and p[bas] >= 0.6:
-                bas += 1
-            if 0 < bas < 38 and max(p[bas:bas + 2]) <= 0.15:
-                hauts.append(bas)
-        # la bande titre est TOUJOURS là ; les écrans War Room descendent plus bas → la plus petite hauteur, vue au moins 3 fois
-        if len(hauts) >= 3:
-            m = min(hauts)
-            if sum(1 for x in hauts if x <= m + 1) >= 3:
-                h = (m + 1) / 40 * 0.2
-                if 0.04 <= h <= 0.14:
-                    res = round(h + 0.004, 3)
+        bandes = []
+        for p in (_profil(src, tot * (i + 0.5) / 16) for i in range(16)):
+            if not p:
+                continue
+            r = 0
+            while r < 30 and p[r] < 0.6:          # la bande commence au plus à 15 % (au-dessus : ton fond vert)
+                r += 1
+            if r >= 30 or (r > 0 and max(p[:r]) > 0.15):
+                continue
+            e = r
+            while e < 60 and p[e] >= 0.6:
+                e += 1
+            # sous la bande : surtout du vert (ta tête peut y être, pas un écran plein) → live sur fond vert, bande mesurée
+            if e < 58 and max(p[e:e + 2]) <= 0.5 and min(p[e:e + 12]) <= 0.35:
+                bandes.append((r, e))
+        # la bande est TOUJOURS là, les écrans War Room descendent plus bas : la plus haute fin de bande, vue ≥ 3 fois
+        if len(bandes) >= 3:
+            m = min(e for _, e in bandes)
+            if sum(1 for _, e in bandes if e <= m + 1) >= 3:
+                h = round((m + 1) * 0.005 + 0.004, 3)
+                res = h if 0.03 <= h <= TITRE_MAX else (-1 if h > TITRE_MAX else 0.0)
     _TITRE[src] = res
+    _noter(src, "titre", res)
     return res
 
 

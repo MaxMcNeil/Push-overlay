@@ -77,6 +77,7 @@ let titreH = 0;
 try { titreH = Number(execFileSync("python3", ["scripts/shorts/ecran_incruste.py", "--titre", src]).toString().trim()) || 0; } catch {}
 const CROP_TITRE = titreH > 0 ? (() => { const { w, h } = (() => { try { const o = execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", src]).toString().trim().split(","); return { w: +o[0], h: +o[1] }; } catch { return { w: 1080, h: 1920 }; } })();
   return `crop=trunc(iw*${(1 - titreH).toFixed(3)}/2)*2:trunc(ih*${(1 - titreH).toFixed(3)}/2)*2:(iw-ow)/2:trunc(ih*${titreH.toFixed(3)}),scale=${w}:${h}:flags=lanczos`; })() : "";
+if (titreH < 0) console.log("::warning::Bande titre du live posée trop bas (sous 20 % de la hauteur) : la retirer couperait ta tête → gardée dans les Premières. Remonte-la dans OBS pour les prochains lives.");
 if (CROP_TITRE) console.log(`Bande titre du live détectée en haut (${Math.round(titreH * 100)} % de la hauteur) : retirée des Premières.`);
 let ok = 0;
 for (const x of R.reportages) {
