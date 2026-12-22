@@ -10,6 +10,8 @@ import { appendFileSync, writeFileSync, existsSync, readFileSync } from "fs";
 export const TARIFS = {
   "gemini-3.5-flash": [1.5, 9], "gemini-3-flash": [0.5, 3], "gemini-3.1-flash-lite": [0.25, 1.5],
   "gemini-2.5-flash-lite": [0.1, 0.4], "gemini-2.5-flash": [0.3, 2.5],
+  // images (miniatures) : ~1 300 jetons de sortie par image → ~0,04 $ (Flash image), ~0,13 $ (3 Pro image)
+  "gemini-2.5-flash-image": [0.3, 30], "gemini-3-pro-image": [2, 120], "gemini-3.1-flash-image": [0.5, 60],
 };
 const tarif = (m) => { const k = Object.keys(TARIFS).sort((a, b) => b.length - a.length).find((k) => String(m).startsWith(k)); return k ? TARIFS[k] : TARIFS["gemini-3.5-flash"]; };
 const HOTES = [["generativelanguage.googleapis.com", "Gemini"], ["api.groq.com", "Groq"], ["api.cerebras.ai", "Cerebras"],
