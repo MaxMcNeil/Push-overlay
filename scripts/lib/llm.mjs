@@ -33,7 +33,27 @@ export function keysOf(...names) {
   const all = names.flatMap((n) => String(process.env[n] || "").split(/[\s,;]+/)).map((k) => k.trim()).filter(Boolean);
   return [...new Set(all)];
 }
-export const geminiKeys = () => keysOf("GEMINI_API_KEYS", "GEMINI_API_KEY", "GEMINI_API_KEYS_PLUS");
+// MODE CLÉ PAYANTE : si le secret GEMINI_PAYANTE existe, TOUS les appels IA passent par cette seule clé Gemini (facturée).
+// Les clés gratuites (Gemini, Groq, Mistral, NVIDIA, Cohere, Cloudflare, OpenRouter, OVH…) ne sont PAS utilisées, mais restent
+// configurées : pour revenir au gratuit, supprime le secret GEMINI_PAYANTE ou mets la variable IA_MODE = gratuit.
+// Si Google REFUSE la clé payante (facturation coupée, clé supprimée…), le run repasse tout seul sur les API gratuites et le dit.
+const payanteKeys = () => keysOf("GEMINI_PAYANTE");
+let payanteMorte = false;
+export const modePayant = () => payanteKeys().length > 0 && !payanteMorte && String(process.env.IA_MODE || "").toLowerCase() !== "gratuit";
+if (modePayant()) {
+  process.env.GEMINI_PAYANT = "1";                     // compteur de coût : Gemini compté au tarif payant
+  console.log("IA : clé Gemini PAYANTE uniquement (API gratuites en réserve, non utilisées)");
+}
+function gratuitBloque(nom) {
+  if (modePayant()) throw new Error(`${nom} : non utilisé (mode clé Gemini payante uniquement)`);
+}
+function payanteRefusee(detail) {
+  if (payanteMorte) return;
+  payanteMorte = true; process.env.GEMINI_PAYANT = "0";
+  modelCache.clear(); health.good = null; health.cool.clear();
+  console.log(`::warning::Clé Gemini PAYANTE refusée par Google (${String(detail).slice(0, 160)}) → ce run repasse sur les API GRATUITES. Vérifie la facturation ou le secret GEMINI_PAYANTE.`);
+}
+export const geminiKeys = () => (modePayant() ? payanteKeys() : keysOf("GEMINI_API_KEYS", "GEMINI_API_KEY", "GEMINI_API_KEYS_PLUS"));
 export const groqKeys = () => keysOf("GROQ_API_KEYS", "GROQ_API_KEY", "GROQ_API_KEYS_PLUS");
 const cfOk = () => !!(process.env.CLOUDFLARE_AI_TOKEN && process.env.CLOUDFLARE_ACCOUNT_ID);
 const orOk = () => !!process.env.OPENROUTER_API_KEY;
@@ -122,8 +142,13 @@ export async function geminiKeyOk(key) {
 
 /** Gemini : renvoie le texte. ctx.audio = part inlineData facultative ; ctx.parts = autres parts (images) facultatives. */
 export async function callGemini(sys, user, ctx = {}) {
+  const etaitPayant = modePayant();
   try { return await callGemini0(sys, user, ctx); }
   catch (e) {
+    if (etaitPayant && payanteMorte) {                  // clé payante refusée → même appel avec les clés gratuites
+      if (!geminiKeys().length) throw e;
+      return callGemini(sys, user, ctx);
+    }
     // TOUS les modèles surchargés ou trop lents chez Google (passager) : une pause, puis un dernier tour — au lieu de
     // basculer tout de suite sur une IA moins bonne ou sur le repli sans IA. Jamais pour un quota du jour ni une clé morte.
     const left = ctx.deadline ? ctx.deadline - Date.now() : Infinity;
@@ -217,6 +242,7 @@ async function callGemini0(sys, user, ctx = {}) {
             }
             if (res.status === 400 || res.status === 403) {
               dead.add(ki);
+              if (modePayant()) payanteRefusee(`HTTP ${res.status} ${body}`);
               console.log(`  ${tag} : CLÉ REFUSÉE (HTTP ${res.status}, vérifiée chez Google). Recrée-la sur https://aistudio.google.com/apikey (« Create API key in new project »).`);
               lastErr = new Error(`${tag} : HTTP ${res.status} ${body}`);
               continue;
@@ -330,6 +356,7 @@ const groqAttente = (m, need) => {           // ms avant que ce modèle puisse a
 };
 
 export async function callGroq(sys, user, ctx = {}) {
+  gratuitBloque("Groq");
   const keys = rotate(groqKeys());
   if (!keys.length) throw new Error("aucune clé Groq");
   const models = (await groqModels(rotate(groqKeys())[0] || "")).filter((m) => !ctx.fort || modeleFort(m));
@@ -439,6 +466,7 @@ export async function callGroq(sys, user, ctx = {}) {
 }
 
 export async function callClaude(sys, user, ctx = {}) {
+  gratuitBloque("Claude");
   const model = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
   const res = await fetch(process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com/v1/messages", {
     method: "POST",
@@ -474,6 +502,7 @@ let cfFini = 0;                                   // horodatage jusqu'auquel Clo
 const cfBad = new Set();                          // modèles refusés par l'API (introuvables, format) pour ce run
 let cfDecouverts = null;
 export async function callCloudflare(sys, user, ctx = {}) {
+  gratuitBloque("Cloudflare");
   if (!cfOk()) throw new Error("aucune clé Cloudflare");
   if (cfFini > Date.now()) throw new Error("Cloudflare : allocation gratuite du jour épuisée");
   const base = `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/ai/v1`;
@@ -548,6 +577,7 @@ const orModels = () => (orModelsP ||= (async () => {
   } catch { return []; }
 })());
 export async function callOpenRouter(sys, user, ctx = {}) {
+  gratuitBloque("OpenRouter");
   if (!orOk()) throw new Error("aucune clé OpenRouter");
   if (orFini > Date.now()) throw new Error("OpenRouter : quota gratuit du jour épuisé");
   const models = (await orModels()).filter((m) => !ctx.fort || (modeleFort(m) && (Number((m.match(/(\d+)b\b/i) || [])[1]) >= 70 || /gpt-oss-120b|deepseek|kimi|nemotron.*ultra|qwen3-235|maverick/i.test(m))));
@@ -603,6 +633,7 @@ function callCompat(k) {
   };
   return async (sys, user, ctx = {}) => {
     const P0 = COMPAT[k];
+    gratuitBloque(P0.nom);
     if (!compatOk(k)) throw new Error(`aucune clé ${P0.nom}`);
     // Command A (Cohere) part en boucle en JSON jusqu'à la limite (vu le 04/12) : utilisé seulement pour du texte
     if (P0.sansJson && ctx.json !== false) throw new Error(`${P0.nom} : réservé aux réponses en texte`);
@@ -668,6 +699,18 @@ export const callOvh = callCompat("ovh");
 
 /** Liste des fournisseurs configurés, dans l'ordre d'essai. */
 export function providers() {
+  if (modePayant()) {
+    // une seule « voie » : la clé payante ; si Google la refuse pendant l'appel, les fournisseurs gratuits prennent le relais
+    return [["gemini", async (sys, user, ctx = {}) => {
+      try { return await callGemini(sys, user, ctx); }
+      catch (e) {
+        if (!payanteMorte) throw e;
+        let last = e;
+        for (const [, fn] of providers()) { try { return await fn(sys, user, ctx); } catch (e2) { last = e2; } }
+        throw last;
+      }
+    }]];
+  }
   return [
     ["gemini", geminiKeys().length, callGemini],
     ["groq", groqKeys().length, callGroq],
