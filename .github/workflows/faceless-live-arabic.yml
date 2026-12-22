@@ -63,7 +63,7 @@ on:
         options: [tout, sans ouverture choc, sans rythme, écoutez seulement, aucun]
         default: tout
       recherche:
-        description: "Fichier « download search pour montages.txt » (vidéos YouTube + passage à filmer, presse, photos libres) : oui = avec le montage ; seule = recherche SEULE (pas de montage) ; non"
+        description: "🔎 LISTE D'ILLUSTRATIONS À PRÉPARER TOI-MÊME (release « 🔎 RECHERCHE ») : vidéos YouTube avec le passage exact à filmer en capture d'écran, articles de presse, photos de presse — le montage ne les ajoute pas tout seul. oui = la liste + la vidéo · seule = la liste SEULEMENT (prépare tes captures, puis relance avec) · non = pas de liste"
         type: choice
         options: [oui, seule, non]
         default: oui
@@ -187,8 +187,8 @@ jobs:
           node scripts/explainer/transcript-fourni.mjs || node scripts/transcribe.mjs
         timeout-minutes: 240
 
-      # « download search pour montages.txt » : vidéos YouTube (+ passage précis à filmer), presse (liens), photos libres
-      # (Wikimedia, téléchargées). Jamais bloquant : une recherche en panne n'empêche pas le montage.
+      # « download search pour montages.txt » : vidéos YouTube (+ passage précis à filmer), presse (liens), photos de presse
+      # (jamais Wikipédia / Wikimedia). Jamais bloquant : une recherche en panne n'empêche pas le montage.
       - name: Recherche pour le montage (vidéos à filmer, presse, photos libres)
         id: recherche
         if: inputs.recherche != 'non'

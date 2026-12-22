@@ -5,7 +5,7 @@
 //       articles de presse (titre, média, date, lien), photos libres de droits téléchargées ;
 //   - photos/NN-site-sujet.jpg : PHOTOS DE PRESSE (jamais Wikipédia), le site source dans le nom, prêtes à monter.
 // Les photos de presse ne sont PAS téléchargées (droits d'auteur : risque de réclamation YouTube) : leurs articles sont en lien.
-// IA : Groq (puis Claude) — jamais la clé Gemini pour la recherche. Rien ici ne peut faire échouer le montage.
+// IA : clé Gemini PAYANTE si elle est en place (sinon Groq, puis Claude). Rien ici ne peut faire échouer le montage.
 import { existsSync, readFileSync, writeFileSync, mkdirSync, rmSync } from "fs";
 import { execFileSync } from "child_process";
 import path from "path";
