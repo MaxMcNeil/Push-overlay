@@ -10,6 +10,7 @@
 // ou refusée (400/403, et confirmée invalide par une vérification chez Google) est mise de côté et on passe à la suivante, sans longues pauses inutiles.
 // Les clés n'apparaissent jamais dans les logs (seulement « clé 2/5 »).
 
+import { appendFileSync } from "fs";
 import { installerCompteur } from "./cout-ia.mjs";
 installerCompteur();     // jetons et coût de chaque run, dans le résumé (rien ne change au fonctionnement)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -51,6 +52,7 @@ function payanteRefusee(detail) {
   if (payanteMorte) return;
   payanteMorte = true; process.env.GEMINI_PAYANT = "0";
   modelCache.clear(); health.good = null; health.cool.clear();
+  try { if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, "\n### ⚠️ Clé Gemini PAYANTE refusée par Google : ce lancement a tourné sur les API GRATUITES. Vérifie la facturation (console Google Cloud) ou le secret GEMINI_PAYANTE.\n"); } catch {}
   console.log(`::warning::Clé Gemini PAYANTE refusée par Google (${String(detail).slice(0, 160)}) → ce run repasse sur les API GRATUITES. Vérifie la facturation ou le secret GEMINI_PAYANTE.`);
 }
 export const geminiKeys = () => (modePayant() ? payanteKeys() : keysOf("GEMINI_API_KEYS", "GEMINI_API_KEY", "GEMINI_API_KEYS_PLUS"));
