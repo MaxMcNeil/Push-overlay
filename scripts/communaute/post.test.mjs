@@ -1,7 +1,7 @@
 // node --test scripts/communaute/post.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { postAvant, postApres, carteHtml } from "./post.mjs";
+import { postAvant, postApres, carteHtml, carteApresHtml } from "./post.mjs";
 
 const D = ["Dossier A", "Dossier B", "Dossier C", "Dossier surprise"];
 test("avant FR : question choc en tête, dernier dossier caché, fait marquant", () => {
@@ -35,4 +35,12 @@ test("avant EN / IT : bonne langue", () => {
 test("après : lien du replay toujours présent, accroche humour", () => {
   const t = postApres({ lang: "fr", humour: "La loi est solide… pour les autres.", lien: "https://youtu.be/abcdefghijk" });
   assert.match(t, /^📺 La loi est solide/); assert.match(t, /▶ Le replay complet : https:\/\/youtu\.be\/abcdefghijk/);
+});
+test("carte : carrée 1080×1080 par défaut, 9:16 conservé pour le Short moutons", () => {
+  const c = carteHtml({ ligne: "x" });
+  assert.match(c, /height:1080px/); assert.ok(c.includes("<script>"));          // carré + ajustement du texte
+  const v = carteHtml({ ligne: "x", h: 1920 });
+  assert.match(v, /height:1920px/); assert.ok(!v.includes("<script>"));         // 9:16 : pas d'ajustement
+  assert.match(carteApresHtml({ moments: ["a"] }), /height:1080px/);
+  assert.match(carteHtml({ lang: "ar", ligne: "س", chiffre: { valeur: "5", libelle: "س" } }), /text-align:right/);
 });
