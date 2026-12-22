@@ -8,22 +8,73 @@ Pas de fond vert (le milieu du passage n'a pas le haut vert) → « inconnu » :
 
   python3 ecran_incruste.py VIDEO DEBUT FIN [MAX_S]   → affiche « 2.5 » (secondes) ou « 0 » ou « inconnu »
   python3 ecran_incruste.py --couverture VIDEO DEBUT FIN → part du passage avec l'écran incrusté (« 0.35 ») ou « inconnu »
+  python3 ecran_incruste.py --titre VIDEO → hauteur de la bande titre du live (« 0.103 ») ou « 0 »
 """
 import subprocess
 import sys
 
 
-def bande(src, t):
-    """Pixels de la bande du haut (1,5 % → 6 % de la hauteur), 180 de large."""
+def _px(src, t, vf, n):
     try:
         raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.2f}", "-i", src, "-frames:v", "1",
-                              "-vf", "crop=iw:ih*0.045:0:ih*0.015,scale=180:8", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
-                             capture_output=True, timeout=60).stdout
+                              "-vf", vf, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, timeout=60).stdout
     except Exception:  # noqa: BLE001
         return None
-    if len(raw) < 180 * 8 * 3:
+    if len(raw) < n * 3:
         return None
     return [raw[i:i + 3] for i in range(0, len(raw) - 2, 3)]
+
+
+# BANDE TITRE du live (PNG overlay OBS en haut, toujours affichée) : elle occupe le haut de l'image en permanence, donc
+# l'ancienne zone de contrôle (1,5 → 6 %) n'y voyait jamais de vert. Dans ce cas on contrôle les CÔTÉS du bandeau
+# « ANALYSE INDÉPENDANTE » des écrans War Room (10,5 → 14,5 % de la hauteur, 3–20 % et 80–97 % de la largeur : jamais
+# la tête). Sans bande titre (ancien live, ou vidéo déjà débarrassée de la bande) : l'ancienne zone, où tombe alors le bandeau.
+_TITRE = {}
+
+
+def bande(src, t):
+    """Pixels de la zone de contrôle de l'écran du live."""
+    if titre(src) > 0:
+        return _px(src, t, "split[a][b];[a]crop=iw*0.17:ih*0.04:iw*0.03:ih*0.105[g];[b]crop=iw*0.17:ih*0.04:iw*0.80:ih*0.105[d];"
+                           "[g][d]hstack,scale=180:8", 180 * 8)
+    return _px(src, t, "crop=iw:ih*0.045:0:ih*0.015,scale=180:8", 180 * 8)
+
+
+def _profil(src, t):
+    """Part de pixels NON verts par ligne, de 0 à 20 % de la hauteur (40 lignes)."""
+    px = _px(src, t, "crop=iw:ih*0.2:0:0,scale=90:40", 90 * 40)
+    if not px:
+        return None
+    return [sum(1 for p in px[r * 90:(r + 1) * 90] if not vert(p)) / 90 for r in range(40)]
+
+
+def titre(src):
+    """Hauteur (part de l'image, ex. 0.103) de la bande titre posée en haut pendant tout le live sur fond vert, 0 sinon.
+
+    Bande = lignes du haut NON vertes sur ≥ 80 % des images, avec du vert juste en dessous sur au moins 3 images
+    (preuve que c'est un live sur fond vert). Entre 4 et 14 % de la hauteur, sinon 0 (on ne touche à rien)."""
+    if src in _TITRE:
+        return _TITRE[src]
+    tot = duree(src)
+    res = 0.0
+    if tot > 0:
+        profils = [p for p in (_profil(src, tot * (i + 0.5) / 16) for i in range(16)) if p]
+        hauts = []
+        for p in profils:                      # par image : lignes du haut non vertes d'affilée, puis du vert juste dessous
+            bas = 0
+            while bas < 40 and p[bas] >= 0.6:
+                bas += 1
+            if 0 < bas < 38 and max(p[bas:bas + 2]) <= 0.15:
+                hauts.append(bas)
+        # la bande titre est TOUJOURS là ; les écrans War Room descendent plus bas → la plus petite hauteur, vue au moins 3 fois
+        if len(hauts) >= 3:
+            m = min(hauts)
+            if sum(1 for x in hauts if x <= m + 1) >= 3:
+                h = (m + 1) / 40 * 0.2
+                if 0.04 <= h <= 0.14:
+                    res = round(h + 0.004, 3)
+    _TITRE[src] = res
+    return res
 
 
 def vert(px):
@@ -69,6 +120,9 @@ def couverture(src, debut, fin):
 
 
 def main():
+    if sys.argv[1] == "--titre":          # hauteur de la bande titre à retirer des Shorts et Premières (0 = aucune)
+        print(titre(sys.argv[2]))
+        return
     if sys.argv[1] == "--couverture":
         print(couverture(sys.argv[2], float(sys.argv[3]), float(sys.argv[4])))
         return

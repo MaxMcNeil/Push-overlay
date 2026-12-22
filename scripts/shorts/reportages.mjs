@@ -71,6 +71,13 @@ function selecteurs(x) {
   const e = c.map(([p, q]) => `between(t,${p.toFixed(3)},${q.toFixed(3)})`).join("+");
   return { v: `select='not(${e})',setpts=N/FRAME_RATE/TB`, a: `aselect='not(${e})',asetpts=N/SR/TB`, retire: c.reduce((t, [p, q]) => t + q - p, 0), n: c.length };
 }
+// BANDE TITRE du live (PNG en haut, affichée tout le live) : jamais dans une Première (fond vert → Montage : elle se
+// retrouverait dans ton cadre). Retirée par un léger recadrage, même format.
+let titreH = 0;
+try { titreH = Number(execFileSync("python3", ["scripts/shorts/ecran_incruste.py", "--titre", src]).toString().trim()) || 0; } catch {}
+const CROP_TITRE = titreH > 0 ? (() => { const { w, h } = (() => { try { const o = execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", src]).toString().trim().split(","); return { w: +o[0], h: +o[1] }; } catch { return { w: 1080, h: 1920 }; } })();
+  return `crop=trunc(iw*${(1 - titreH).toFixed(3)}/2)*2:trunc(ih*${(1 - titreH).toFixed(3)}/2)*2:(iw-ow)/2:trunc(ih*${titreH.toFixed(3)}),scale=${w}:${h}:flags=lanczos`; })() : "";
+if (CROP_TITRE) console.log(`Bande titre du live détectée en haut (${Math.round(titreH * 100)} % de la hauteur) : retirée des Premières.`);
 let ok = 0;
 for (const x of R.reportages) {
   if (viaMontage) {
@@ -96,7 +103,7 @@ for (const x of R.reportages) {
       const S = selecteurs(x), d = x.end - x.start - (S?.retire || 0);   // -t après -i = durée de SORTIE (après retraits)
       if (S) console.log(`  (reportage ${x.id} : ${S.n} passage(s) hors dossier retiré(s), ${Math.round(S.retire)} s)`);
       execFileSync("ffmpeg", ["-y", "-v", "error", "-ss", x.start.toFixed(3), "-i", src, "-t", d.toFixed(3), "-map", "0:v:0", "-map", "0:a:0?",
-        ...(S ? ["-vf", S.v] : []),
+        ...(S || CROP_TITRE ? ["-vf", [S?.v, CROP_TITRE].filter(Boolean).join(",")] : []),
         "-af", `${S ? S.a + "," : ""}afade=t=in:d=0.3,afade=t=out:st=${Math.max(0, d - 0.4).toFixed(3)}:d=0.4`,
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", `${base}.mp4`], { stdio: "inherit" });
       x.fichier = path.basename(`${base}.mp4`);
@@ -114,7 +121,7 @@ for (const x of R.reportages) {
     const S = selecteurs(x), d = x.end - x.start - (S?.retire || 0);   // -t après -i = durée de SORTIE (après retraits)
     if (S) console.log(`  (reportage ${x.id} : ${S.n} passage(s) hors dossier retiré(s), ${Math.round(S.retire)} s)`);
     // reportage toujours HORIZONTAL 1920×1080 : live vertical → image entière au centre, côtés remplis par la même image floutée
-    const fc = `[0:v]${S ? S.v + "," : ""}split[a][b];[a]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,boxblur=40:6,eq=brightness=-0.18:saturation=0.8[bg];` +
+    const fc = `[0:v]${S ? S.v + "," : ""}${CROP_TITRE ? CROP_TITRE + "," : ""}split[a][b];[a]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,boxblur=40:6,eq=brightness=-0.18:saturation=0.8[bg];` +
       `[b]scale=1920:1080:force_original_aspect_ratio=decrease,scale=trunc(iw/2)*2:trunc(ih/2)*2[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1,format=yuv420p[v]`;
     execFileSync("ffmpeg", ["-y", "-v", "error", "-ss", x.start.toFixed(3), "-i", src, "-t", d.toFixed(3), "-filter_complex", fc, "-map", "[v]", "-map", "0:a:0?",
       "-af", `${S ? S.a + "," : ""}afade=t=in:d=0.3,afade=t=out:st=${Math.max(0, d - 0.4).toFixed(3)}:d=0.4`,

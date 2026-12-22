@@ -85,6 +85,16 @@ if (ratio && mode !== "none") {
   vf = `crop=${cw}:${ch}:${x}:(ih-oh)/2`;
 }
 console.log(`Source ${info.width}x${info.height}, ${info.duration.toFixed(0)} s — recadrage : ${vf ? `${ratio.join(":")} (${pos})` : "aucun"}`);
+// BANDE TITRE du live (PNG en haut de l'écran, affichée tout le live) : jamais dans un Short, qui a son propre titre.
+// Retirée en recadrant légèrement (même format, ~11 % de zoom ; la tête est toujours sous la bande).
+if (!vf && process.env.SHORTS_GARDER_BANDE_TITRE !== "1") {
+  let T = 0;
+  try { T = Number(execFileSync("python3", ["scripts/shorts/ecran_incruste.py", "--titre", src]).toString().trim()) || 0; } catch {}
+  if (T > 0) {
+    vf = `crop=trunc(iw*${(1 - T).toFixed(3)}/2)*2:trunc(ih*${(1 - T).toFixed(3)}/2)*2:(iw-ow)/2:trunc(ih*${T.toFixed(3)}),scale=${info.width}:${info.height}:flags=lanczos`;
+    console.log(`Bande titre du live détectée en haut (${Math.round(T * 100)} % de la hauteur) : retirée des Shorts.`);
+  }
+}
 
 // styles SHORTS (lib/short-styles.mjs, distincts de Build Video) : un style différent par short, en évitant les
 // derniers utilisés (historique "<chaîne>-shorts" dans state/style-history.json)
@@ -216,7 +226,7 @@ for (const c of sel.clips) {
       if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, `- ⚠️ ${msg} (à vérifier avant sa sortie)\n`, { flag: "a" });
     }
   } catch { /* contrôle facultatif */ }
-  writeFileSync(`${dir}/meta.json`, JSON.stringify({ ...c, final_duration: +newDur.toFixed(2), silences_removed: +(dur - newDur).toFixed(2), theme, channel, crop: vf ? ratio.join(":") : "none", ecran_incruste_s: ecranIncruste }, null, 2));
+  writeFileSync(`${dir}/meta.json`, JSON.stringify({ ...c, final_duration: +newDur.toFixed(2), silences_removed: +(dur - newDur).toFixed(2), theme, channel, crop: vf ? (ratio ? ratio.join(":") : "bande-titre-retiree") : "none", ecran_incruste_s: ecranIncruste }, null, 2));
   console.log(`  #${c.id} : ${newDur.toFixed(1)} s (${best ? `${pieces.length} moments` : `passage ${dur.toFixed(1)} s`}), ${words.length} mots, thème ${theme}`);
   ids.push(c.id);
 }
