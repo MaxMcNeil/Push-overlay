@@ -111,6 +111,31 @@ html.vis,html.vis body,.vis #root{background:transparent!important}
 .vis #cat{font-size:24px}
 .vis #num{background:rgba(3,12,18,.7);padding:6px 0}
 .vis #big .s,.vis #big .k{background:rgba(3,12,18,.7);display:inline-block;padding:4px 10px}
+/* LISIBILITÉ TÉLÉPHONE (22/12/2026) : le live est regardé sur un téléphone, souvent par des gens qui voient mal. Texte
+   GROS partout, jamais réduit sous 88 % ; au plus 3 faits par écran (le fait mis en avant + les suivants : les écrans du
+   dossier défilent toutes les 60–90 s, chaque fait passe donc en grand) ; sources : 2 noms au plus. */
+#top .wr{font-size:42px}
+#titre{font-size:76px;line-height:1.02}#titre.l{font-size:66px}#titre.xl{font-size:58px}
+#now{font-size:30px}
+#chiffre .v{font-size:116px}
+#chiffre{flex-direction:column;align-items:flex-start;gap:6px}
+html.ar #chiffre{align-items:flex-start}
+html.ar #chiffre .v{order:0}html.ar #chiffre .l{order:1}
+.fait.dim{opacity:1!important;color:#c9d6da}
+#chiffre .l{font-size:36px;line-height:1.15}
+.fait{font-size:46px;line-height:1.14;padding:12px 18px 12px 24px}
+.fait.on{font-size:52px}
+#stamp{font-size:30px}
+#src{font-size:30px;line-height:1.2}
+#bas{bottom:432px}
+#src{top:1498px}
+#tick{height:76px;top:1560px}
+#tick .lab{font-size:34px}
+#tick .run{font-size:42px;line-height:76px}
+#cat{font-size:34px}
+.vis #cat{font-size:30px}
+.vis #num b{font-size:50px}
+html.ar #tick .run{line-height:74px}
 /* ÉDITION ARABE (Gulf Think-Tank) : police arabe, lecture de droite à gauche, jamais d'espacement entre lettres (casse la liaison) */
 html.ar *{font-family:"CA",sans-serif!important;letter-spacing:0!important}
 html.ar #bas,html.ar #big,html.ar #src,html.ar .fait,html.ar #cd{direction:rtl;text-align:right}
@@ -122,7 +147,7 @@ html.ar #top .live span{right:auto;left:0}
 html.ar #tick .run{direction:rtl;text-align:right;line-height:56px}
 html.ar #big .t{font-size:92px;line-height:1.2}
 html.ar #stamp{transform:rotate(1.5deg);align-self:flex-end}
-html.ar #chiffre{flex-direction:row-reverse;justify-content:flex-end}
+html.ar #chiffre{flex-direction:column;justify-content:flex-start}
 </style>
 </head>
 <body>
@@ -185,11 +210,17 @@ window.init=async function(spec){
   const nb=(x)=>String(x||"").replace(/\s+([:;!?»])/g,"\u00a0$1").replace(/«\s+/g,"«\u00a0");   /* jamais « : » seul en début de ligne */
   if(dos){$("now").textContent=L.now;const T=$("titre");T.textContent=nb(s.titre);T.className=s.titre.length>60?"xl":s.titre.length>38?"l":"";
     $("chiffre").style.display=s.chiffre?"flex":"none";if(s.chiffre){$("chiffre").querySelector(".v").textContent=s.chiffre.valeur;$("chiffre").querySelector(".l").textContent=s.chiffre.libelle}
-    $("faits").innerHTML=(s.faits||[]).map((f,i)=>`<div class="fait${s.focus==null?"":i===s.focus?" on":" dim"}">${esc(f)}</div>`).join("");   /* écrans suivants d'un dossier : un fait mis en avant */$("faits").style.cssText="display:flex;flex-direction:column;gap:12px";
+    /* au plus 3 faits à l'écran : le fait mis en avant puis les suivants (lisibles sur un téléphone) */
+    const FA=(s.faits||[]).map((f,i)=>({f,i})),f0=s.focus==null?0:Math.max(0,Math.min(s.focus,FA.length-1));
+    const vis3=FA.length<=3?FA:[...FA.slice(f0),...FA.slice(0,f0)].slice(0,3).sort((a,b)=>a.i-b.i);
+    $("faits").innerHTML=vis3.map(({f,i})=>`<div class="fait${s.focus==null?"":i===s.focus?" on":" dim"}">${esc(f)}</div>`).join("");   /* écrans suivants d'un dossier : un fait mis en avant */$("faits").style.cssText="display:flex;flex-direction:column;gap:12px";
     const st=s.revendication?L.rev:s.rumeur?L.rum:s.unique===1?L.uni1:s.unique?L.uni2:"";$("stamp").style.display=st?"":"none";$("stamp").textContent=st;
-    $("src").textContent=(s.sources||[]).length?L.src+s.sources.map(x=>x.nom).slice(0,4).join(" · "):"";
+    $("src").textContent=(s.sources||[]).length?L.src+s.sources.map(x=>x.nom).slice(0,2).join(" · "):"";
     /* trop de texte : on réduit jusqu'à ce que tout tienne (jamais de débordement) */
-    await document.fonts.ready;const B=$("bas");let k=1;while(B.scrollHeight>B.clientHeight+1&&k>.6){k-=.04;B.style.zoom=k}
+    /* trop de texte : d'abord on retire des faits (jamais le fait mis en avant), puis on réduit — jamais sous 88 % */
+    await document.fonts.ready;const B=$("bas");const trop=()=>B.scrollHeight>B.clientHeight+1;
+    while(trop()){const d=[...$("faits").children].reverse().find(x=>!x.classList.contains("on"));if(!d||$("faits").children.length<=1)break;d.remove()}
+    let k=1;while(trop()&&k>.88){k-=.03;B.style.zoom=k}
   }else{
     $("big").querySelector(".k").textContent=L.k[s.type]||"";
     $("big").querySelector(".t").innerHTML=s.type==="cloture"?L.bye:L.prog;
