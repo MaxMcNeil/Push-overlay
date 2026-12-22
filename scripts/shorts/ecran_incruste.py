@@ -25,54 +25,65 @@ def _px(src, t, vf, n):
     return [raw[i:i + 3] for i in range(0, len(raw) - 2, 3)]
 
 
-# BANDE TITRE du live (PNG overlay OBS en haut, toujours affichée) : elle occupe le haut de l'image en permanence, donc
-# l'ancienne zone de contrôle (1,5 → 6 %) n'y voyait jamais de vert. Dans ce cas on contrôle les CÔTÉS du bandeau
-# « ANALYSE INDÉPENDANTE » des écrans War Room (10,5 → 14,5 % de la hauteur, 3–20 % et 80–97 % de la largeur : jamais
-# la tête). Sans bande titre (ancien live, ou vidéo déjà débarrassée de la bande) : l'ancienne zone, où tombe alors le bandeau.
+# BANDE TITRE du live (PNG overlay OBS, affichée tout le live) : sa place n'est PAS fixe — tu peux la monter, la descendre,
+# changer sa hauteur. On la MESURE sur chaque enregistrement (16 images) : la rangée de lignes non vertes, toujours
+# présente, en haut de l'image (entre 0 et 30 % de la hauteur). On retire tout ce qui est au-dessus de son bord bas.
+#   • bande jusqu'à 20 % de la hauteur : retirée (recadrage léger, même format) ;
+#   • plus bas : on ne recadre pas (ce serait couper ta tête), avertissement dans le résumé.
+# Contrôle de l'écran War Room (refuse un Short / une Première où il est resté affiché) dans une zone que la bande ne
+# couvre pas : côtés du bandeau « ANALYSE INDÉPENDANTE » (10,5 → 14,5 %) si la bande s'arrête avant ; sinon le bord gauche
+# du panneau du dossier (60 → 80 % de la hauteur, 4 → 14 % de la largeur). Sans bande : l'ancienne zone (1,5 → 6 %).
 _TITRE = {}
+TITRE_MAX = 0.20
 
 
 def bande(src, t):
     """Pixels de la zone de contrôle de l'écran du live."""
-    if titre(src) > 0:
+    T = titre(src)
+    if 0 < T <= 0.103:
         return _px(src, t, "split[a][b];[a]crop=iw*0.17:ih*0.04:iw*0.03:ih*0.105[g];[b]crop=iw*0.17:ih*0.04:iw*0.80:ih*0.105[d];"
                            "[g][d]hstack,scale=180:8", 180 * 8)
+    if T > 0.103 or T < 0:
+        return _px(src, t, "crop=iw*0.10:ih*0.20:iw*0.04:ih*0.60,scale=36:40", 36 * 40)
     return _px(src, t, "crop=iw:ih*0.045:0:ih*0.015,scale=180:8", 180 * 8)
 
 
 def _profil(src, t):
-    """Part de pixels NON verts par ligne, de 0 à 20 % de la hauteur (40 lignes)."""
-    px = _px(src, t, "crop=iw:ih*0.2:0:0,scale=90:40", 90 * 40)
+    """Part de pixels NON verts par ligne, de 0 à 30 % de la hauteur (60 lignes de 0,5 %)."""
+    px = _px(src, t, "crop=iw:ih*0.30:0:0,scale=90:60", 90 * 60)
     if not px:
         return None
-    return [sum(1 for p in px[r * 90:(r + 1) * 90] if not vert(p)) / 90 for r in range(40)]
+    return [sum(1 for p in px[r * 90:(r + 1) * 90] if not vert(p)) / 90 for r in range(60)]
 
 
 def titre(src):
-    """Hauteur (part de l'image, ex. 0.103) de la bande titre posée en haut pendant tout le live sur fond vert, 0 sinon.
-
-    Bande = lignes du haut NON vertes sur ≥ 80 % des images, avec du vert juste en dessous sur au moins 3 images
-    (preuve que c'est un live sur fond vert). Entre 4 et 14 % de la hauteur, sinon 0 (on ne touche à rien)."""
+    """Bord bas de la bande titre (part de la hauteur, ex. 0.109) ; 0 = pas de bande ; -1 = bande trop basse pour la retirer."""
     if src in _TITRE:
         return _TITRE[src]
     tot = duree(src)
     res = 0.0
     if tot > 0:
-        profils = [p for p in (_profil(src, tot * (i + 0.5) / 16) for i in range(16)) if p]
-        hauts = []
-        for p in profils:                      # par image : lignes du haut non vertes d'affilée, puis du vert juste dessous
-            bas = 0
-            while bas < 40 and p[bas] >= 0.6:
-                bas += 1
-            if 0 < bas < 38 and max(p[bas:bas + 2]) <= 0.15:
-                hauts.append(bas)
-        # la bande titre est TOUJOURS là ; les écrans War Room descendent plus bas → la plus petite hauteur, vue au moins 3 fois
-        if len(hauts) >= 3:
-            m = min(hauts)
-            if sum(1 for x in hauts if x <= m + 1) >= 3:
-                h = (m + 1) / 40 * 0.2
-                if 0.04 <= h <= 0.14:
-                    res = round(h + 0.004, 3)
+        bandes = []
+        for p in (_profil(src, tot * (i + 0.5) / 16) for i in range(16)):
+            if not p:
+                continue
+            r = 0
+            while r < 30 and p[r] < 0.6:          # la bande commence au plus à 15 % (au-dessus : ton fond vert)
+                r += 1
+            if r >= 30 or (r > 0 and max(p[:r]) > 0.15):
+                continue
+            e = r
+            while e < 60 and p[e] >= 0.6:
+                e += 1
+            # sous la bande : surtout du vert (ta tête peut y être, pas un écran plein) → live sur fond vert, bande mesurée
+            if e < 58 and max(p[e:e + 2]) <= 0.5 and min(p[e:e + 12]) <= 0.35:
+                bandes.append((r, e))
+        # la bande est TOUJOURS là, les écrans War Room descendent plus bas : la plus haute fin de bande, vue ≥ 3 fois
+        if len(bandes) >= 3:
+            m = min(e for _, e in bandes)
+            if sum(1 for _, e in bandes if e <= m + 1) >= 3:
+                h = round((m + 1) * 0.005 + 0.004, 3)
+                res = h if 0.03 <= h <= TITRE_MAX else (-1 if h > TITRE_MAX else 0.0)
     _TITRE[src] = res
     return res
 

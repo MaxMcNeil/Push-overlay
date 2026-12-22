@@ -90,6 +90,7 @@ console.log(`Source ${info.width}x${info.height}, ${info.duration.toFixed(0)} s 
 if (!vf && process.env.SHORTS_GARDER_BANDE_TITRE !== "1") {
   let T = 0;
   try { T = Number(execFileSync("python3", ["scripts/shorts/ecran_incruste.py", "--titre", src]).toString().trim()) || 0; } catch {}
+  if (T < 0) console.log("::warning::Bande titre du live posée trop bas (sous 20 % de la hauteur) : la retirer couperait ta tête → gardée dans les Shorts. Remonte-la dans OBS pour les prochains lives.");
   if (T > 0) {
     vf = `crop=trunc(iw*${(1 - T).toFixed(3)}/2)*2:trunc(ih*${(1 - T).toFixed(3)}/2)*2:(iw-ow)/2:trunc(ih*${T.toFixed(3)}),scale=${info.width}:${info.height}:flags=lanczos`;
     console.log(`Bande titre du live détectée en haut (${Math.round(T * 100)} % de la hauteur) : retirée des Shorts.`);
