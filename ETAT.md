@@ -5,9 +5,9 @@ Ce qui bloque, pourquoi, quand ça se débloque et quoi faire.
 <!-- workflows:start -->
 ## Workflows
 
-_Vérifié le 20/12/2026 à 23:24 (heure italienne), automatiquement à la fin de chacun de tes lancements (aucune exécution planifiée)._
+_Vérifié le 22/12/2026 à 20:46 (heure italienne), automatiquement à la fin de chacun de tes lancements (aucune exécution planifiée)._
 
-- ✅ **Build Video** : dernier lancement réussi (15/12 à 10:50) · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/49509928817)
+- ✅ **Build Video** : dernier lancement réussi (20/12 à 23:51) · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/50690587403)
 - ✅ **Debug Beauté (temporaire)** : dernier lancement réussi (20/12 à 00:17) · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/50552606246)
 - ✅ **Émission radio** : dernier lancement réussi (04/12 à 10:18) · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/47303946369)
 - ✅ **Faceless live arabic** : dernier lancement réussi (04/12 à 11:56) · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/47305270356)
@@ -18,10 +18,7 @@ _Vérifié le 20/12/2026 à 23:24 (heure italienne), automatiquement à la fin d
   - **Quoi faire** : se débloque demain à 9 h 01 (remise à zéro des quotas Google)
   - Message : `"message":"API rate limit exceeded",`
 - ✅ **Ranger les releases** : dernier lancement réussi (24/10 à 20:22) · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/40120369392)
-- ❌ **Video to Shorts** : dernier lancement en échec (20/12 à 23:24, failure), 2 échecs d'affilée — dernier succès le 19/12 à 22:30 · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/50664114353)
-  - **Cause** : YouTube bloque les serveurs de GitHub (vérification anti-robot) (étape « select → Récupérer la vidéo source (Release, Google Drive ou lien) »)
-  - **Quoi faire** : rien à corriger dans le code : contournement nécessaire (analyse par Gemini, téléphone, ou cookies d'un compte secondaire)
-  - Message : `yt-dlp : ERROR: [youtube] eFjfaHE8QoE: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ`
+- ℹ️ **Video to Shorts** : dernier lancement annulé (22/12 à 20:46) — à la main ou remplacé par un plus récent ; dernier succès le 19/12 à 22:30 · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/51139687184)
 - ✅ **War Room Golfe (Gulf Think-Tank, arabe)** : dernier lancement réussi (28/11 à 14:03) · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/46143462201)
 - ℹ️ **War Room visible (toi plein écran)** : dernier lancement annulé (25/11 à 08:02) — à la main ou remplacé par un plus récent · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/45563693994)
 - ❌ **War Room du jour** : dernier lancement en échec (13/12 à 14:09, failure), 2 échecs d'affilée — dernier succès le 12/12 à 14:24 · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/49106381269)
