@@ -37,6 +37,27 @@ const pays = (rtl || m.lang === "ar") ? (Array.isArray(m.pays) && m.pays.length 
 if (rtl || m.lang === "ar") console.log(pays.length ? `Drapeau(x) sur les miniatures : ${pays.join(", ")}` : "::warning::Aucun pays reconnu : miniatures sans drapeau.");
 const mots = texte.split(/\s+/); const fin = mots.length > 2 ? mots.splice(-Math.ceil(mots.length / 3)).join(" ") : "";
 const W = 1280, H = 720;
+// DRAPEAU INTÉGRÉ (demande du 22/12/2026 : « pas un drapeau parachuté ») : le vrai drapeau (dessin officiel, jamais redessiné),
+// qui flotte comme un tissu (ondulation + plis d'ombre et de lumière) et se fond dans l'image côté texte — comme sur les
+// habillages des chaînes d'info. Deux pays : deux drapeaux qui se rejoignent.
+const DIR_DRAP = path.resolve("assets/drapeaux");
+function drapeauIntegre(codes, side) {
+  const ok = (codes || []).filter((c) => existsSync(path.join(DIR_DRAP, `${c}.svg`))).slice(0, 2);
+  if (!ok.length) return "";
+  const w = ok.length === 2 ? 400 : 560, h = Math.round(w * 0.75);   // drapeaux 4:3 : jamais rognés (épée saoudienne entière)
+  const fondu = side === "right" ? "to left" : "to right";
+  const imgs = ok.map((c, i) => `<div class="dw" style="${side}:${i * (w - 60)}px;width:${w}px">
+<img src="${url(path.join(DIR_DRAP, `${c}.svg`))}" style="width:100%;height:100%;object-fit:fill;filter:url(#onde)">
+<div class="plis"></div></div>`).join("");
+  return `<svg width="0" height="0" style="position:absolute"><filter id="onde" x="-5%" y="-5%" width="110%" height="110%">
+<feTurbulence type="fractalNoise" baseFrequency="0.006 0.003" numOctaves="1" seed="4"/><feDisplacementMap in="SourceGraphic" scale="26" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+<style>.drap{position:absolute;top:0;${side}:0;width:${ok.length === 2 ? 2 * w - 60 : w}px;height:${h + 20}px;z-index:1;opacity:.95;
+  -webkit-mask-image:linear-gradient(${fondu},#000 0%,#000 78%,transparent 100%),linear-gradient(to bottom,#000 70%,transparent 100%);-webkit-mask-composite:source-in}
+.dw{position:absolute;top:-6px;height:${h}px;transform:perspective(900px) rotateY(${side === "right" ? "-" : ""}14deg) skewY(${side === "right" ? "" : "-"}3deg)}
+.plis{position:absolute;inset:0;mix-blend-mode:soft-light;background:repeating-linear-gradient(${side === "right" ? "100deg" : "80deg"},
+  rgba(255,255,255,.55) 0px,rgba(0,0,0,.0) 70px,rgba(0,0,0,.7) 140px,rgba(0,0,0,0) 210px,rgba(255,255,255,.55) 280px)}</style>
+<div class="drap">${imgs}</div>`;
+}
 const html = (img, live) => {
   const side = (rtl !== live) ? "right" : "left";              // direct : texte du côté opposé à la première
   const deg = side === "right" ? "270deg" : "90deg";
@@ -45,9 +66,9 @@ const html = (img, live) => {
 html,body{margin:0;width:${W}px;height:${H}px;overflow:hidden;background:#071022}
 .bg{position:absolute;inset:0;background:#0b1a33 url("${img ? url(img) : ""}") center/cover no-repeat;filter:saturate(1.2) contrast(1.1)}
 ${!img ? `.bg{background:radial-gradient(ellipse at ${side === "right" ? "25%" : "75%"} 50%,${fondCouleur} 0%,#081226 62%,#03060d 100%)}` : ""}
-.sh{position:absolute;inset:0;background:linear-gradient(${deg},rgba(4,8,18,.88) 0%,rgba(4,8,18,.62) 42%,rgba(4,8,18,0) 70%)}
+.sh{position:absolute;inset:0;z-index:0;background:linear-gradient(${deg},rgba(4,8,18,.88) 0%,rgba(4,8,18,.62) 42%,rgba(4,8,18,0) 70%)}
 .vg{position:absolute;inset:0;box-shadow:inset 0 0 140px rgba(0,0,0,.55)}
-.t{position:absolute;${side}:46px;width:${Math.round(W * 0.58)}px;top:${pays.length ? 190 : 70}px;bottom:${m.logo && existsSync(m.logo) ? 120 : 50}px;display:flex;flex-direction:column;justify-content:center;
+.t{z-index:5;position:absolute;${side}:46px;width:${Math.round(W * 0.58)}px;top:${pays.length ? 300 : 70}px;bottom:${m.logo && existsSync(m.logo) ? 120 : 50}px;display:flex;flex-direction:column;justify-content:center;
   font-family:"Cairo",sans-serif;font-weight:800;color:#fff;line-height:1.12;text-shadow:0 6px 18px rgba(0,0,0,.85);-webkit-text-stroke:5px #000;paint-order:stroke fill;text-align:${side}}
 .t b{color:#ffcc33;display:block}
 .logo{position:absolute;bottom:24px;${side}:28px;height:84px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.8))}
@@ -56,7 +77,7 @@ ${!img ? `.bg{background:radial-gradient(ellipse at ${side === "right" ? "25%" :
 .live i{width:18px;height:18px;border-radius:50%;background:#fff;display:inline-block}
 </style></head><body><div class="bg"></div><div class="sh"></div><div class="vg"></div>${m.logo && existsSync(m.logo) ? `<img class="logo" src="${url(m.logo)}">` : ""}
 
-${htmlDrapeaux(pays, { cote: side, largeur: 170, haut: 30 })}
+${drapeauIntegre(pays, side)}
 <div class="t" id="t">${esc(mots.join(" "))}${fin ? `<b>${esc(fin)}</b>` : ""}</div>
 <script>window.fit=async()=>{await document.fonts.ready;const t=document.getElementById("t");let s=150;
 t.style.fontSize=s+"px";while((t.scrollHeight>t.clientHeight||t.scrollWidth>t.clientWidth)&&s>48){s-=4;t.style.fontSize=s+"px";}return s;}</script></body></html>`;
@@ -84,15 +105,16 @@ async function imageIA(sujetCote, variante) {
   const titre = (meta.match(/^Titre:\s*(.+)$/m) || [])[1] || "";
   const desc = (meta.split(/^Description :\s*$/m)[1] || "").split(/\n\s*\n/)[0].slice(0, 700);
   const lieu = pays.map((c) => NOMS[c]).filter(Boolean).join(" and ");
-  const prompt = `Create a photorealistic, cinematic, dramatic news-photo style image for a YouTube thumbnail (16:9).
+  const prompt = `Create an image that looks like a REAL PHOTOGRAPH taken by a press photojournalist (Reuters / AFP style) for a YouTube thumbnail (16:9).
+It must NOT look AI-generated: real camera, natural light, real textures, natural skin, slight film grain, imperfect real-world details, no plastic or glossy look, no over-saturated colors, no fantasy.
 It must clearly SHOW the core event of this story, so that a viewer understands the subject at first sight:
 TITLE: ${titre}
 HOOK: ${texte}
 STORY: ${desc}
-${lieu ? `Setting: ${lieu} (local landscape, clothing, architecture, light).` : ""}
+${lieu ? `The country must be recognizable at first sight: ${lieu}. Integrate a real, recognizable visual cue of this country that fits the story (its typical landscape, its famous skyline or landmark seen in the background, local clothing such as thobe and shemagh, local architecture, local license plates without readable text).` : ""}
 ${variante ? "Use a different camera angle and moment of the story than a typical first shot (closer, more intense)." : ""}
 Composition: the main subject fills the ${sujetCote} half of the frame, sharp and well lit; the other half is darker and simpler (out-of-focus background) because large text will be added there later.
-STRICT RULES: no text, no letters, no numbers, no logos, no watermark, no flags. No real or recognizable person, no king, ruler, prince or politician: people, if any, are anonymous (seen from behind, in shadow, or faces not identifiable). No religious symbols, no mosque, no holy book. Not gory: suggest shock without blood or wounds. High contrast, vivid but natural colors, emotional, eye-catching.`;
+STRICT RULES: no text, no letters, no numbers, no logos, no watermark, no flags. No real or recognizable person, no king, ruler, prince or politician: people, if any, are anonymous (seen from behind, in shadow, or faces not identifiable). No religious symbols, no mosque, no holy book. Not gory: suggest shock without blood or wounds. Strong but natural contrast, emotional, eye-catching.`;
   let noms = [];
   try {
     const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": key }, signal: AbortSignal.timeout(20000) });
