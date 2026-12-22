@@ -63,6 +63,14 @@ try {
 } catch { /* format inconnu : comportement habituel */ }
 const viaMontage = vertical && !ar && (process.env.REPORTAGES_VIA_MONTAGE || "oui") !== "non";
 if (viaMontage) console.log("Live vertical (fr) : reportages coupés tels quels pour la chaîne fond vert → Montage horizontal → Première.");
+// passages HORS DOSSIER (réponses aux commentaires, bloc relu) repérés par depuis-script.mjs : retirés de la vidéo
+// (coupe nette sur une pause, son et image ensemble). Rien à retirer → exactement la coupe habituelle.
+function selecteurs(x) {
+  const c = (x.coupes || []).map(([p, q]) => [Math.max(0, p - x.start), q - x.start]).filter(([p, q]) => q > p && q > 0 && p < x.end - x.start);
+  if (!c.length) return null;
+  const e = c.map(([p, q]) => `between(t,${p.toFixed(3)},${q.toFixed(3)})`).join("+");
+  return { v: `select='not(${e})',setpts=N/FRAME_RATE/TB`, a: `aselect='not(${e})',asetpts=N/SR/TB`, retire: c.reduce((t, [p, q]) => t + q - p, 0), n: c.length };
+}
 let ok = 0;
 for (const x of R.reportages) {
   if (viaMontage) {
@@ -85,9 +93,11 @@ for (const x of R.reportages) {
           continue;
         }
       } catch { /* contrôle facultatif */ }
-      const d = x.end - x.start;
+      const S = selecteurs(x), d = x.end - x.start - (S?.retire || 0);   // -t après -i = durée de SORTIE (après retraits)
+      if (S) console.log(`  (reportage ${x.id} : ${S.n} passage(s) hors dossier retiré(s), ${Math.round(S.retire)} s)`);
       execFileSync("ffmpeg", ["-y", "-v", "error", "-ss", x.start.toFixed(3), "-i", src, "-t", d.toFixed(3), "-map", "0:v:0", "-map", "0:a:0?",
-        "-af", `afade=t=in:d=0.3,afade=t=out:st=${Math.max(0, d - 0.4).toFixed(3)}:d=0.4`,
+        ...(S ? ["-vf", S.v] : []),
+        "-af", `${S ? S.a + "," : ""}afade=t=in:d=0.3,afade=t=out:st=${Math.max(0, d - 0.4).toFixed(3)}:d=0.4`,
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", `${base}.mp4`], { stdio: "inherit" });
       x.fichier = path.basename(`${base}.mp4`);
       x.via_montage = true;
@@ -101,12 +111,13 @@ for (const x of R.reportages) {
   const base = `${OUT}/reportage-${x.id}-${slug(x.titre)}`;
   try {
     // -ss avant -i + ré-encodage : coupe précise et rapide même dans un live de plusieurs heures ; fondus son 0,3 s
-    const d = x.end - x.start;
+    const S = selecteurs(x), d = x.end - x.start - (S?.retire || 0);   // -t après -i = durée de SORTIE (après retraits)
+    if (S) console.log(`  (reportage ${x.id} : ${S.n} passage(s) hors dossier retiré(s), ${Math.round(S.retire)} s)`);
     // reportage toujours HORIZONTAL 1920×1080 : live vertical → image entière au centre, côtés remplis par la même image floutée
-    const fc = `[0:v]split[a][b];[a]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,boxblur=40:6,eq=brightness=-0.18:saturation=0.8[bg];` +
+    const fc = `[0:v]${S ? S.v + "," : ""}split[a][b];[a]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,boxblur=40:6,eq=brightness=-0.18:saturation=0.8[bg];` +
       `[b]scale=1920:1080:force_original_aspect_ratio=decrease,scale=trunc(iw/2)*2:trunc(ih/2)*2[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1,format=yuv420p[v]`;
     execFileSync("ffmpeg", ["-y", "-v", "error", "-ss", x.start.toFixed(3), "-i", src, "-t", d.toFixed(3), "-filter_complex", fc, "-map", "[v]", "-map", "0:a:0?",
-      "-af", `afade=t=in:d=0.3,afade=t=out:st=${Math.max(0, d - 0.4).toFixed(3)}:d=0.4`,
+      "-af", `${S ? S.a + "," : ""}afade=t=in:d=0.3,afade=t=out:st=${Math.max(0, d - 0.4).toFixed(3)}:d=0.4`,
       "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", `${base}.mp4`], { stdio: "inherit" });
     // fr : TON portrait (pris pendant un silence, de face, regard caméra) ; ar : jamais ta photo
     let portrait = null;
