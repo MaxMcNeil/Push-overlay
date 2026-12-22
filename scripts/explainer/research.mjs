@@ -276,6 +276,7 @@ async function main() {
     console.log(`  ${k + 1}. ${m.sujet} : ${m.videos.length} vidéo(s) (${m.videos.filter((v) => v.passage).length} avec passage), ${m.articles.length} article(s), ${m.photos.length} photo(s)`);
   }
   writeFileSync(path.join(OUT, FILE), render(list, { lang, yt: ytKeys().length > 0, duree: Number(tr.duration) || 0 }) + "\n");
+  writeFileSync(path.join(OUT, "recherche.json"), JSON.stringify({ lang, moments: list }, null, 1));   // pour l'ajout automatique au montage
   console.log(`✔ ${path.join(OUT, FILE)}`);
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) main().catch((e) => {
