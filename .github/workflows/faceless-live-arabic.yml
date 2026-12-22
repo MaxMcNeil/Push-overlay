@@ -63,7 +63,7 @@ on:
         options: [tout, sans ouverture choc, sans rythme, écoutez seulement, aucun]
         default: tout
       recherche:
-        description: "🔎 Recherche d'illustrations : oui = AJOUTÉES AUTOMATIQUEMENT au montage (photos de presse vérifiées + passages YouTube exacts quand YouTube laisse télécharger ; le reste dans la liste « 🔎 RECHERCHE ») · seule = la liste SEULEMENT, pas de vidéo (pour filmer tes captures avant) · non = rien"
+        description: "🔎 Recherche d'illustrations : oui = photos de presse vérifiées AJOUTÉES AUTOMATIQUEMENT au montage (+ liste « 🔎 RECHERCHE » des passages YouTube exacts) · seule = la liste SEULEMENT, pas de vidéo (pour filmer tes captures avant) · non = rien"
         type: choice
         options: [oui, seule, non]
         default: oui
@@ -190,7 +190,7 @@ jobs:
       # Autre adresse internet pour YouTube, sans proxy ni cookies : Cloudflare WARP (gratuit, sans compte), en mode
       # « proxy local » : seul yt-dlp passe par là (Google Drive et GitHub restent en direct). Jamais bloquant.
       - name: Changer d'adresse internet pour YouTube (Cloudflare WARP) — automatique, jamais bloquant
-        if: inputs.recherche == 'oui'
+        if: inputs.recherche == 'oui' && vars.FACELESS_EXTRAITS_YOUTUBE == 'oui'
         continue-on-error: true
         timeout-minutes: 6
         run: |
@@ -247,6 +247,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VOIX_TAG: ${{ steps.src.outputs.tag }}
+          FACELESS_EXTRAITS_YOUTUBE: ${{ vars.FACELESS_EXTRAITS_YOUTUBE }}
         run: |
           pip install -q --break-system-packages -U yt-dlp 2>/dev/null || pip install -q -U yt-dlp || true
           node scripts/explainer/auto-medias.mjs

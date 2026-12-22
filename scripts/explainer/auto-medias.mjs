@@ -11,7 +11,10 @@ import { existsSync, readFileSync, readdirSync, mkdirSync, copyFileSync, statSyn
 import { spawnSync } from "child_process";
 import path from "path";
 
-const R = "output/research", MAX_CLIPS = Number(process.env.AUTO_CLIPS || 4), CLIP_MAX = Number(process.env.AUTO_CLIP_MAX || 14);
+// Passages YouTube DANS la vidéo : désactivés par défaut (chaîne monétisée : un extrait d'une autre chaîne peut être
+// revendiqué par Content ID et ses revenus partir ailleurs). Les activer : variable du dépôt FACELESS_EXTRAITS_YOUTUBE = oui.
+const EXTRAITS = String(process.env.FACELESS_EXTRAITS_YOUTUBE || "").toLowerCase() === "oui";
+const R = "output/research", MAX_CLIPS = EXTRAITS ? Number(process.env.AUTO_CLIPS || 4) : 0, CLIP_MAX = Number(process.env.AUTO_CLIP_MAX || 14);
 const BUDGET = Date.now() + Number(process.env.AUTO_BUDGET_S || 420) * 1000;
 const slug = (s) => String(s || "").normalize("NFD").replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-").slice(0, 40) || "source";
 const resume = [];
@@ -55,7 +58,8 @@ function telecharge(id, a, b, dest) {
 }
 let nV = 0;
 const refuses = [];
-if (cands.length && spawnSync("python3", ["-m", "yt_dlp", "--version"]).status === 0) {
+if (!EXTRAITS) resume.push(`- 🎬 passages YouTube : ${cands.length} trouvé(s), laissés dans la liste 🔎 RECHERCHE (pas dans la vidéo : risque Content ID sur une chaîne monétisée — variable FACELESS_EXTRAITS_YOUTUBE = oui pour les ajouter)`);
+else if (cands.length && spawnSync("python3", ["-m", "yt_dlp", "--version"]).status === 0) {
   mkdirSync("input/clips", { recursive: true });
   for (const { m, v } of cands) {
     if (nV >= MAX_CLIPS || Date.now() > BUDGET) break;
