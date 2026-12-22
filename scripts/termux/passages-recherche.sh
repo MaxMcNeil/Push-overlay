@@ -32,7 +32,7 @@ done
 # les photos de presse vérifiées de la recherche repartent avec (la relance ne refait pas de recherche)
 gh release download out-recherche -R "$REPO" -p "*.jpg" -p "*.jpeg" -p "*.png" -p "*.webp" -D "$T" 2>/dev/null || true
 TAG="passages-$(date +%Y%m%d-%H%M)"
-gh release create "$TAG" -R "$REPO" --prerelease --title "🎬 Passages YouTube récupérés par le téléphone" --notes "Pour la voix ${VOIX:-?}" "$T"/*.mp4 >/dev/null \
+gh release create "$TAG" -R "$REPO" --prerelease --title "🎬 Passages YouTube récupérés par le téléphone" --notes "Pour la voix ${VOIX:-?}" "$T"/*.mp4 $(ls "$T"/*.jpg "$T"/*.jpeg "$T"/*.png "$T"/*.webp 2>/dev/null) >/dev/null \
   || { echo "✗ Dépôt sur GitHub impossible (connexion ?) : relance la ligne."; exit 1; }
 gh api "repos/$REPO/actions/workflows/faceless-live-arabic.yml/dispatches" -f ref=main ${VOIX:+-f "inputs[source]=$VOIX"} \
   -f "inputs[photos]=$TAG" -f "inputs[recherche]=non" >/dev/null \
