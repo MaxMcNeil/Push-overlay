@@ -63,7 +63,7 @@ on:
         options: [tout, sans ouverture choc, sans rythme, écoutez seulement, aucun]
         default: tout
       recherche:
-        description: "🔎 LISTE D'ILLUSTRATIONS À PRÉPARER TOI-MÊME (release « 🔎 RECHERCHE ») : vidéos YouTube avec le passage exact à filmer en capture d'écran, articles de presse, photos de presse — le montage ne les ajoute pas tout seul. oui = la liste + la vidéo · seule = la liste SEULEMENT (prépare tes captures, puis relance avec) · non = pas de liste"
+        description: "🔎 Recherche d'illustrations : oui = AJOUTÉES AUTOMATIQUEMENT au montage (photos de presse vérifiées + passages YouTube exacts quand YouTube laisse télécharger ; le reste dans la liste « 🔎 RECHERCHE ») · seule = la liste SEULEMENT, pas de vidéo (pour filmer tes captures avant) · non = rien"
         type: choice
         options: [oui, seule, non]
         default: oui
@@ -187,6 +187,31 @@ jobs:
           node scripts/explainer/transcript-fourni.mjs || node scripts/transcribe.mjs
         timeout-minutes: 240
 
+      # Autre adresse internet pour YouTube, sans proxy ni cookies : Cloudflare WARP (gratuit, sans compte), en mode
+      # « proxy local » : seul yt-dlp passe par là (Google Drive et GitHub restent en direct). Jamais bloquant.
+      - name: Changer d'adresse internet pour YouTube (Cloudflare WARP) — automatique, jamais bloquant
+        if: inputs.recherche == 'oui'
+        continue-on-error: true
+        timeout-minutes: 6
+        run: |
+          set -o pipefail
+          K=/usr/share/keyrings/cloudflare-warp-archive-keyring.gpg
+          curl -fsSL --retry 3 https://pkg.cloudflareclient.com/pubkey.gpg | sudo gpg --yes --dearmor --output "$K"
+          echo "deb [signed-by=$K] https://pkg.cloudflareclient.com/ $(lsb_release -cs) main" | sudo tee /etc/apt/sources.list.d/cloudflare-client.list >/dev/null
+          sudo timeout 120 apt-get update -qq -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/cloudflare-client.list -o Dir::Etc::sourceparts=- || true
+          sudo timeout 180 apt-get install -y -qq --no-install-recommends cloudflare-warp
+          for i in 1 2 3 4 5; do warp-cli --accept-tos status >/dev/null 2>&1 && break; sleep 3; done
+          warp-cli --accept-tos registration new >/dev/null 2>&1 || warp-cli --accept-tos register >/dev/null 2>&1 || true
+          warp-cli --accept-tos mode proxy >/dev/null 2>&1 || warp-cli --accept-tos set-mode proxy >/dev/null 2>&1 || true
+          warp-cli --accept-tos connect >/dev/null 2>&1 || true
+          for i in $(seq 1 15); do
+            if curl -s --max-time 10 -x socks5h://127.0.0.1:40000 https://www.cloudflare.com/cdn-cgi/trace | grep -q '^warp=on'; then
+              echo "WARP_PROXY=socks5://127.0.0.1:40000" >> "$GITHUB_ENV"; echo "Cloudflare WARP : prêt (YouTube voit une autre adresse)"; exit 0
+            fi
+            sleep 2
+          done
+          echo "::notice::Cloudflare WARP indisponible ce lancement : les autres contournements restent utilisés"
+
       # « download search pour montages.txt » : vidéos YouTube (+ passage précis à filmer), presse (liens), photos de presse
       # (jamais Wikipédia / Wikimedia). Jamais bloquant : une recherche en panne n'empêche pas le montage.
       - name: Recherche pour le montage (vidéos à filmer, presse, photos libres)
@@ -212,6 +237,19 @@ jobs:
               "$F#download search pour montages.txt" "${PH[@]}" && break
             sleep $((i * 10)); gh release delete out-recherche --repo "$REPO" -y --cleanup-tag >/dev/null 2>&1 || true
           done
+
+      # La recherche va DANS le montage : photos de presse vérifiées + passages YouTube exacts (téléchargés si YouTube le
+      # permet, sinon laissés dans la liste pour une capture à la main). Jamais bloquant.
+      - name: Ajouter la recherche au montage (photos vérifiées + passages vidéo)
+        if: inputs.recherche == 'oui' && steps.recherche.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 12
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VOIX_TAG: ${{ steps.src.outputs.tag }}
+        run: |
+          pip install -q --break-system-packages -U yt-dlp 2>/dev/null || pip install -q -U yt-dlp || true
+          node scripts/explainer/auto-medias.mjs
 
       - name: Recherche seule terminée
         if: inputs.recherche == 'seule'
