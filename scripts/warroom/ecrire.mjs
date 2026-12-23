@@ -1126,6 +1126,8 @@ const INSTITUTIONS = new Set(("france allemagne italie espagne belgique suisse r
   + "élysée matignon bercy sénat assemblée nationale conseil constitutionnel conseil d'état cour des comptes gouvernement président ministre "
   + "occident occidentaux kremlin maison blanche pentagone golfe moyen-orient afrique asie méditerranée cac nasdaq wall street "
   + "macron trump poutine zelensky netanyahou erdogan biden").split(/\s+/));   // chefs d'État dont on analyse les DÉCISIONS (jamais une accusation : voir ACCUSATION)
+// faux équilibre de plateau télé, renvois au « sommaire » : refusés (essai du 23/12 : « D'un côté… De l'autre côté… », « dossier numéro trois »)
+const TIEDE = /\b(d'un côté|de l'autre côté|les observateurs|de nombreux analystes|pour de nombreux analystes|dossier (numéro|n°)\s*\S+|du sommaire|de ce sommaire)\b/i;
 const ACCUSATION = /\b(coupables?|corrompus?|criminels?|escrocs?|menteurs?|voleurs?|assassins?|mafieux|pourris?|traîtres?)\b/i;
 async function analyseStrategique(dossiers) {
   if (String(process.env.WARROOM_ANALYSE || "oui").toLowerCase() === "non" || dossiers.length === 0) return;
@@ -1134,7 +1136,7 @@ async function analyseStrategique(dossiers) {
   const an = new Date().getFullYear();
   const sommaire = dossiers.map((d, i) => `[${i + 1}] ${d.titre} — ${phrases(d.texte).slice(0, 3).join(" ").slice(0, 400)}`).join("\n");
   const phraseOk = (p) => {
-    if (NOUS.test(p) || QUEMANDE.test(p) || ACCUSATION.test(p)) return false;
+    if (NOUS.test(p) || QUEMANDE.test(p) || ACCUSATION.test(p) || TIEDE.test(p)) return false;
     if (!chiffres(p).every((n) => srcN.has(n) || (/^(1[5-9]|20)\d\d$/.test(n) && Number(n) < an))) return false;   // années passées : précédents
     // PRÉCÉDENT HISTORIQUE daté (au moins 2 ans) : ses noms propres sont permis (« En 1995, le plan Juppé… ») — c'est l'histoire, pas une accusation
     if ((chiffres(p).some((n) => /^(1[5-9]|20)\d\d$/.test(n) && Number(n) <= an - 2))) return true;
@@ -1158,7 +1160,10 @@ Contenu (tout ce qui s'applique) :
 - UN PRÉCÉDENT HISTORIQUE réel et connu (date, ce qui s'est passé, comment ça a fini) seulement si tu en es CERTAIN ;
 - LA PROJECTION qui inquiète : ce qui risque d'arriver, l'échéance, ce que personne ne fera — présentée comme TON analyse (« je pense »,
   « regardez bien », « vous allez voir »), jamais comme un fait.
-INTERDIT : tout chiffre, nom de personne, date récente ou événement qui n'est PAS dans le dossier ou le sommaire ; accuser une personne
+INTERDIT : le faux équilibre de plateau télé (« d'un côté… de l'autre », « les observateurs », « de nombreux analystes », « les
+critiques et les institutions ») — tu PRENDS POSITION, comme la chaîne ; parler d'un « dossier numéro X » ou du « sommaire » (nomme
+l'autre affaire par ce qu'elle est : « comme ce condamné libéré parce que la justice a répondu trop tard ») ;
+tout chiffre, nom de personne, date récente ou événement qui n'est PAS dans le dossier ou le sommaire ; accuser une personne
 (« coupable », « corrompu », « menteur »…) — vise les décisions, les institutions, le système ; « nous / notre / nos » ; le style livresque
 ou de présentateur télé ; répéter les faits du dossier ; une question finale (elle existe déjà).${GOLFE ? `
 CHAÎNE DU GOLFE : jamais d'attaque contre la personne d'un souverain du Golfe ni de sa famille ; l'islam et les symboles religieux sont
@@ -1181,13 +1186,20 @@ ${d.texte}`, { maxTokens: 1800, temperature: 0.75, depart: i % 3 });
   }
   log(`  🧠 analyse stratégique : ${n}/${dossiers.length} dossier(s) enrichi(s) (à qui ça profite, géopolitique, corrélations, projection)`);
 }
+// phrases de remplissage de présentateur, qui n'apprennent rien (« Pour comprendre…, il faut d'abord… », « Mon indignation est totale »)
+const REMPLISSAGE = /^(?:pour (?:comprendre|mesurer|appréhender|saisir)[^.!?]{0,90}, il (?:faut|convient)[^.!?]*[.!?]|mon indignation est totale[^.!?]*[.!?]|vous avez bien entendu\.?)$/i;
+function sansRemplissage(t) {
+  const ps = phrases(t), out = ps.filter((p, i) => !(REMPLISSAGE.test(p.trim()) && !(i > 0 && /[0-9]/.test(ps[i - 1]) && /^vous avez/i.test(p))));
+  return out.length >= ps.length * 0.8 ? out.join(" ") : t;
+}
 async function enFeu(dossiers) {
   if (String(process.env.WARROOM_FEU || "oui").toLowerCase() === "non") return;
   let n = 0;
   for (const d of dossiers) {
     if (reste() < 8 * 60e3) break;
     const avant = d.texte;
-    try {
+    let retour = "";
+    for (let essai = 0; essai < 2; essai++) try {
       const j = await ia(`Tu es le présentateur de « ${ED.chaine} », un live YouTube d'actualité CHOC. Réponds en JSON valide.`,
         `Redis ce dossier À L'ORAL, comme tu le dis face caméra à ton public — PAS comme un article, PAS comme une chronique télé.
 LANGAGE COURANT (règle de la chaîne, toutes langues) : parle comme quelqu'un qui raconte l'affaire, en colère, à des gens chez lui — les mots de tous les jours, PAS le phrasé d'un présentateur de JT, d'un éditorialiste ni d'un livre. Interdit : « il convient de », « en effet », « par ailleurs », « d'autre part », « de plus », « en outre », « appréhender », « disséquer », « force est de constater », « mérite d'être souligné », les tournures administratives.
@@ -1203,7 +1215,7 @@ FAITS VERROUILLÉS (protection juridique, NON NÉGOCIABLE) : garde TOUS les fait
 date, lieu, citation ou détail qui n'est pas déjà dans le texte ci-dessous ; les citations « … » restent mot pour mot ; les
 attributions (« selon X », « d'après X ») et le conditionnel restent ; une personne non condamnée reste « soupçonnée », « mise en
 examen », « accusée » ; une info d'une seule source reste annoncée comme non confirmée. Garde la question finale au public.
-Longueur : la même (±10 %).
+Longueur : la même (±10 %) — ne raccourcis pas.${retour}
 Réponds : {"texte": "…"}
 
 TEXTE VÉRIFIÉ :
@@ -1212,17 +1224,22 @@ ${avant}`, { maxTokens: 3000, temperature: 0.7, depart: n % 3 });
       const motsA = avant.split(/\s+/).length, motsT = t.split(/\s+/).length;
       const nA = new Set(chiffres(avant)), pA = nomsPropres(avant), avantMin = avant.toLowerCase();
       const raisons = [];
-      if (motsT < motsA * 0.8) raisons.push(`trop court (${motsT}/${motsA} mots)`);
+      if (motsT < motsA * 0.7) raisons.push(`trop court (${motsT}/${motsA} mots)`);
       const cN = chiffres(t).filter((x) => !nA.has(x)); if (cN.length) raisons.push(`chiffre(s) ajouté(s) : ${cN.join(", ")}`);
       const pN = [...nomsPropres(t)].filter((w) => !pA.has(w) && !avantMin.includes(w) && !MAJ_COURANTES.has(w)); if (pN.length) raisons.push(`nom(s) ajouté(s) : ${pN.slice(0, 4).join(", ")}`);
       const qN = guillemets(t).filter((q) => !avant.replace(/\s+/g, " ").includes(q)); if (qN.length) raisons.push("citation modifiée");
       const attrib = (x) => (x.match(/\b(selon|d'après|aurait|auraient|soupçonn|mis en examen|mise en examen|présumé|non confirm)/gi) || []).length;
-      if (attrib(t) < attrib(avant) * 0.7) raisons.push("attributions / conditionnels perdus");
+      if (attrib(t) < Math.min(attrib(avant) * 0.6, attrib(avant) - 1)) raisons.push("attributions / conditionnels perdus");
       if (NOUS.test(t) || QUEMANDE.test(t)) raisons.push("« nous » ou appel au like");
-      if (raisons.length) { log(`    🔥 ${d.titre} : version orale refusée (${raisons.join(" ; ")}) → version vérifiée gardée`); continue; }
+      if (raisons.length) {
+        log(`    🔥 ${d.titre} : version orale refusée (${raisons.join(" ; ")})${essai ? " → version vérifiée gardée" : " → 2e essai"}`);
+        retour = `\nTA VERSION PRÉCÉDENTE A ÉTÉ REFUSÉE : ${raisons.join(" ; ")}. Corrige exactement ça (garde les citations « … » MOT POUR MOT, garde chaque « selon… » et chaque conditionnel, garde la longueur).`;
+        continue;
+      }
       d.texte = t; n++;
-      log(`    🔥 ${d.titre} : redit à l'oral (${motsA} → ${motsT} mots, tournures livresques : ${(avant.match(LIVRESQUE) || []).length} → ${(t.match(LIVRESQUE) || []).length})`);
-    } catch (e) { log(`    🔥 ${d.titre} : passe orale impossible (${String(e.message).slice(0, 80)}) → version vérifiée gardée`); }
+      log(`    🔥 ${d.titre} : redit à l'oral${essai ? " (2e essai)" : ""} (${motsA} → ${motsT} mots, tournures livresques : ${(avant.match(LIVRESQUE) || []).length} → ${(t.match(LIVRESQUE) || []).length})`);
+      break;
+    } catch (e) { log(`    🔥 ${d.titre} : passe orale impossible (${String(e.message).slice(0, 80)}) → version vérifiée gardée`); break; }
   }
   log(`  🔥 passe orale « feu » : ${n}/${dossiers.length} dossier(s) redit(s) dans le style de la chaîne`);
 }
@@ -1848,6 +1865,7 @@ async function main() {
   await relire(dossiers);
   await analyseStrategique(dossiers);
   await enFeu(dossiers);
+  for (const d of dossiers) d.texte = sansRemplissage(d.texte);
   const hab = await habiller(dossiers);
   // relecture de la langue de l'habillage (ouverture, transitions, clôture) : mêmes règles, sans recherche de doublons
   const pseudo = [{ titre: "OUVERTURE", texte: hab.ouverture, sources: [] }, ...hab.transitions.map((x, i) => ({ titre: `TRANSITION ${i}`, texte: x, sources: [] })), { titre: "CLÔTURE", texte: hab.cloture, sources: [] }];
