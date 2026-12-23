@@ -194,16 +194,17 @@ jobs:
           path: |
             ~/demucs-venv
             ~/.cache/torch/hub/checkpoints
-          key: demucs-v2-${{ runner.os }}-py312   # v2 (23/12/2026) : + modèle fin htdemucs_ft gardé en cache
+            ~/.cache/ecapa
+          key: demucs-v3-${{ runner.os }}-py312   # v3 (23/12/2026) : + htdemucs_ft + SpeechBrain (empreinte vocale, retrait du chant)
 
       - name: Supprimer la musique de fond (droits d'auteur)
         timeout-minutes: 75
         run: |
-          if [ ! -x ~/demucs-venv/bin/python ] || ! ~/demucs-venv/bin/python -c "import demucs, torch" 2>/dev/null; then
+          if [ ! -x ~/demucs-venv/bin/python ] || ! ~/demucs-venv/bin/python -c "import demucs, torch, speechbrain" 2>/dev/null; then
             rm -rf ~/demucs-venv && python3 -m venv ~/demucs-venv
             for i in 1 2 3; do
               ~/demucs-venv/bin/pip install -q torch==2.5.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cpu \
-                && ~/demucs-venv/bin/pip install -q demucs==4.0.1 soundfile numpy && break
+                && ~/demucs-venv/bin/pip install -q demucs==4.0.1 soundfile numpy speechbrain==1.0.3 && break
               echo "installation de Demucs : nouvel essai dans 15 s"; sleep 15
             done
           fi
