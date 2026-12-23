@@ -41,6 +41,9 @@ concurrency:
 
 env:
   GEMINI_PAYANTE: ${{ secrets.GEMINI_PAYANTE }}   # clé Gemini payante : si présente, seule clé IA utilisée
+  # modèle Gemini des War Rooms : vide = le dernier Flash (alias gemini-flash-latest). Essai d'un autre, en une ligne Termux :
+  # gh variable set WARROOM_MODELE -b gemini-2.5-flash -R MaxMcNeil/Push-overlay  (retour : gh variable delete WARROOM_MODELE …)
+  GEMINI_MODEL: ${{ vars.WARROOM_MODELE }}
   IA_MODE: ${{ vars.IA_MODE }}                      # « gratuit » = ignorer la clé payante
   # CLÉS DÉDIÉES à la War Room (facultatives) : secrets WARROOM_GEMINI_API_KEY et WARROOM_GROQ_API_KEY (une ou plusieurs clés,
   # séparées par des virgules). Si une clé dédiée existe, c'est la SEULE utilisée ici pour ce fournisseur : les quotas de Faceless,

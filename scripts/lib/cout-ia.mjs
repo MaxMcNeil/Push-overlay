@@ -9,6 +9,9 @@ import { appendFileSync, writeFileSync, existsSync, readFileSync } from "fs";
 // tarifs Gemini payants, $ par million de jetons (ai.google.dev/gemini-api/docs/pricing, 04/12/2026) — sortie = réflexion comprise
 export const TARIFS = {
   "gemini-3.5-flash": [1.5, 9], "gemini-3-flash": [0.5, 3], "gemini-3.1-flash-lite": [0.25, 1.5],
+  // tarifs Google (API Gemini) relevés le 23/12/2026 : 3.6 / 3.7 / 3.8 Flash 0,75 $ / 3,75 $ (prix d'introduction jusqu'au
+  // 31/12/2026, ensuite standard annoncé 1,50 $ / 7,50 $ — à mettre à jour)
+  "gemini-3.6-flash": [0.75, 3.75], "gemini-3.7-flash": [0.75, 3.75], "gemini-3.8-flash": [0.75, 3.75],
   "gemini-2.5-flash-lite": [0.1, 0.4], "gemini-2.5-flash": [0.3, 2.5],
   // images (miniatures) : ~1 300 jetons de sortie par image → ~0,04 $ (Flash image), ~0,13 $ (3 Pro image)
   "gemini-2.5-flash-image": [0.3, 30], "gemini-3-pro-image": [2, 120], "gemini-3.1-flash-image": [0.5, 60],
@@ -33,6 +36,9 @@ function lire(fourn, url, corps, d) {
   try { modele = JSON.parse(corps || "{}").model || ""; } catch {}
   if (fourn === "Gemini") {
     modele = (String(url).match(/models\/([^:/?]+)/) || [])[1] || modele;
+    // alias « gemini-flash-latest » : Google renvoie le VRAI modèle (modelVersion) → coût au bon tarif (23/12/2026 :
+    // l'alias était compté au tarif 3.5 Flash, le plus cher, alors qu'il pointe vers un autre Flash)
+    if (/latest/.test(modele) && d.modelVersion) modele = String(d.modelVersion).replace(/^models\//, "");
     const m = d.usageMetadata || {};
     return noter(fourn, modele, m.promptTokenCount, (m.candidatesTokenCount || 0) + (m.thoughtsTokenCount || 0));
   }
