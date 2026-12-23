@@ -5,7 +5,7 @@ Ce qui bloque, pourquoi, quand ça se débloque et quoi faire.
 <!-- workflows:start -->
 ## Workflows
 
-_Vérifié le 23/12/2026 à 11:59 (heure italienne), automatiquement à la fin de chacun de tes lancements (aucune exécution planifiée)._
+_Vérifié le 23/12/2026 à 12:05 (heure italienne), automatiquement à la fin de chacun de tes lancements (aucune exécution planifiée)._
 
 - ✅ **Build Video** : dernier lancement réussi (20/12 à 23:51) · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/50690587403)
 - ✅ **Debug Beauté (temporaire)** : dernier lancement réussi (20/12 à 00:17) · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/50552606246)
@@ -18,8 +18,8 @@ _Vérifié le 23/12/2026 à 11:59 (heure italienne), automatiquement à la fin d
   - **Quoi faire** : se débloque demain à 9 h 01 (remise à zéro des quotas Google)
   - Message : `"message":"API rate limit exceeded",`
 - ✅ **Ranger les releases** : dernier lancement réussi (24/10 à 20:22) · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/40120369392)
-- ❌ **Video to Shorts** : dernier lancement en échec (23/12 à 11:59, failure) — dernier succès le 22/12 à 22:23 · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/51314906940)
-  - **Cause** : erreur dans le programme (pas un problème de quota ni de clé) (étape « select → Récupérer la vidéo source (Release, Google Drive ou lien) »)
+- ❌ **Video to Shorts** : dernier lancement en échec (23/12 à 12:05, failure), 2 échecs d'affilée — dernier succès le 22/12 à 22:23 · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/51315932207)
+  - **Cause** : erreur dans le programme (pas un problème de quota ni de clé) (étape « select → Choisir les meilleurs passages »)
   - **Quoi faire** : à corriger dans le code : transmets la ligne d'erreur ci-dessous
 - ✅ **War Room Golfe (Gulf Think-Tank, arabe)** : dernier lancement réussi (28/11 à 14:03) · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/46143462201)
 - ℹ️ **War Room visible (toi plein écran)** : dernier lancement annulé (25/11 à 08:02) — à la main ou remplacé par un plus récent · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/45563693994)
