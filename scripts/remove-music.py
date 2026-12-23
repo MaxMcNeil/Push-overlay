@@ -97,7 +97,37 @@ def main() -> int:
                 start = q
     print(f"♫ Musique / son de fond détecté pendant {len(hits)} s ({', '.join(spans[:12])}{' …' if len(spans) > 12 else ''})"
           " → le son de TOUTE la vidéo est remplacé par ta voix seule.")
-    # 3) remplacement du son (image copiée telle quelle, même durée)
+    # 3) NETTOYAGE RENFORCÉ de la voix (23/12/2026 : il restait de la musique audible après une seule séparation, surtout
+    #    sur les vidéos TikTok, dont la musique est mixée fort et souvent chantée) :
+    #    a. 2e séparation, sur la voix déjà séparée, avec le modèle fin « htdemucs_ft » (vidéos ≤ 25 min ; au-delà htdemucs,
+    #       pour la durée) : les restes d'instruments collés à la voix partent ;
+    #    b. RNNoise (réseau entraîné sur la PAROLE : garde la voix parlée, écrase ce qui n'en est pas) + filtre de bande voix ;
+    #    c. mesure du reste de musique, écrite dans le journal et dans content/music.json.
+    duree = len(read_wav(voc)) / SR
+    modele = "htdemucs_ft" if duree <= 25 * 60 else "htdemucs"
+    voc2 = voc
+    try:
+        run([sys.executable, "-m", "demucs", "--two-stems", "vocals", "-n", modele, "--segment", "7", "-j", jobs,
+             "-o", work / "sep2", voc])
+        d2 = work / "sep2" / modele / voc.stem
+        if (d2 / "vocals.wav").exists():
+            voc2 = d2 / "vocals.wav"
+            reste = db_per_window(read_wav(d2 / "no_vocals.wav"))
+            report["reste_1re_passe_db"] = round(float(np.percentile(reste, 90)), 1)
+            print(f"2e séparation ({modele}) : restes de musique retirés (niveau du reste avant : {report['reste_1re_passe_db']:.0f} dBFS au 90e centile)")
+    except Exception as e:  # noqa: BLE001 - la 1re séparation reste utilisée
+        print(f"::warning::2e séparation impossible ({str(e)[:120]}) : voix de la 1re séparation utilisée")
+    rnn = Path(__file__).resolve().parent / "explainer" / "rnnoise" / "sh.rnnn"
+    propre = work / "voix-propre.wav"
+    filtres = "highpass=f=70,lowpass=f=11000" + (f",arnndn=m='{rnn.as_posix()}':mix=0.9" if rnn.exists() else "") + ",afftdn=nr=6:nf=-50"
+    try:
+        run(["ffmpeg", "-y", "-v", "error", "-i", voc2, "-af", filtres, "-ar", SR, "-ac", "2", "-c:a", "pcm_s16le", propre])
+        voc = propre
+        report["nettoyage"] = f"2 séparations ({modele}) + RNNoise"
+    except Exception as e:  # noqa: BLE001
+        voc = voc2
+        print(f"::warning::filtre RNNoise impossible ({str(e)[:100]}) : voix séparée utilisée telle quelle")
+    # 4) remplacement du son (image copiée telle quelle, même durée)
     out = video.with_name(video.stem + ".sans-musique" + video.suffix)
     acodec = ["-c:a", "libopus", "-b:a", "160k"] if video.suffix.lower() == ".webm" else ["-c:a", "aac", "-b:a", "192k"]
     run(["ffmpeg", "-y", "-v", "error", "-i", video, "-i", voc, "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy",
