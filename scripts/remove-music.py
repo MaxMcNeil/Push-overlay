@@ -127,6 +127,21 @@ def main() -> int:
     except Exception as e:  # noqa: BLE001
         voc = voc2
         print(f"::warning::filtre RNNoise impossible ({str(e)[:100]}) : voix séparée utilisée telle quelle")
+    # d. CHANTEUR resté dans la voix (scripts/chant.py) : seules les notes chantées qui ne sont PAS la voix principale
+    #    sont rendues muettes ; la personne qui parle n'est jamais coupée.
+    try:
+        sans_chant = work / "voix-sans-chant.wav"
+        r = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / "chant.py"), str(voc), str(sans_chant)],
+                           capture_output=True, text=True, timeout=1800)
+        print("\n".join(l for l in r.stdout.splitlines()[:-1] if l.strip()))
+        if sans_chant.exists() and sans_chant.stat().st_size > 1000:
+            voc = sans_chant
+            try:
+                report["chant"] = json.loads(r.stdout.strip().splitlines()[-1])
+            except Exception:  # noqa: BLE001
+                pass
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning::retrait du chant ignoré ({str(e)[:100]}) : voix gardée telle quelle")
     # 4) remplacement du son (image copiée telle quelle, même durée)
     out = video.with_name(video.stem + ".sans-musique" + video.suffix)
     acodec = ["-c:a", "libopus", "-b:a", "160k"] if video.suffix.lower() == ".webm" else ["-c:a", "aac", "-b:a", "192k"]
