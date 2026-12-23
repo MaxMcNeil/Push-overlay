@@ -6,6 +6,7 @@
 //      de l'écran War Room (titre, faits clés, chiffre clé, lieu, gravité, sources) ; tout chiffre absent des sources est retiré ;
 //   4) ordre « démarrer fort, finir encore plus fort », ouverture, transitions, clôture → prompteur + plan de l'écran.
 // Sorties (output/warroom) : prompteur.txt, warroom.json (pour l'écran), sources.md, journal des choix.
+import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync, existsSync, appendFileSync } from "fs";
 import { providers, parseJson } from "../lib/llm.mjs";
 import { collecter, deshtml, GOLFE } from "./collect.mjs";
@@ -1330,8 +1331,16 @@ ${liste.map((x, i) => `${i + 1}. ${x}`).join("\n")}`, { maxTokens: 2000, tempera
   const desc = [acc, "", "Au programme :", ...liste.slice(0, -1).map((x) => `▶ ${x}`), "… et un dernier dossier, gardé pour la fin.", "",
     "Toutes les sources sont citées à l'antenne. Les personnes mises en cause sont présumées innocentes tant qu'elles n'ont pas été condamnées.",
     "", q, "", tags.join(", "), "", hashtags.join(" ")].join("\n");   // tags dans la description, sans le mot « tags »
-  return [`TITRE (choisis-en un) :`, ...(titres.length ? titres : [secours]).map((x) => `- ${x}`), "", "DESCRIPTION :", desc, "",
-    "TAGS (à coller dans le champ Tags de YouTube Studio) :", tags.join(", "), ""].join("\n");
+  // référencement commun (scripts/lib/seo.py, règle du 23/12/2026) : mots internes (« war room »…) retirés, 3 villes du ou des
+  // pays des dossiers en tags + hashtags, limites YouTube. Jamais bloquant.
+  let descF = desc, tagsF = tags;
+  try {
+    const r = JSON.parse(execFileSync("python3", ["scripts/lib/seo.py", "json"], { input: JSON.stringify({
+      titre: `${titres[0] || secours} ${ref.slice(0, 1500)}`, description: desc, tags, chaine: GOLFE ? "ar" : "fr" }) }).toString());
+    if (r.description) { descF = r.description; tagsF = r.tags; log(`  référencement : ${(r.notes || []).join(" · ") || "rien à changer"}`); }
+  } catch (e) { log(`  référencement ignoré (${String(e.message).slice(0, 60)})`); }
+  return [`TITRE (choisis-en un) :`, ...(titres.length ? titres : [secours]).map((x) => `- ${x}`), "", "DESCRIPTION :", descF, "",
+    "TAGS (à coller dans le champ Tags de YouTube Studio) :", tagsF.join(", "), ""].join("\n");
 }
 
 // GOLFE : juge final de chaque dossier écrit (texte français vérifié). Tout est permis — mauvaises nouvelles, critique des décisions
