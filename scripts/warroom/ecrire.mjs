@@ -829,6 +829,7 @@ Puis le MÉCANISME (pourquoi, comment, qui gagne, qui paie, les intérêts cach�
 rationnelle (ce qui va probablement arriver, présenté comme ton analyse). TEST : qu'est-ce que le spectateur saura en partant qu'il ne
 trouvait pas en 30 secondes sur Google Actualités ? Jamais « nous », jamais « likez / abonnez-vous ».
 PHRASES D'ORAL : une idée par phrase ; dans les 2 premières minutes du dossier, 20 mots au plus par phrase.
+LANGAGE COURANT (règle de la chaîne, toutes langues) : parle comme quelqu'un qui raconte l'affaire, en colère, à des gens chez lui — les mots de tous les jours, PAS le phrasé d'un présentateur de JT, d'un éditorialiste ni d'un livre. Interdit : « il convient de », « en effet », « par ailleurs », « d'autre part », « de plus », « en outre », « appréhender », « disséquer », « force est de constater », « mérite d'être souligné », les tournures administratives.
 1) ACCROCHE (1 à 2 phrases) : le fait le plus fort, tout de suite (qui, quoi, combien) — jamais une définition, jamais un rappel
    historique, jamais « pour comprendre… » en ouverture ;
 2) COMMENT ON EN EST ARRIVÉ LÀ : qui sont les acteurs, ce qui s'est passé AVANT, depuis quand, les décisions qui ont rendu ça
@@ -1117,6 +1118,7 @@ async function enFeu(dossiers) {
     try {
       const j = await ia(`Tu es le présentateur de « ${ED.chaine} », un live YouTube d'actualité CHOC. Réponds en JSON valide.`,
         `Redis ce dossier À L'ORAL, comme tu le dis face caméra à ton public — PAS comme un article, PAS comme une chronique télé.
+LANGAGE COURANT (règle de la chaîne, toutes langues) : parle comme quelqu'un qui raconte l'affaire, en colère, à des gens chez lui — les mots de tous les jours, PAS le phrasé d'un présentateur de JT, d'un éditorialiste ni d'un livre. Interdit : « il convient de », « en effet », « par ailleurs », « d'autre part », « de plus », « en outre », « appréhender », « disséquer », « force est de constater », « mérite d'être souligné », les tournures administratives.
 LE STYLE DE LA CHAÎNE : du feu. Phrases COURTES (8 à 18 mots), une idée par phrase. Le choc d'abord, l'explication ensuite. Colère
 et indignation qui montent au fil du récit (« Et là, ça devient insupportable. », « Vous avez bien entendu. », « Regardez qui paie. »,
 « Personne ne vous le dira au JT. »). Des contrastes qui claquent, des questions qui dérangent, un ton inquiet quand le danger est
@@ -1437,7 +1439,9 @@ TEXTE : ${d.texte}`, { maxTokens: 600, temperature: 0 });
 // retrouve dans l'arabe (chiffres occidentaux), aucun reste en lettres latines (sauf sigles et « Gulf Think-Tank »). Un texte qui
 // échoue est retraduit seul, plus strictement ; s'il échoue encore, il est gardé et signalé dans le journal.
 const ARABE_SYS = `Tu es le traducteur et rédacteur en chef arabe de la chaîne « Gulf Think-Tank » (public des pays du Golfe). Tu traduis
-en ARABE STANDARD MODERNE (فصحى) de grande chaîne d'information, phrases courtes, rythme oral, ton percutant ; tu gardes l'ironie mordante
+en ARABE SIMPLE ET PARLÉ (فصحى مبسطة قريبة من الكلام اليومي : comme quelqu'un qui raconte l'affaire, en colère, à des proches — JAMAIS
+la langue d'un bulletin d'informations ni d'un présentateur télé : jamais « وفي سياق متصل », « تجدر الإشارة إلى », « من جهة أخرى », « وعلى صعيد آخر »,
+« في هذا الإطار »), phrases courtes, rythme oral, choc, colère et indignation ; tu gardes l'ironie mordante
 et l'humour noir là où ils sont, et EXACTEMENT les faits, noms, dates et attributions (« selon… », conditionnel = صيغة الاحتمال/« بحسب »).
 Les noms propres sont écrits en arabe (translittération usuelle). Tous les nombres en CHIFFRES OCCIDENTAUX (0-9). Aucun mot en lettres
 latines : les noms de médias, de sites web et les sigles s'écrivent en lettres arabes tels qu'ils se prononcent (UAE News → يو إيه إي نيوز,

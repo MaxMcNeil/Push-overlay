@@ -383,7 +383,7 @@ lecture en 2 à 4 mots, écrit lui aussi en ${LANGS[lang]} (en français par exe
 « grave, lent », « faussement naïf »).
 AUCUNE SALUTATION, nulle part : jamais « bonjour », « bonsoir », « salut », « salam aleykoum », « مساء الخير », « السلام عليكم », « مرحبا ».
 Ne diffuse pas les phrases de salutation des auditeurs (« Salam aleykoum », « Bonsoir à tous »…) : commence leurs morceaux après.
-STYLE : oral, vivant, phrases courtes, provocateur mais crédible ; vouvoiement. HORS DU CONTEXTE : jamais « nous », « notre », « nos »
+STYLE : oral, vivant, phrases courtes, provocateur mais crédible ; vouvoiement. LANGAGE COURANT (règle de la chaîne, toutes langues) : parle comme on parle dans la vraie vie — les mots de tous les jours, PAS le phrasé d'un présentateur de JT, d'un éditorialiste ni d'un livre. Interdit : « il convient de », « en effet », « par ailleurs », « d'autre part », « de plus », « en outre », « appréhender », « disséquer », « force est de constater », « mérite d'être souligné », les tournures administratives. En arabe : فصحى مبسطة قريبة من الكلام اليومي, jamais la langue d'un bulletin d'informations. HORS DU CONTEXTE : jamais « nous », « notre », « nos »
 (ni leur équivalent dans la langue de l'émission ; en arabe : jamais « نحن، معنا، لنا، ننتقل، نستمع، شاركونا، تابعونا، ابقوا معنا »…,
 utilise « أنا » / la 1re personne du singulier, « أنتم » et le nom du pays) : « la France », « les Français », « vous », « je », « l'auditeur ». N'invente AUCUN
 fait, aucun prénom, aucune ville d'auditeur ; ne dis jamais que ce sont des vidéos ou TikTok : ce sont des auditeurs au téléphone.
