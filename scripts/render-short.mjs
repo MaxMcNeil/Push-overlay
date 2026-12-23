@@ -121,7 +121,9 @@ function lineGeom(line, em, cx) {
 }
 
 // ---------- zones libres (visage + sous-titres incrustés protégés, interface des applis évitée) ----------
-const SAFE_TOP = 150, SAFE_BOT = 1500;
+// 23/12/2026 : textes cachés sous l'interface YouTube (nom de la chaîne, titre, boutons) sur les Shorts du 24-25/12 → zone sûre
+// remontée : rien sous 1350 px (70 % de la hauteur : nom de la chaîne, titre, son), rien dans la colonne des boutons à droite (voir tagMaxW, puces)
+const SAFE_TOP = 150, SAFE_BOT = Number(process.env.SHORT_SAFE_BOT || 1350);
 const srcH = Math.max(H, (W * info.height) / info.width); // hauteur de la vidéo une fois "cover" plein écran
 const Zmax = 1 + ST.jump + ST.push + 0.03;   // (les coups de zoom du best-of sont brefs : non comptés)
 let SHIFT = 0; // descente de la vidéo (px) quand il n'y a pas assez de place hors visage pour les textes
@@ -301,7 +303,7 @@ console.log(`Logo : ${CH.why}${logoFile && !tagLogo ? " — petit logo déjà in
 if (CH.why.startsWith("⚠")) console.log(`::warning::${CH.why}`);
 const LOGO = Math.round(Math.min(96, TAG.h - 12));
 const tagX0 = tagLogo ? 40 + LOGO + 16 : 50;
-const tagMaxW = W - tagX0 - 50;
+const tagMaxW = W - tagX0 - 200;   // colonne des boutons YouTube (J'aime, commentaires…) à droite : jamais de texte dessous
 function tagShape(w, h) {
   if (ST.tagShape === "pill") return rrect(w, h, h / 2);
   if (ST.tagShape === "slant") return `m 22 0 l ${w} 0 l ${w - 22} ${h} l 0 ${h}`;
@@ -325,7 +327,8 @@ beats.forEach((b, i) => {
       ass.add(23, t0 + 0.06, t1, `{\\an5\\pos(${Math.round(g.xc)},${Math.round(yc)})\\fs${fsz(em)}\\bord0\\shad0${c1(P.accentText)}${stamp}}${g.t}`);
     }
   });
-  if (b.emoji) emojiOverlays.push({ file: `assets/emoji/${emojiHex(b.emoji)}.png`, kind: "react", t0: t0 + 0.25, t1: Math.min(t1, t0 + 1.9), x: rtl ? bx - 70 : bx + bw - 40, y: by - 52, size: 104 });
+  // emoji réaction (billets volants…) : retiré le 23/12/2026 (« Télé Monde années 80 ») ; SHORT_EMOJI=oui pour le remettre
+  if (b.emoji && process.env.SHORT_EMOJI === "oui") emojiOverlays.push({ file: `assets/emoji/${emojiHex(b.emoji)}.png`, kind: "react", t0: t0 + 0.25, t1: Math.min(t1, t0 + 1.9), x: rtl ? bx - 70 : bx + bw - 40, y: by - 52, size: 104 });
 });
 
 // 3) puces qui s'empilent (valeur ajoutée), seulement s'il y a une zone libre hors visage
@@ -337,7 +340,7 @@ if (CHIPS && !SAFE) beats.forEach((b) => {
   pts.forEach((pt, k) => {
     const t0 = Math.max(HOOK_END, b.t0) + Math.max(1.2, (t1 - b.t0) * 0.28) + k * 0.5;
     if (t0 > t1 - 1) return;
-    const { lines, em } = wrapFit(pt, 860, 36, 2, 28);
+    const { lines, em } = wrapFit(pt, 740, 36, 2, 28);   // largeur max 826 px : hors de la colonne des boutons à droite
     const w = Math.max(...lines.map((l) => lineW(l, em))) + 86, h = lines.length * lh(em) * 0.95 + 24;
     if (y + h > CHIPS.y1) return;
     const x = rtl ? W - 60 - w : 60;
@@ -374,7 +377,9 @@ if (plan.hook) {
 // 5) badge « extrait — vidéo complète en lien » juste après le hook
 {
   const { t0, t1 } = BADGE;
-  if (t1 - t0 > 1) {
+  // badge « EXTRAIT · VIDÉO COMPLÈTE EN LIEN » au milieu de l'image : retiré le 23/12/2026 (aspect bas de gamme) ; le lien est
+  // déjà sous le Short (« Vidéo associée ») et sur la carte de fin. SHORT_BADGE=oui pour le remettre.
+  if (t1 - t0 > 1 && process.env.SHORT_BADGE === "oui") {
     const em = 30, w = lineW(T_.badge, em) + 70, h = lh(em) + 18;
     const x = (W - w) / 2, y = BADGE_IN_TAG ? TAG.y + (TAG.h - h) / 2 : CHIPS.y0;
     ass.add(28, t0, t1, `{\\an7\\pos(${Math.round(x)},${Math.round(y)})\\bord0\\shad0${c1("#000000", 0.72)}\\fad(180,220)\\p1}${rrect(w, h, h / 2)}{\\p0}`);
