@@ -250,6 +250,25 @@ for (const r of reps) {
 }
 mkdirSync("shorts", { recursive: true });
 const lang = choix.j.lang || tr.lang || "fr";
+// 📑 CHAPITRES DU REPLAY (23/12/2026) : le début de chaque dossier / chapitre du script retrouvé dans ta voix, dans l'ordre
+// (tes répétitions et réponses aux commentaires ne décalent rien : on prend la lecture qui suit le chapitre précédent).
+// → shorts/chapitres-replay.json → publication.json → liveYOUTUBE-AUTO ajoute les chapitres à la description du replay.
+try {
+  const ch = [];
+  let apres = 0;
+  for (const c of choix.j.chapitres || []) {
+    const a = alignerTous(c.debut, apres).find((x) => x.score >= 0.35);
+    if (!a) { rapport.push(`- 📑 chapitre « ${c.titre} » : début non retrouvé dans ta voix (pas de chapitre pour lui)`); continue; }
+    const t = Math.max(0, Math.floor(W[a.i0].t0 - 1));
+    if (!ch.length || t - ch.at(-1).t >= 10) ch.push({ t, titre: c.titre });
+    apres = a.i0 + 1;
+  }
+  if (ch.length >= 2) {
+    if (ch[0].t > 0) ch.unshift({ t: 0, titre: lang.startsWith("ar") ? "المقدمة" : "Introduction" });
+    writeFileSync("shorts/chapitres-replay.json", JSON.stringify({ lang, chapitres: ch }, null, 1));
+    rapport.push(`- 📑 ${ch.length} chapitres du replay horodatés sur ta voix : ${ch.map((x) => `${fmt(x.t)} ${x.titre}`).join(" · ")}`);
+  } else if ((choix.j.chapitres || []).length) rapport.push("- 📑 trop peu de chapitres retrouvés : description du replay laissée sans chapitres");
+} catch (e) { rapport.push(`- 📑 chapitres du replay non calculés (${String(e.message).slice(0, 80)})`); }
 writeFileSync("shorts/selection.json", JSON.stringify({ lang, source_duration: DUR, engine: "script", formule: "script", errors: [], clips, run_script: choix.j.run || null }, null, 2));
 writeFileSync("shorts/reportages.json", JSON.stringify({ lang, chaine: choix.j.chaine || "", run_script: choix.j.run || null, reportages: reps }, null, 2));
 writeFileSync("shorts/decoupe-rapport.md", rapport.join("\n") + "\n");
