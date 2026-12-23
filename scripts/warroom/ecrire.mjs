@@ -1278,6 +1278,11 @@ ${ordre.flatMap((d) => phrases(d.texte).filter((p) => /«[^»]{12,160}»/.test(p
   if (!ACCUEIL.test(ouverture) && !ouverture.includes(ED.accueil.split(/[,.]/)[0])) ouverture = `${ouverture} ${ED.accueil}`.trim();
   return {
     ordre,
+    // 2e VAGUE et RÉSERVE : rendus avec l'ordre (23/12/2026 : calculés ici mais lus dans main() où ils n'existaient pas →
+    // « iVague is not defined », le run plantait à la toute fin après 40 min). Ce sont les DOSSIERS eux-mêmes (pas des
+    // positions) : un dossier retiré entre-temps ne décale rien.
+    vague: iVague >= 0 ? ordre[iVague] : null,
+    reserve: iReserve >= 0 ? ordre[iReserve] : null,
     // ouverture amputée par la vérification : reconstruite sur les titres vérifiés (le 1er dossier, puis l'annonce de la fin)
     ouverture: ouverture.split(/\s+/).length >= 40 ? ouverture
       : `Au programme ce soir : ${[...new Set(ordre.map((d) => d.titre.replace(/[.…]+$/, "")))].slice(0, 4).join(" ; ")}. Et un dernier dossier, gardé pour la fin. ${ouverture}`.replace(/\s{2,}/g, " ").trim(),
@@ -1750,7 +1755,7 @@ async function main() {
       hab.ouverture = R[q++]; hab.cloture = R[q++]; hab.transitions = hab.transitions.map(() => R[q++]);
       for (const d of hab.ordre) { d.texte = R[q++]; d.titre = R[q++]; const l = R[q++]; if (d.lieu) d.lieu = l; const c = R[q++]; if (d.chiffre) d.chiffre = { ...d.chiffre, libelle: c }; d.faits = (d.faits || []).map(() => R[q++]); } }
   }
-  const { ordre, ouverture, transitions, cloture } = hab;
+  const { ordre, ouverture, transitions, cloture, vague: dVague = null, reserve: dReserve = null } = hab;
   if (ordre.length < Math.min(5, MAX_DOSSIERS)) alerte(`seulement ${ordre.length} dossier(s)`);
   // minutage (débit de lecture) + prompteur avec repères
   let t = 0;
@@ -1786,8 +1791,8 @@ async function main() {
     const bloc = blocDossier({ i: i + 1, total: ordre.length, categorie: GOLFE ? d.categorie_ar : d.categorie, titre: d.titre, texte: tx,
       faits: d.faits, t0, wpm: WPM, ecran0: ecranLibre, golfe: GOLFE, mmss });
     ecranLibre = bloc.prochain;
-    if (!SUJETS && i === iVague) P.push(GOLFE ? "▶ 🌊 الموجة الثانية : أقوى ملف في النصف الثاني — ارفع النبرة" : "▶ 🌊 2e VAGUE : le gros dossier de la 2e partie — monte le ton, c'est là que YouTube amène le plus de monde", "");
-    if (!SUJETS && i === iReserve) P.push(GOLFE ? "▶ 🔋 ملف احتياطي : اقرأه فقط إذا كان عدد المشاهدين ما زال يرتفع، وإلا اضغط ⏭ للختام" : "▶ 🔋 RÉSERVE : lis ce dossier SEULEMENT si le nombre de spectateurs monte encore — sinon ⏭ vers la clôture", "");
+    if (!SUJETS && dVague && d === dVague) P.push(GOLFE ? "▶ 🌊 الموجة الثانية : أقوى ملف في النصف الثاني — ارفع النبرة" : "▶ 🌊 2e VAGUE : le gros dossier de la 2e partie — monte le ton, c'est là que YouTube amène le plus de monde", "");
+    if (!SUJETS && dReserve && d === dReserve) P.push(GOLFE ? "▶ 🔋 ملف احتياطي : اقرأه فقط إذا كان عدد المشاهدين ما زال يرتفع، وإلا اضغط ⏭ للختام" : "▶ 🔋 RÉSERVE : lis ce dossier SEULEMENT si le nombre de spectateurs monte encore — sinon ⏭ vers la clôture", "");
     t = t0 + duree(sansMarques(bloc.texteLu));                   // minutage avec les relances d'écran
     segs.push({ type: "dossier", n: i + 1, t0, t1: t, ...d, ecrans: bloc.ecrans, texte: undefined, _src: undefined, _victimes: undefined, _seule: undefined, aVerifier: undefined });
     P.push(...bloc.lignes.map((l) => lignesPrompteur(l, GOLFE)));
