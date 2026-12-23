@@ -189,7 +189,7 @@ jobs:
           path: |
             ~/demucs-venv
             ~/.cache/torch/hub/checkpoints
-          key: demucs-v1-${{ runner.os }}-py312
+          key: demucs-v2-${{ runner.os }}-py312   # v2 (23/12/2026) : + modèle fin htdemucs_ft gardé en cache
 
       - name: Supprimer la musique de fond (droits d'auteur)
         timeout-minutes: 75
