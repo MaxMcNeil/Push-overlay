@@ -1855,11 +1855,23 @@ async function main() {
   const DUREE_MIN = Number(process.env.WARROOM_DUREE_MIN || (GOLFE ? 20 : 40));
   const graves = [
     ...ALERTES.filter((x) => /non vérifiables|saturée|quotas|de repli|seulement \d+ dossier/.test(x)),
-    ...(!SUJETS && t < DUREE_MIN * 60 ? [`live trop court : ≈ ${Math.round(t / 60)} min (minimum ${DUREE_MIN} min)`] : []),
+    // 23/12/2026 : un run à 6 dossiers DEMANDÉS (≈ 23 min) a été jeté après 30 min et 1,66 $ — la durée suit le nombre de
+    // dossiers que TU choisis : elle ne refuse l'édition que s'il manque des dossiers (IA ou sources), jamais si tu en as eu autant
+    // que demandé (simple avertissement, avec le nombre conseillé pour ~60 min)
+    ...(!SUJETS && t < DUREE_MIN * 60 && ordre.length < MAX_DOSSIERS ? [`live trop court : ≈ ${Math.round(t / 60)} min (minimum ${DUREE_MIN} min) — seulement ${ordre.length} dossier(s) écrit(s) sur ${MAX_DOSSIERS} demandés`] : []),
     ...(SUJETS && !ordre.length ? ["aucun sujet assez solide"] : []),
   ];
+  if (!SUJETS && !graves.length && t < DUREE_MIN * 60) {
+    const conseil = Math.min(15, Math.ceil(ordre.length * (60 * 60) / Math.max(t, 1)));
+    const m = `Live de ≈ ${Math.round(t / 60)} min avec les ${ordre.length} dossiers demandés — publié quand même ; pour ≈ 60 min, mets « Nombre de dossiers » à ${conseil}.`;
+    console.log(`::warning::${m}`);
+    if (process.env.GITHUB_STEP_SUMMARY) try { appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## ⚠ ${m}\n`); } catch {}
+  }
   if (graves.length && String(process.env.WARROOM_PUBLIER_INCOMPLET || "").trim() !== "1") {
-    const msg = `War Room NON PUBLIÉE (qualité insuffisante) : ${graves.join(" ; ")}. Le plus souvent : quotas IA épuisés → relance demain (ou après avoir rechargé les quotas).`;
+    // la cause dite telle qu'elle est : « quotas » seulement si l'IA a vraiment saturé pendant CE run
+    const cause = ALERTES.some((x) => /saturée|quotas/.test(x)) ? "IA saturée ou quotas épuisés pendant ce run → relance plus tard"
+      : "sources trop maigres aujourd'hui ou contrôle des faits trop sévère sur ces sujets → relance avec plus de dossiers ou un sujet imposé";
+    const msg = `War Room NON PUBLIÉE (qualité insuffisante) : ${graves.join(" ; ")}. Cause : ${cause}. Le script refusé est gardé dans l'artefact « warroom-refusee » du run.`;
     writeFileSync(`${OUT}/REFUSEE.md`, `# ${msg}\n`);
     if (process.env.GITHUB_STEP_SUMMARY) try { appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## ⛔ ${msg}\n`); } catch {}
     console.log(`::error::${msg}`);
