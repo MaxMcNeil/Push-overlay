@@ -829,6 +829,7 @@ Puis le MÉCANISME (pourquoi, comment, qui gagne, qui paie, les intérêts cach�
 rationnelle (ce qui va probablement arriver, présenté comme ton analyse). TEST : qu'est-ce que le spectateur saura en partant qu'il ne
 trouvait pas en 30 secondes sur Google Actualités ? Jamais « nous », jamais « likez / abonnez-vous ».
 PHRASES D'ORAL : une idée par phrase ; dans les 2 premières minutes du dossier, 20 mots au plus par phrase.
+LANGAGE COURANT (règle de la chaîne, toutes langues) : parle comme quelqu'un qui raconte l'affaire, en colère, à des gens chez lui — les mots de tous les jours, PAS le phrasé d'un présentateur de JT, d'un éditorialiste ni d'un livre. Interdit : « il convient de », « en effet », « par ailleurs », « d'autre part », « de plus », « en outre », « appréhender », « disséquer », « force est de constater », « mérite d'être souligné », les tournures administratives.
 1) ACCROCHE (1 à 2 phrases) : le fait le plus fort, tout de suite (qui, quoi, combien) — jamais une définition, jamais un rappel
    historique, jamais « pour comprendre… » en ouverture ;
 2) COMMENT ON EN EST ARRIVÉ LÀ : qui sont les acteurs, ce qui s'est passé AVANT, depuis quand, les décisions qui ont rendu ça
@@ -1091,6 +1092,69 @@ Réponds : {"phrases": "…"}`, { maxTokens: 300, depart, temperature: 0.4, tour
 // Lit TOUS les dossiers ensemble : phrase incohérente ou mot qui n'existe pas, humour aux dépens d'une victime, image sexuelle ou
 // gore, affirmation non sourcée, contradiction entre deux dossiers. Seules les phrases citées EXACTEMENT sont remplacées (ou
 // retirées) ; une correction illisible ou qui ajoute un chiffre absent des sources est ignorée. Jamais bloquant.
+// 🔥 PASSE « FEU » (23/12/2026 : « chronique télé sans âme, ça parle comme un livre, ni choc ni indignation ni colère ») :
+// après tous les contrôles, chaque dossier est REDIT à l'oral, comme la chaîne le parle — phrases courtes, choc, colère, questions
+// qui claquent — SANS toucher aux faits. Garde-fou mécanique (pas d'IA) : la version « feu » n'est gardée que si elle n'apporte
+// AUCUN chiffre, AUCUN nom propre, AUCUNE citation absents de la version vérifiée, garde les attributions (« selon… ») et ne perd
+// pas plus de 20 % du texte. Sinon la version vérifiée est lue telle quelle. Jamais bloquant.
+const LIVRESQUE = /\b(il convient de|il paraît|en effet|par ailleurs|d'autre part|de plus,|en outre|appréhender|disséquer|s'enracine|mérite d'être examiné|sur le plan de l'analyse|en termes de|à l'aune|force est de constater|au demeurant|empreinte d'une vive)\b/gi;
+function nomsPropres(t) {
+  const out = new Set();
+  for (const p of String(t).split(/(?<=[.!?…:«»"])\s+/)) {
+    const m = p.match(/\b\p{Lu}[\p{L}'’-]{2,}/gu) || [];
+    m.slice(1).forEach((w) => out.add(w.toLowerCase()));                        // le 1er mot d'une phrase n'est pas un nom propre
+  }
+  return out;
+}
+// mots à majuscule de l'oral qui ne sont pas des faits (aucun nom de personne, de lieu précis ni d'organisation)
+const MAJ_COURANTES = new Set(["état", "etat", "france", "français", "française", "françaises", "europe", "république", "noël", "non", "vous", "justice", "gouvernement", "président", "assemblée", "parlement", "internet"]);
+const guillemets = (t) => (String(t).match(/«[^»]{12,}»/g) || []).map((x) => x.replace(/\s+/g, " ").trim());
+async function enFeu(dossiers) {
+  if (String(process.env.WARROOM_FEU || "oui").toLowerCase() === "non") return;
+  let n = 0;
+  for (const d of dossiers) {
+    if (reste() < 8 * 60e3) break;
+    const avant = d.texte;
+    try {
+      const j = await ia(`Tu es le présentateur de « ${ED.chaine} », un live YouTube d'actualité CHOC. Réponds en JSON valide.`,
+        `Redis ce dossier À L'ORAL, comme tu le dis face caméra à ton public — PAS comme un article, PAS comme une chronique télé.
+LANGAGE COURANT (règle de la chaîne, toutes langues) : parle comme quelqu'un qui raconte l'affaire, en colère, à des gens chez lui — les mots de tous les jours, PAS le phrasé d'un présentateur de JT, d'un éditorialiste ni d'un livre. Interdit : « il convient de », « en effet », « par ailleurs », « d'autre part », « de plus », « en outre », « appréhender », « disséquer », « force est de constater », « mérite d'être souligné », les tournures administratives.
+LE STYLE DE LA CHAÎNE : du feu. Phrases COURTES (8 à 18 mots), une idée par phrase. Le choc d'abord, l'explication ensuite. Colère
+et indignation qui montent au fil du récit (« Et là, ça devient insupportable. », « Vous avez bien entendu. », « Regardez qui paie. »,
+« Personne ne vous le dira au JT. »). Des contrastes qui claquent, des questions qui dérangent, un ton inquiet quand le danger est
+réel. Tu parles au public : « vous ». Le NON de la chaîne : refuser, dénoncer, ne rien laisser passer.
+INTERDIT : le style livresque (« il convient de », « en effet », « par ailleurs », « d'autre part », « de plus », « en outre »,
+« appréhender », « disséquer », « mérite d'être examiné », « en termes de », « sur le plan de l'analyse »), les tournures
+administratives, « à mon sens » plus d'une fois, « mon indignation est totale » (montre-la, ne l'annonce pas), « nous / notre / nos »,
+« likez / abonnez-vous », « Bienvenue ».
+FAITS VERROUILLÉS (protection juridique, NON NÉGOCIABLE) : garde TOUS les faits du texte et n'en ajoute AUCUN — aucun chiffre, nom,
+date, lieu, citation ou détail qui n'est pas déjà dans le texte ci-dessous ; les citations « … » restent mot pour mot ; les
+attributions (« selon X », « d'après X ») et le conditionnel restent ; une personne non condamnée reste « soupçonnée », « mise en
+examen », « accusée » ; une info d'une seule source reste annoncée comme non confirmée. Garde la question finale au public.
+Longueur : la même (±10 %).
+Réponds : {"texte": "…"}
+
+TEXTE VÉRIFIÉ :
+${avant}`, { maxTokens: 3000, temperature: 0.7, depart: n % 3 });
+      const t = String(j?.texte || "").replace(/\s*\n+\s*/g, " ").trim();
+      const motsA = avant.split(/\s+/).length, motsT = t.split(/\s+/).length;
+      const nA = new Set(chiffres(avant)), pA = nomsPropres(avant), avantMin = avant.toLowerCase();
+      const raisons = [];
+      if (motsT < motsA * 0.8) raisons.push(`trop court (${motsT}/${motsA} mots)`);
+      const cN = chiffres(t).filter((x) => !nA.has(x)); if (cN.length) raisons.push(`chiffre(s) ajouté(s) : ${cN.join(", ")}`);
+      const pN = [...nomsPropres(t)].filter((w) => !pA.has(w) && !avantMin.includes(w) && !MAJ_COURANTES.has(w)); if (pN.length) raisons.push(`nom(s) ajouté(s) : ${pN.slice(0, 4).join(", ")}`);
+      const qN = guillemets(t).filter((q) => !avant.replace(/\s+/g, " ").includes(q)); if (qN.length) raisons.push("citation modifiée");
+      const attrib = (x) => (x.match(/\b(selon|d'après|aurait|auraient|soupçonn|mis en examen|mise en examen|présumé|non confirm)/gi) || []).length;
+      if (attrib(t) < attrib(avant) * 0.7) raisons.push("attributions / conditionnels perdus");
+      if (NOUS.test(t) || QUEMANDE.test(t)) raisons.push("« nous » ou appel au like");
+      if (raisons.length) { log(`    🔥 ${d.titre} : version orale refusée (${raisons.join(" ; ")}) → version vérifiée gardée`); continue; }
+      d.texte = t; n++;
+      log(`    🔥 ${d.titre} : redit à l'oral (${motsA} → ${motsT} mots, tournures livresques : ${(avant.match(LIVRESQUE) || []).length} → ${(t.match(LIVRESQUE) || []).length})`);
+    } catch (e) { log(`    🔥 ${d.titre} : passe orale impossible (${String(e.message).slice(0, 80)}) → version vérifiée gardée`); }
+  }
+  log(`  🔥 passe orale « feu » : ${n}/${dossiers.length} dossier(s) redit(s) dans le style de la chaîne`);
+}
+
 async function relire(dossiers, { doublons = true } = {}) {
   if (reste() < 6 * 60e3) return;
   const corps = dossiers.map((d, i) => `### ${i + 1}. ${d.titre}\n${d.texte}`).join("\n\n");
@@ -1231,7 +1295,8 @@ async function habiller(dossiers) {
 TON : du feu, comme la chaîne — on pose les questions que personne ne pose ; jamais tiède, jamais de formule toute faite.
 - "ouverture" (90 à 150 mots) : la 1re phrase est une CITATION INDIGNÉE — reprise MOT POUR MOT, entre « », d'une des CITATIONS
   DISPONIBLES ci-dessous, avec son auteur (« « … », a lancé le père de la victime. ») — puis le FAIT le plus choquant du dossier 1,
-  concret (un chiffre, un nom, un lieu) ; s'il n'y a aucune citation disponible, ouvre directement sur ce fait — jamais un slogan,
+  concret (un chiffre, un nom, un lieu) ; s'il n'y a aucune citation disponible, ouvre sur une CITATION CÉLÈBRE AUTHENTIQUE (auteur connu, phrase
+  très connue, mot pour mot — seulement si tu en es CERTAIN) en rapport avec la colère du dossier 1, puis ce fait — jamais un slogan,
   une généralité ou « voilà ce qu'on vous raconte » ; puis le hook construit sur ce dossier 1, teaser du dossier 2 (la bombe de la soirée, « dans quelques
   minutes ») sans la dévoiler,
   puis la phrase d'accueil exacte « ${ED.accueil} », puis une question ouverte au public ;
@@ -1374,7 +1439,9 @@ TEXTE : ${d.texte}`, { maxTokens: 600, temperature: 0 });
 // retrouve dans l'arabe (chiffres occidentaux), aucun reste en lettres latines (sauf sigles et « Gulf Think-Tank »). Un texte qui
 // échoue est retraduit seul, plus strictement ; s'il échoue encore, il est gardé et signalé dans le journal.
 const ARABE_SYS = `Tu es le traducteur et rédacteur en chef arabe de la chaîne « Gulf Think-Tank » (public des pays du Golfe). Tu traduis
-en ARABE STANDARD MODERNE (فصحى) de grande chaîne d'information, phrases courtes, rythme oral, ton percutant ; tu gardes l'ironie mordante
+en ARABE SIMPLE ET PARLÉ (فصحى مبسطة قريبة من الكلام اليومي : comme quelqu'un qui raconte l'affaire, en colère, à des proches — JAMAIS
+la langue d'un bulletin d'informations ni d'un présentateur télé : jamais « وفي سياق متصل », « تجدر الإشارة إلى », « من جهة أخرى », « وعلى صعيد آخر »,
+« في هذا الإطار »), phrases courtes, rythme oral, choc, colère et indignation ; tu gardes l'ironie mordante
 et l'humour noir là où ils sont, et EXACTEMENT les faits, noms, dates et attributions (« selon… », conditionnel = صيغة الاحتمال/« بحسب »).
 Les noms propres sont écrits en arabe (translittération usuelle). Tous les nombres en CHIFFRES OCCIDENTAUX (0-9). Aucun mot en lettres
 latines : les noms de médias, de sites web et les sigles s'écrivent en lettres arabes tels qu'ils se prononcent (UAE News → يو إيه إي نيوز,
@@ -1707,6 +1774,7 @@ async function main() {
   dossiers = dossiers.filter((d) => !d.aVerifier && d.texte.split(/\s+/).length >= 100);
   if (!dossiers.length) throw new Error("aucun dossier assez solide aujourd'hui (sources ou IA indisponibles) : relance plus tard");
   await relire(dossiers);
+  await enFeu(dossiers);
   const hab = await habiller(dossiers);
   // relecture de la langue de l'habillage (ouverture, transitions, clôture) : mêmes règles, sans recherche de doublons
   const pseudo = [{ titre: "OUVERTURE", texte: hab.ouverture, sources: [] }, ...hab.transitions.map((x, i) => ({ titre: `TRANSITION ${i}`, texte: x, sources: [] })), { titre: "CLÔTURE", texte: hab.cloture, sources: [] }];
