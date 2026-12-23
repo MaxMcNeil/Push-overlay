@@ -24,6 +24,11 @@ on:
         type: choice
         options: [non, oui]
         default: non
+      publier:
+        description: "📅 Publier sur YouTube : oui = la vidéo part toute seule sur la chaîne de sa langue (fr → Le Journal du NON, ar → Gulf Think-Tank) avec titre, description, tags, hashtags et chapitres (vidéo longue), au meilleur créneau de ton tableau de bord · non = seulement la release « renders »"
+        type: choice
+        options: [oui, non]
+        default: oui
 
 permissions:
   contents: write
@@ -332,6 +337,29 @@ jobs:
           DONE=$(gh release view renders --repo "$REPO" --json assets -q '.assets[].name' | grep -c "^$LOT-" || true)
           [ "$DONE" -lt "$N" ] && bash scripts/release-status.sh "$SRC_TAG" run "Montage en cours : $DONE/$N vidéo(s) terminée(s)… [suivre](https://github.com/$REPO/actions/runs/${{ github.run_id }})"
           echo "### ✅ Vidéo $VIDEO_I/$N prête : release « renders » → $NAME" >> "$GITHUB_STEP_SUMMARY"
+          echo "RENDU_NOM=$NAME" >> "$GITHUB_ENV"
+
+      # 📅 PUBLICATION AUTOMATIQUE (23/12/2026) : fiche YouTube (titre, description, tags, hashtags, chapitres si vidéo longue)
+      # → liveYOUTUBE-AUTO « Publication automatique » : chaîne de la langue, meilleur créneau du tableau de bord (≤ 48 h),
+      # référencement commun (villes, limites YouTube), promotion payante = non, IA = non. Jamais bloquant : la vidéo est déjà
+      # dans « renders ». Vertical ≤ 3 min = Short pour YouTube ; sinon vidéo normale programmée.
+      - name: 📅 Publier sur YouTube (chaîne de la langue, meilleur créneau)
+        if: inputs.publier != 'non' && env.RENDU_NOM != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PUBLI_TOKEN: ${{ secrets.PUBLI_TOKEN }}
+        run: |
+          FICHE="${RENDU_NOM%.mp4}.fiche.txt"
+          node scripts/build/fiche.mjs output/final.mp4 "$FICHE"
+          [ -s "$FICHE" ] || exit 0
+          for i in 1 2 3; do gh release upload renders "$FICHE" --repo "$REPO" --clobber && break; sleep 10; done
+          [ -n "$PUBLI_TOKEN" ] || { echo "::warning::Secret PUBLI_TOKEN absent : vidéo non publiée (release « renders »)."; exit 0; }
+          curl -fsS -X POST -H "Authorization: Bearer $PUBLI_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ vars.DEPOT_PUBLICATION || 'MaxMcNeil/liveYOUTUBE-AUTO' }}/dispatches" \
+            -d "$(jq -nc --arg f "$RENDU_NOM" --arg d "$REPO" '{event_type:"video-programmee",client_payload:{source:"Build Video",depot:$d,tag:"renders",fichier:$f}}')" \
+            && echo "### 📅 Publication demandée : $RENDU_NOM → chaîne de sa langue, meilleur créneau (liveYOUTUBE-AUTO)" >> "$GITHUB_STEP_SUMMARY"
       - name: Garder le coût IA du run (tableau de bord YouTube → coûts vs revenus)
         if: always()
         continue-on-error: true

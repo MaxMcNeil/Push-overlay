@@ -59,9 +59,9 @@ on:
         options: [non, oui]
         default: non
       destination:
-        description: "Où déposer les shorts"
+        description: "Où déposer les shorts — et 📅 PUBLICATION YOUTUBE automatique (chaîne de la langue, 1 Short par jour au meilleur créneau de ton tableau de bord, titre / description / tags / hashtags) sauf « auto — sans publier sur YouTube » (essai)"
         type: choice
-        options: [auto, release, drive, both]
+        options: [auto, "auto — sans publier sur YouTube", release, drive, both]
         default: auto
 
 permissions:
@@ -596,7 +596,8 @@ jobs:
       # (liveYOUTUBE-AUTO, 1 par jour au meilleur créneau, en tenant compte de ce qui est déjà programmé).
       # Avant, les Shorts de la chaîne fond vert restaient dans la release sans jamais être programmés.
       - name: Programmer sur YouTube (Après le live → programmer)
-        if: github.event.action == 'decoupe-live' || (github.event.action == 'chaine-shorts' && github.event.client_payload.chaine_id != '')
+        # lancement à la main aussi (23/12/2026) : publié sauf « auto — sans publier sur YouTube »
+        if: github.event.action == 'decoupe-live' || (github.event.action == 'chaine-shorts' && github.event.client_payload.chaine_id != '') || (github.event_name == 'workflow_dispatch' && !contains(inputs.destination, 'sans publier'))
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -609,6 +610,10 @@ jobs:
         run: |
           set -euo pipefail
           TAG="out-chaine-$CHAINE_ID"
+          [ -n "$CHAINE_ID" ] || TAG="out-shorts"     # lancement à la main : la release de sortie habituelle
+          if ! gh release view "$TAG" --repo "$REPO" --json assets -q '.assets[].name' 2>/dev/null | grep -q '\.mp4$'; then
+            echo "::warning::Aucun Short dans la release $TAG (déposés sur Drive ?) : rien n'est publié sur YouTube. Choisis « auto » ou « release » pour publier."; exit 0
+          fi
           node scripts/shorts/publication.mjs
           gh release upload "$TAG" out/publication.json --repo "$REPO" --clobber
           [ -n "$PUBLI_TOKEN" ] || { echo "::error::Secret PUBLI_TOKEN absent : rien n'est programmé (les vidéos sont dans la release $TAG)."; exit 1; }
