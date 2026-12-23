@@ -84,13 +84,14 @@ async function ia(sys, user, { tours = 4, maxTokens = 6000, depart = 0, temperat
   if (!prov.length) throw new Error("aucune clé IA (GEMINI_API_KEY / GROQ_API_KEY)");
   let last = null;
   for (let k = 0; k < tours; k++) {
-    if (k) { const w = [0, 45, 90, 180][k] || 180; if (reste() < (w + 120) * 1e3) break; log(`  IA indisponible : nouvel essai dans ${w} s`); await dormir(w * (1 + Math.random() * 0.25)); }
+    if (k) { const w = [0, 45, 90, 180][k] || 180; if (reste() < (w + 120) * 1e3) break; log(`  ${/illisible/.test(String(last?.message)) ? "réponse IA illisible" : "IA indisponible"} : nouvel essai dans ${w} s`); await dormir(w * (1 + Math.random() * 0.25)); }
     for (const [nom, fn] of prov) {
       if (reste() < 90e3) break;
       try {
         const j = parseJson(await fn(sys, user, { json: true, temperature, maxTokens, fort, deadline: Date.now() + Math.min(7 * 60e3, reste() - 60e3) }));
         if (j) return j;
         last = new Error(`${nom} : réponse illisible`);
+        log(`  ${nom} : réponse reçue mais JSON illisible → nouvel essai (ce n'est PAS une panne de l'IA)`);
       } catch (e) { last = e; log(`  ${nom} : ${String(e.message).slice(0, 140)}`); }
     }
   }

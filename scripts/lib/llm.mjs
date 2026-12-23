@@ -731,6 +731,38 @@ export function parseJson(raw) {
   if (!raw) return null;
   const s = String(raw).replace(/```json|```/g, "");
   const m = s.match(/\{[\s\S]*\}/);
-  if (!m) return null;
-  try { return JSON.parse(m[0]); } catch { return null; }
+  if (m) { try { return JSON.parse(m[0]); } catch {} }
+  // 23/12/2026 — avant, toute réponse un peu imparfaite était jetée en silence (« IA indisponible » trompeur, 3 essais et
+  // 5 min perdus). Les réponses qui passaient déjà passent exactement pareil (ci-dessus) ; seulement EN PLUS :
+  //  réparations sûres (toujours un OBJET {…} rendu, jamais une liste, comme avant) : virgules en trop avant } ou ], guillemets typographiques autour des clés, retours à la ligne
+  //     bruts à l'intérieur des textes.
+  const essais = [];
+  const rep = (t) => {
+    let out = "", dans = false, esc = false;
+    for (const c of t) {
+      if (dans) {
+        if (esc) { esc = false; out += c; continue; }
+        if (c === "\\") { esc = true; out += c; continue; }
+        if (c === '"') { dans = false; out += c; continue; }
+        if (c === "\n") { out += "\\n"; continue; }
+        if (c === "\r") continue;
+        if (c === "\t") { out += "\\t"; continue; }
+        out += c;
+      } else { if (c === '"') dans = true; out += c; }
+    }
+    return out.replace(/,\s*([}\]])/g, "$1");
+  };
+  if (m) essais.push(rep(m[0].replace(/[“”](\w+)[“”]\s*:/g, '"$1":')));
+  // premier objet ÉQUILIBRÉ (texte ou 2e objet après le JSON : la recherche « du 1er { au dernier } » prenait tout)
+  const i0 = s.indexOf("{");
+  if (i0 >= 0) {
+    let prof = 0, dans = false, esc = false;
+    for (let i = i0; i < s.length; i++) {
+      const c = s[i];
+      if (dans) { if (esc) esc = false; else if (c === "\\") esc = true; else if (c === '"') dans = false; continue; }
+      if (c === '"') dans = true; else if (c === "{") prof++; else if (c === "}" && --prof === 0) { const o = s.slice(i0, i + 1); essais.push(o, rep(o)); break; }
+    }
+  }
+  for (const e of essais) { try { const j = JSON.parse(e); if (j && typeof j === "object" && !Array.isArray(j)) return j; } catch {} }
+  return null;
 }
