@@ -221,6 +221,25 @@ jobs:
           else echo "Formule BEST : 1 ou 2 shorts, chacun sur UN sujet (accroche, contexte, moments forts dans l'ordre, chute)"; node scripts/shorts/best.mjs; fi
         timeout-minutes: 30
 
+      # 🎙️ LIVE PODCAST (23/12/2026) : le script lu était un podcast (OSINT style « podcast ») → l'épisode audio est fabriqué
+      # TOUT SEUL à partir du replay déjà téléchargé ici (aucun 2e téléchargement YouTube) : MP3 + chapitres + flux podcast.
+      # Shorts, Premières, chapitres du replay et post sont déjà faits par l'après-live : le Podcast ne les refait pas.
+      - name: 🎙️ Live podcast → épisode audio automatique
+        if: github.event.action == 'decoupe-live' && github.event.client_payload.origine != 'podcast'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          [ -s shorts/chapitres-replay.json ] && jq -e '.podcast == true' shorts/chapitres-replay.json >/dev/null || { echo "Pas un live podcast : rien à faire."; exit 0; }
+          V=$(ls input/video.* 2>/dev/null | head -1); [ -n "$V" ] || { echo "::warning::replay introuvable : épisode audio non fabriqué"; exit 0; }
+          T="out-podcast-live-${{ github.run_id }}"
+          ffmpeg -nostdin -y -v error -i "$V" -vn -map 0:a:0 -ac 1 -ar 48000 -c:a aac -b:a 160k "$RUNNER_TEMP/episode-live.m4a"
+          gh release create "$T" "$RUNNER_TEMP/episode-live.m4a" --repo "$REPO" --prerelease --title "🎙️ Live podcast (son du replay)" \
+            --notes "Son du replay de ton live podcast, pour l'épisode audio. Supprimable sans risque après la publication."
+          gh workflow run podcast.yml --repo "$REPO" -f source="$T" -f video="aucune (MP3 + chapitres + post seulement)" -f origine=live \
+            && echo "### 🎙️ Live podcast : épisode audio lancé tout seul (Podcast, source : son du replay)" >> "$GITHUB_STEP_SUMMARY"
+
       # titres / descriptions / mots-clés / texte de miniature optimisés d'après ton tableau de bord (un appel IA, jamais bloquant)
       - name: Optimiser titres, descriptions et miniatures (statistiques de la chaîne)
         if: inputs.formule == 'depuis le script' || github.event.client_payload.formule == 'depuis le script'

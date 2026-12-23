@@ -50,7 +50,7 @@ for (const c of sel.clips) {
 const runs = [{ depot: process.env.GITHUB_REPOSITORY || "", id: process.env.GITHUB_RUN_ID || "" }];
 const runScript = sel.run_script || R.run_script || null;
 // 📑 chapitres du replay (horodatés sur ta voix par depuis-script.mjs) : posés sur la description du replay par liveYOUTUBE-AUTO
-let chapitres_replay = [];
-try { chapitres_replay = JSON.parse(readFileSync("shorts/chapitres-replay.json", "utf8")).chapitres || []; } catch {}
-writeFileSync("out/publication.json", JSON.stringify({ version: 1, lang: ar ? "ar" : "fr", replay, stats, runs, run_script: runScript, videos, chapitres_replay }, null, 1));
+let chapitres_replay = [], podcast = false;
+try { const c = JSON.parse(readFileSync("shorts/chapitres-replay.json", "utf8")); chapitres_replay = c.chapitres || []; podcast = !!c.podcast; } catch {}
+writeFileSync("out/publication.json", JSON.stringify({ version: 1, lang: ar ? "ar" : "fr", replay, stats, runs, run_script: runScript, videos, chapitres_replay, podcast }, null, 1));
 console.log(`publication.json : ${videos.length} vidéo(s) (${videos.filter((v) => v.type === "reportage").length} reportage(s))`);
