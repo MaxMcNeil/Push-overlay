@@ -172,6 +172,11 @@ jobs:
       - name: Collecte de l'actu + écriture du script
         timeout-minutes: 85
         run: node scripts/warroom/ecrire.mjs
+      - name: Script refusé gardé (jamais perdu — prompteur, découpe, sources) si l'édition n'est pas publiée
+        if: failure()
+        continue-on-error: true
+        uses: actions/upload-artifact@v6
+        with: { name: warroom-refusee, path: output/warroom/*.*, if-no-files-found: ignore, retention-days: 7 }
 
       - name: Écrans OBS (boucles par dossier + transition ALERTE)
         timeout-minutes: 55
