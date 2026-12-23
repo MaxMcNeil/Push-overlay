@@ -2013,7 +2013,9 @@ async function main() {
   // d'après elle. Le job s'arrête en erreur avec la raison ; WARROOM_PUBLIER_INCOMPLET=1 pour publier quand même.
   const DUREE_MIN = Number(process.env.WARROOM_DUREE_MIN || (GOLFE ? 20 : 40));
   const graves = [
-    ...ALERTES.filter((x) => /non vérifiables|saturée|quotas|de repli|seulement \d+ dossier/.test(x)),
+    // (23/12/2026) « Le NON du jour de repli » n'est PAS une édition dégradée (phrase de clôture recalée sur le dernier dossier) :
+    // seul un MODÈLE de repli l'est — un run de 40 min avait été jeté pour cette seule phrase
+    ...ALERTES.filter((x) => /non vérifiables|saturée|quotas|modèle de repli|seulement \d+ dossier/.test(x)),
     // 23/12/2026 : un run à 6 dossiers DEMANDÉS (≈ 23 min) a été jeté après 30 min et 1,66 $ — la durée suit le nombre de
     // dossiers que TU choisis : elle ne refuse l'édition que s'il manque des dossiers (IA ou sources), jamais si tu en as eu autant
     // que demandé (simple avertissement, avec le nombre conseillé pour ~60 min)
