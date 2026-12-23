@@ -1127,7 +1127,7 @@ const INSTITUTIONS = new Set(("france allemagne italie espagne belgique suisse r
   + "occident occidentaux kremlin maison blanche pentagone golfe moyen-orient afrique asie méditerranée cac nasdaq wall street "
   + "macron trump poutine zelensky netanyahou erdogan biden").split(/\s+/));   // chefs d'État dont on analyse les DÉCISIONS (jamais une accusation : voir ACCUSATION)
 // faux équilibre de plateau télé, renvois au « sommaire » : refusés (essai du 23/12 : « D'un côté… De l'autre côté… », « dossier numéro trois »)
-const TIEDE = /\b(d'un côté|de l'autre côté|les observateurs|de nombreux analystes|pour de nombreux analystes|dossier (numéro|n°)\s*\S+|du sommaire|de ce sommaire)\b/i;
+const TIEDE = /\b(d'un côté|de l'autre côté|d'un autre côté|les observateurs|des observateurs|de nombreux analystes|pour de nombreux analystes|certains commentateurs|des commentateurs|sur le plan juridique et stratégique|cette (controverse|divergence) (met en lumière|montre|illustre)|suscite des réactions (vives et )?divergentes|dossier (numéro|n°)\s*\S+|du sommaire|de ce sommaire)\b/i;
 const ACCUSATION = /\b(coupables?|corrompus?|criminels?|escrocs?|menteurs?|voleurs?|assassins?|mafieux|pourris?|traîtres?)\b/i;
 async function analyseStrategique(dossiers) {
   if (String(process.env.WARROOM_ANALYSE || "oui").toLowerCase() === "non" || dossiers.length === 0) return;
@@ -1205,7 +1205,7 @@ async function enFeu(dossiers) {
 LANGAGE COURANT (règle de la chaîne, toutes langues) : parle comme quelqu'un qui raconte l'affaire, en colère, à des gens chez lui — les mots de tous les jours, PAS le phrasé d'un présentateur de JT, d'un éditorialiste ni d'un livre. Interdit : « il convient de », « en effet », « par ailleurs », « d'autre part », « de plus », « en outre », « appréhender », « disséquer », « force est de constater », « mérite d'être souligné », les tournures administratives.
 LE STYLE DE LA CHAÎNE : du feu. Phrases COURTES (8 à 18 mots), une idée par phrase. Le choc d'abord, l'explication ensuite. Colère
 et indignation qui montent au fil du récit (« Et là, ça devient insupportable. », « Vous avez bien entendu. », « Regardez qui paie. »,
-« Personne ne vous le dira au JT. »). Des contrastes qui claquent, des questions qui dérangent, un ton inquiet quand le danger est
+« Personne ne vous le dira au JT. » — exemples de REGISTRE : n'en recopie aucun mot pour mot, invente tes formules, jamais deux fois la même dans le live). Des contrastes qui claquent, des questions qui dérangent, un ton inquiet quand le danger est
 réel. Tu parles au public : « vous ». Le NON de la chaîne : refuser, dénoncer, ne rien laisser passer.
 INTERDIT : le style livresque (« il convient de », « en effet », « par ailleurs », « d'autre part », « de plus », « en outre »,
 « appréhender », « disséquer », « mérite d'être examiné », « en termes de », « sur le plan de l'analyse »), les tournures
@@ -1242,6 +1242,50 @@ ${avant}`, { maxTokens: 3000, temperature: 0.7, depart: n % 3 });
     } catch (e) { log(`    🔥 ${d.titre} : passe orale impossible (${String(e.message).slice(0, 80)}) → version vérifiée gardée`); break; }
   }
   log(`  🔥 passe orale « feu » : ${n}/${dossiers.length} dossier(s) redit(s) dans le style de la chaîne`);
+}
+
+// CITATION D'OUVERTURE GARANTIE (règle de la chaîne : « commencer toujours par une citation choc ») — essai du 23/12 : ouverture
+// sans citation, celle des sources ayant été retirée. Si l'ouverture ne commence pas par « … », une citation célèbre VÉRIFIÉE est
+// prise dans la banque assets/citations.json (jamais inventée, jamais de mémoire), choisie par l'IA d'après le dossier 1.
+async function citationOuverture(ouv, d1) {
+  if (/^\s*«/.test(ouv || "") || !d1) return ouv;
+  let banque = [];
+  try { banque = JSON.parse(readFileSync("assets/citations.json", "utf8")); } catch { return ouv; }
+  if (!banque.length) return ouv;
+  let k = [...String(d1.titre)].reduce((a, c) => a + c.charCodeAt(0), 0) % banque.length;
+  try {
+    const j = await ia("Tu choisis une citation d'ouverture pour un live d'actualité choc. Réponds en JSON valide.",
+      `Dossier d'ouverture : « ${d1.titre} » — ${phrases(d1.texte).slice(0, 3).join(" ").slice(0, 500)}
+Quelle citation de cette liste colle le mieux à la COLÈRE de ce dossier (thème entre crochets) ? Réponds {"n": numéro}.
+${banque.map((c, i) => `${i + 1}. [${c.theme}] « ${c.fr[0]} » — ${c.fr[1]}`).join("\n")}`, { maxTokens: 50, temperature: 0.2, tours: 1 });
+    if (Number(j?.n) >= 1 && Number(j.n) <= banque.length) k = Number(j.n) - 1;
+  } catch {}
+  const [texte, auteur] = banque[k].fr;
+  log(`  citation d'ouverture (banque vérifiée) : « ${texte} » — ${auteur}`);
+  return `« ${texte} » ${auteur}. ${ouv}`.trim();
+}
+
+// formules de la chaîne recopiées en boucle par l'IA (essai du 23/12 : « ça devient insupportable » ×6, « Regardez bien » ×11) :
+// chacune au plus 1 fois dans le live (2 pour « regardez bien ») ; une phrase courte qui n'est QUE la formule est retirée ensuite ;
+// le faux équilibre de plateau (« d'un côté… d'un autre côté », « des commentateurs ») est retiré partout (sauf citation).
+const TICS = [[/ça devient insupportable/i, 1], [/personne ne vous le dira/i, 1], [/vous avez bien entendu/i, 1], [/regardez qui paie/i, 1],
+  [/vous vous rendez compte/i, 1], [/regardez bien/i, 2], [/et là,/i, 2]];
+function sansTics(dossiers) {
+  const vus = new Map(); let n = 0, t = 0;
+  for (const d of dossiers) {
+    const ps = phrases(d.texte), out = [];
+    for (const p of ps) {
+      if (TIEDE.test(p) && !/«/.test(p)) { t++; continue; }
+      const tic = TICS.find(([re]) => re.test(p));
+      if (tic) {
+        const c = (vus.get(tic[0].source) || 0) + 1; vus.set(tic[0].source, c);
+        if (c > tic[1] && p.split(/\s+/).length <= 12) { n++; continue; }
+      }
+      out.push(p);
+    }
+    if (out.length >= ps.length * 0.75) d.texte = out.join(" ");
+  }
+  if (n || t) log(`  finition : ${n} formule(s) répétée(s) et ${t} phrase(s) de faux équilibre retirées`);
 }
 
 async function relire(dossiers, { doublons = true } = {}) {
@@ -1866,6 +1910,7 @@ async function main() {
   await analyseStrategique(dossiers);
   await enFeu(dossiers);
   for (const d of dossiers) d.texte = sansRemplissage(d.texte);
+  sansTics(dossiers);
   const hab = await habiller(dossiers);
   // relecture de la langue de l'habillage (ouverture, transitions, clôture) : mêmes règles, sans recherche de doublons
   const pseudo = [{ titre: "OUVERTURE", texte: hab.ouverture, sources: [] }, ...hab.transitions.map((x, i) => ({ titre: `TRANSITION ${i}`, texte: x, sources: [] })), { titre: "CLÔTURE", texte: hab.cloture, sources: [] }];
@@ -1877,6 +1922,7 @@ async function main() {
   { let vu = false; hab.cloture = phrases(hab.cloture || "").filter((p) => { if (!SIGN.test(p)) return true; if (vu) return false; vu = true; return true; }).join(" "); }
   // la relecture peut avoir vidé ou raccourci l'ouverture / la clôture : jamais de partie vide au prompteur
   if (!hab.ouverture.includes(ED.accueil.split(/[,.]/)[0])) hab.ouverture = `${hab.ouverture} ${ED.accueil}`.trim();
+  hab.ouverture = await citationOuverture(hab.ouverture, dossiers[0]);
   if (hab.ouverture.split(/\s+/).length < 40) hab.ouverture = `Au programme ce soir : ${[...new Set(hab.ordre.map((d) => d.titre.replace(/[.…]+$/, "")))].slice(0, 4).join(" ; ")}. Et un dernier dossier, gardé pour la fin. ${hab.ouverture}`.replace(/\s{2,}/g, " ").trim();
   if (String(hab.cloture || "").split(/\s+/).filter(Boolean).length < 12) hab.cloture = `${hab.cloture || ""} Voilà pour ce tour de la War Room. Les faits sont sourcés, les avis sont assumés : à vous de juger. Et vous, quel dossier de ce soir vous a le plus révolté ? À très vite pour le prochain live.`.replace(/\s{2,}/g, " ").trim();
   // la vérification (IA surchargée) peut avoir retiré la phrase signature : jamais de clôture sans elle
