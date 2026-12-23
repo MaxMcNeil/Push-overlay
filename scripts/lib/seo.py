@@ -147,7 +147,7 @@ def optimiser(titre: str, description: str, tags: list, chaine: str) -> tuple:
         if retires or avant - len(tags):
             notes.append(f"mots internes retirés : {retires + avant - len(tags)}")
         # villes du ou des pays du sujet
-        codes = pays(f"{titre}\n{titre}\n{desc[:2500]}\n{' '.join(tags)}", chaine)
+        codes = pays(f"{titre}\n{titre}\n{desc[:6000]}\n{' '.join(tags)}", chaine)
         villes = [v for c in codes for v in PAYS[c][2 if chaine == "ar" else 1]]
         if villes:
             low = {t.lower() for t in tags}
