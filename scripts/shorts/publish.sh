@@ -9,6 +9,7 @@ set -uo pipefail
 shopt -s nullglob
 MAX_MB="${SHORTS_RELEASE_MAX_MB:-1900}"
 DEST="${DESTINATION:-auto}"
+case "$DEST" in auto*) DEST=auto ;; esac   # « auto — sans publier sur YouTube » : même dépôt que « auto »
 STAMP=$(date -u +%Y%m%d-%H%M)
 TAG="out-shorts"   # une seule release de sortie : chaque lancement remplace la précédente
 # 🔗 CHAÎNE (fond vert → montage → shorts) : release à part « out-chaine-<id> », gardée 2 jours ;
