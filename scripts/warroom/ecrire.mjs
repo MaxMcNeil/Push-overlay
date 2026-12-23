@@ -1799,7 +1799,11 @@ async function main() {
   writeFileSync(`${OUT}/prompteur.txt`, [P[0], "", ...tete(), ...P.slice(2)].join("\n"));
   writeFileSync(`${OUT}/decoupe.json`, JSON.stringify({ version: 1, edition: GOLFE ? "golfe" : "france", lang: GOLFE ? "ar" : "fr",
     run: { depot: process.env.GITHUB_REPOSITORY || "", id: process.env.GITHUB_RUN_ID || "" },      // coût du script → ce live
-    date: new Date().toISOString(), chaine: ED.chaine, ...DECOUPE }, null, 1));
+    date: new Date().toISOString(), chaine: ED.chaine, ...DECOUPE,
+    // 📑 CHAPITRES DU REPLAY (23/12/2026) : le début lu de chaque dossier, retrouvé dans ta voix après le live (depuis-script.mjs)
+    // → chapitres horodatés ajoutés à la description du replay (liveYOUTUBE-AUTO). Titre = titre du dossier (mots-clés de recherche).
+    chapitres: SUJETS ? [] : ordre.map((d) => ({ titre: String(d.titre || "").replace(/[«»"]/g, "").trim().slice(0, 80),
+      debut: sansMarques(d.texte || "").split(/\s+/).slice(0, 45).join(" ") })).filter((c) => c.titre && c.debut) }, null, 1));
   if (DECOUPE.shorts.length || DECOUPE.videos.length) writeFileSync(`${OUT}/decoupe.md`, [
     "# Ce qui sera découpé dans l'enregistrement du live", "",
     "Les passages ci-dessous sont marqués 🎬 / 📼 au prompteur : les lire MOT POUR MOT pour que le découpage automatique les retrouve.", "",

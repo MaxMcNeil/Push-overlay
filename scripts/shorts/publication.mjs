@@ -49,5 +49,8 @@ for (const c of sel.clips) {
 // COÛTS DE PRODUCTION (tableau de bord) : runs qui ont fabriqué ces vidéos — ce découpage + le script du live (War Room / OSINT)
 const runs = [{ depot: process.env.GITHUB_REPOSITORY || "", id: process.env.GITHUB_RUN_ID || "" }];
 const runScript = sel.run_script || R.run_script || null;
-writeFileSync("out/publication.json", JSON.stringify({ version: 1, lang: ar ? "ar" : "fr", replay, stats, runs, run_script: runScript, videos }, null, 1));
+// 📑 chapitres du replay (horodatés sur ta voix par depuis-script.mjs) : posés sur la description du replay par liveYOUTUBE-AUTO
+let chapitres_replay = [];
+try { chapitres_replay = JSON.parse(readFileSync("shorts/chapitres-replay.json", "utf8")).chapitres || []; } catch {}
+writeFileSync("out/publication.json", JSON.stringify({ version: 1, lang: ar ? "ar" : "fr", replay, stats, runs, run_script: runScript, videos, chapitres_replay }, null, 1));
 console.log(`publication.json : ${videos.length} vidéo(s) (${videos.filter((v) => v.type === "reportage").length} reportage(s))`);

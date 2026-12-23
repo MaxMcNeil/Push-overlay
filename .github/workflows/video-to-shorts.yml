@@ -294,6 +294,7 @@ jobs:
           path: |
             shorts/selection.json
             shorts/source-transcript.json
+            shorts/chapitres-replay.json
             shorts/clip-*/meta.json
           retention-days: 3
 
