@@ -25,6 +25,11 @@ on:
         description: "Script de l'épisode (OSINT-teleprompter-) — VIDE = ton dernier podcast écrit. Sinon : nom (ou début du nom) de son dossier, ex. 2026-12-17_09h12"
         required: false
         default: ""
+      origine:
+        description: "Laisse « enregistrement » · « live » = lancé tout seul après un live podcast (Shorts, post et 🐑 déjà faits par l'après-live : pas refaits)"
+        type: choice
+        options: [enregistrement, live]
+        default: enregistrement
       video:
         description: "Vidéo de l'épisode : auto = vidéo montée si tu es filmé, écran animé si c'est ta voix seule"
         type: choice
@@ -97,6 +102,7 @@ jobs:
           ls -la output/podcast/podcast.mp3
 
       - name: Post Communauté 1:1 + Short 🐑
+        if: inputs.origine != 'live'
         continue-on-error: true
         run: |
           node scripts/podcast/post.mjs output/podcast "${{ steps.chap.outputs.langue }}"
@@ -149,6 +155,7 @@ jobs:
           echo "### 📡 Flux podcast $LG à jour : https://${OWNER,,}.github.io/$NOMREPO/podcast/$LG/feed.xml" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Short 🐑 programmé dans l'heure
+        if: inputs.origine != 'live'
         continue-on-error: true
         env:
           PUBLI_TOKEN: ${{ secrets.PUBLI_TOKEN }}

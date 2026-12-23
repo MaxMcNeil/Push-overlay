@@ -263,9 +263,11 @@ try {
     if (!ch.length || t - ch.at(-1).t >= 10) ch.push({ t, titre: c.titre });
     apres = a.i0 + 1;
   }
+  // toujours écrit : porte aussi le drapeau 🎙️ « live podcast » (script OSINT style podcast)
+  writeFileSync("shorts/chapitres-replay.json", JSON.stringify({ lang, chapitres: [], podcast: !!choix.j.podcast }, null, 1));
   if (ch.length >= 2) {
     if (ch[0].t > 0) ch.unshift({ t: 0, titre: lang.startsWith("ar") ? "المقدمة" : "Introduction" });
-    writeFileSync("shorts/chapitres-replay.json", JSON.stringify({ lang, chapitres: ch }, null, 1));
+    writeFileSync("shorts/chapitres-replay.json", JSON.stringify({ lang, chapitres: ch, podcast: !!choix.j.podcast }, null, 1));
     rapport.push(`- 📑 ${ch.length} chapitres du replay horodatés sur ta voix : ${ch.map((x) => `${fmt(x.t)} ${x.titre}`).join(" · ")}`);
   } else if ((choix.j.chapitres || []).length) rapport.push("- 📑 trop peu de chapitres retrouvés : description du replay laissée sans chapitres");
 } catch (e) { rapport.push(`- 📑 chapitres du replay non calculés (${String(e.message).slice(0, 80)})`); }
