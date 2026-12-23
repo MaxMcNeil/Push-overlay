@@ -256,7 +256,13 @@ const lang = choix.j.lang || tr.lang || "fr";
 try {
   const ch = [];
   let apres = 0;
-  for (const c of choix.j.chapitres || []) {
+  // titre d'un chapitre restée en français dans un script arabe (« Je relie les points », « Conclusion »… : rubriques fixes
+  // d'OSINT) → traduit ; un autre titre sans lettre arabe est retiré (jamais de français dans une description arabe)
+  const FIXES = { "je relie les points": "ربط النقاط", "conclusion": "الخلاصة", "le mot de la fin": "الكلمة الأخيرة", "introduction": "المقدمة" };
+  const titreOk = (t) => !lang.startsWith("ar") || /[\u0600-\u06FF]/.test(t) ? t : FIXES[String(t).trim().toLowerCase()] || "";
+  for (const c0 of choix.j.chapitres || []) {
+    const c = { ...c0, titre: titreOk(c0.titre) };
+    if (!c.titre) continue;
     const a = alignerTous(c.debut, apres).find((x) => x.score >= 0.35);
     if (!a) { rapport.push(`- 📑 chapitre « ${c.titre} » : début non retrouvé dans ta voix (pas de chapitre pour lui)`); continue; }
     const t = Math.max(0, Math.floor(W[a.i0].t0 - 1));
