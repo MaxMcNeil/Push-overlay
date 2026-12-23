@@ -1060,7 +1060,10 @@ async function controlerPrecedents(texte, g, depart, victimes) {
     try {
       const j = await ia("Tu es rédacteur en chef et historien. Réponds en JSON valide.",
         `Dans ce dossier d'actualité, l'auteur compare la situation au précédent « ${f.nom} » (${f.type}).
-Le parallèle est-il PERTINENT : EXACTEMENT le même mécanisme (${f.type}), pas un simple point commun de thème, de pays ou de gravité ? Dans le doute : false. Réponds {"pertinent": true|false, "raison": "…"}.
+Le parallèle ÉCLAIRE-t-il ce dossier (${f.type}) : même logique, même type de décision, de défaillance, de mensonge ou de rapport de
+force — même si les détails diffèrent ? C'est la valeur ajoutée de la chaîne : on le GARDE dès qu'il apprend quelque chose au public sur
+ce dossier. false SEULEMENT s'il n'a qu'un point commun de thème ou de pays, ou s'il assimile une personne actuelle (suspect, élu,
+victime) à un coupable historique. Réponds {"pertinent": true|false, "raison": "…"}.
 
 DOSSIER :
 ${texte}`, { maxTokens: 400, depart: depart + 1, temperature: 0.1, tours: 1 });
@@ -1109,6 +1112,75 @@ function nomsPropres(t) {
 // mots à majuscule de l'oral qui ne sont pas des faits (aucun nom de personne, de lieu précis ni d'organisation)
 const MAJ_COURANTES = new Set(["état", "etat", "france", "français", "française", "françaises", "europe", "république", "noël", "non", "vous", "justice", "gouvernement", "président", "assemblée", "parlement", "internet"]);
 const guillemets = (t) => (String(t).match(/«[^»]{12,}»/g) || []).map((x) => x.replace(/\s+/g, " ").trim());
+// 🧠 ANALYSE STRATÉGIQUE (23/12/2026 : « je veux du feu, valeur ajoutée, analyse stratégique, géopolitique, corrélations — je ne suis
+// pas un présentateur BFM ») : le contrôle des faits, phrase par phrase, retirait toute analyse (elle n'est jamais dans les articles).
+// Ici, APRÈS ce contrôle, l'IA payante écrit pour chaque dossier le bloc d'analyse que fait un analyste à la main : à qui ça profite,
+// qui paie, la lecture géopolitique / de pouvoir, les CORRÉLATIONS avec les autres dossiers du jour, le précédent, la projection qui
+// inquiète. Garde-fous MÉCANIQUES (sans IA), phrase par phrase : aucun chiffre hors des sources du jour (années passées permises),
+// aucun nom de personne absent des sources du jour, aucune accusation (« coupable », « corrompu »…) ; seuls pays, capitales et
+// institutions s'ajoutent. Une phrase qui échoue est retirée, le reste est gardé. Inséré avant la question finale. Jamais bloquant.
+const INSTITUTIONS = new Set(("france allemagne italie espagne belgique suisse royaume-uni angleterre europe union européenne ue bruxelles "
+  + "paris berlin londres rome madrid washington moscou pékin kiev kyiv tel-aviv jérusalem téhéran riyad doha abou dhabi dubaï koweït mascate "
+  + "manama ankara le caire beyrouth damas bagdad alger rabat tunis états-unis amérique chine russie ukraine israël iran arabie saoudite qatar "
+  + "émirats oman bahreïn turquie égypte liban syrie irak yémen inde pakistan japon otan onu fmi bce banque mondiale g7 g20 brics "
+  + "élysée matignon bercy sénat assemblée nationale conseil constitutionnel conseil d'état cour des comptes gouvernement président ministre "
+  + "occident occidentaux kremlin maison blanche pentagone golfe moyen-orient afrique asie méditerranée cac nasdaq wall street "
+  + "macron trump poutine zelensky netanyahou erdogan biden").split(/\s+/));   // chefs d'État dont on analyse les DÉCISIONS (jamais une accusation : voir ACCUSATION)
+const ACCUSATION = /\b(coupables?|corrompus?|criminels?|escrocs?|menteurs?|voleurs?|assassins?|mafieux|pourris?|traîtres?)\b/i;
+async function analyseStrategique(dossiers) {
+  if (String(process.env.WARROOM_ANALYSE || "oui").toLowerCase() === "non" || dossiers.length === 0) return;
+  const jour = dossiers.map((d) => `${d.titre} ${d.texte} ${d._src || ""}`).join(" ");
+  const srcN = new Set(chiffres(jour)), srcMots = new Set(plat(jour).split(" "));
+  const an = new Date().getFullYear();
+  const sommaire = dossiers.map((d, i) => `[${i + 1}] ${d.titre} — ${phrases(d.texte).slice(0, 3).join(" ").slice(0, 400)}`).join("\n");
+  const phraseOk = (p) => {
+    if (NOUS.test(p) || QUEMANDE.test(p) || ACCUSATION.test(p)) return false;
+    if (!chiffres(p).every((n) => srcN.has(n) || (/^(1[5-9]|20)\d\d$/.test(n) && Number(n) < an))) return false;   // années passées : précédents
+    // PRÉCÉDENT HISTORIQUE daté (au moins 2 ans) : ses noms propres sont permis (« En 1995, le plan Juppé… ») — c'est l'histoire, pas une accusation
+    if ((chiffres(p).some((n) => /^(1[5-9]|20)\d\d$/.test(n) && Number(n) <= an - 2))) return true;
+    const noms = (String(p).replace(/^\s*\S+/, "").match(/\b\p{Lu}[\p{L}’'-]{2,}(?:[\s-]\p{Lu}[\p{L}’'-]{2,})*/gu) || []);
+    return noms.every((m) => { const k = plat(m); return INSTITUTIONS.has(k) || k.split(" ").every((x) => MAJ_COURANTS.has(x) || srcMots.has(x) || INSTITUTIONS.has(x)); });
+  };
+  let n = 0;
+  for (const [i, d] of dossiers.entries()) {
+    if (reste() < 9 * 60e3) { log("  🧠 analyse stratégique : temps écoulé, dossiers suivants laissés tels quels"); break; }
+    try {
+      const j = await ia(`Tu es analyste stratégique et géopolitique pour « ${ED.chaine} », live YouTube d'actualité CHOC. Réponds en JSON valide.`,
+        `Voici le dossier n° ${i + 1} du live de ce soir (faits déjà vérifiés) et le sommaire des AUTRES dossiers.
+Écris le BLOC D'ANALYSE que le présentateur dira juste avant sa question finale — c'est LA valeur ajoutée de la chaîne, ce que le public
+ne trouve ni au JT ni chez BFM. 160 à 260 mots, À L'ORAL, langage courant (comme quelqu'un qui explique, en colère, à des gens chez lui),
+phrases courtes, « vous », du feu : indignation, ton clivant, inquiétude réelle sur ce qui vient.
+Contenu (tout ce qui s'applique) :
+- À QUI ÇA PROFITE, QUI PAIE : intérêts, argent, pouvoir, ce qu'on ne vous dit pas ;
+- LA LECTURE STRATÉGIQUE ou GÉOPOLITIQUE : rapports de force, calculs politiques, effets en chaîne, ce que ça dit de l'État / du système ;
+- LES CORRÉLATIONS : relie ce dossier à un ou deux AUTRES dossiers du sommaire quand le lien est réel (même mécanique, mêmes perdants,
+  même silence, même argent) — c'est ce qui fait « je relie les points » ;
+- UN PRÉCÉDENT HISTORIQUE réel et connu (date, ce qui s'est passé, comment ça a fini) seulement si tu en es CERTAIN ;
+- LA PROJECTION qui inquiète : ce qui risque d'arriver, l'échéance, ce que personne ne fera — présentée comme TON analyse (« je pense »,
+  « regardez bien », « vous allez voir »), jamais comme un fait.
+INTERDIT : tout chiffre, nom de personne, date récente ou événement qui n'est PAS dans le dossier ou le sommaire ; accuser une personne
+(« coupable », « corrompu », « menteur »…) — vise les décisions, les institutions, le système ; « nous / notre / nos » ; le style livresque
+ou de présentateur télé ; répéter les faits du dossier ; une question finale (elle existe déjà).${GOLFE ? `
+CHAÎNE DU GOLFE : jamais d'attaque contre la personne d'un souverain du Golfe ni de sa famille ; l'islam et les symboles religieux sont
+protégés ; critiquer les décisions des gouvernements est permis.` : ""}
+Réponds : {"analyse": "…"}
+
+SOMMAIRE DES DOSSIERS DU LIVE :
+${sommaire}
+
+DOSSIER N° ${i + 1} — ${d.titre} :
+${d.texte}`, { maxTokens: 1800, temperature: 0.75, depart: i % 3 });
+      const brut = phrases(String(j?.analyse || "").replace(/\s*\n+\s*/g, " ").trim());
+      const gardees = brut.filter(phraseOk);
+      if (gardees.join(" ").split(/\s+/).length < 60) { log(`    🧠 ${d.titre} : analyse trop amputée par les garde-fous (${gardees.length}/${brut.length} phrases) → non ajoutée`); continue; }
+      const ps = phrases(d.texte), iq = ps.length && /\?\s*$/.test(ps[ps.length - 1]) ? ps.length - 1 : ps.length;
+      d.texte = [...ps.slice(0, iq), ...gardees, ...ps.slice(iq)].join(" ");
+      n++;
+      log(`    🧠 ${d.titre} : analyse stratégique ajoutée (${gardees.join(" ").split(/\s+/).length} mots${gardees.length < brut.length ? `, ${brut.length - gardees.length} phrase(s) retirée(s) par les garde-fous` : ""})`);
+    } catch (e) { log(`    🧠 ${d.titre} : analyse impossible (${String(e.message).slice(0, 80)}) → dossier laissé tel quel`); }
+  }
+  log(`  🧠 analyse stratégique : ${n}/${dossiers.length} dossier(s) enrichi(s) (à qui ça profite, géopolitique, corrélations, projection)`);
+}
 async function enFeu(dossiers) {
   if (String(process.env.WARROOM_FEU || "oui").toLowerCase() === "non") return;
   let n = 0;
@@ -1774,6 +1846,7 @@ async function main() {
   dossiers = dossiers.filter((d) => !d.aVerifier && d.texte.split(/\s+/).length >= 100);
   if (!dossiers.length) throw new Error("aucun dossier assez solide aujourd'hui (sources ou IA indisponibles) : relance plus tard");
   await relire(dossiers);
+  await analyseStrategique(dossiers);
   await enFeu(dossiers);
   const hab = await habiller(dossiers);
   // relecture de la langue de l'habillage (ouverture, transitions, clôture) : mêmes règles, sans recherche de doublons
