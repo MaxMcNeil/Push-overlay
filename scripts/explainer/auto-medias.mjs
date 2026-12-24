@@ -39,7 +39,9 @@ try {
   const vus = new Set();
   const arts = [];
   for (const m of J0.moments || []) {
-    const x = (m.articles || []).find((a) => a.titre && a.titre.length > 15 && !vus.has(a.titre));
+    // jamais un article dans une autre langue que la vidéo : arabe → titre en lettres arabes ; sinon → lettres latines
+    const bonneLangue = (t) => (String(J0.lang || "").startsWith("ar") ? /[\u0600-\u06FF]/.test(t) : !/[\u0600-\u06FF]/.test(t));
+    const x = (m.articles || []).find((a) => a.titre && a.titre.length > 15 && !vus.has(a.titre) && bonneLangue(a.titre));
     if (x) { vus.add(x.titre); arts.push(x); }
   }
   if (chrome && arts.length) {
