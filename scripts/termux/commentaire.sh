@@ -13,17 +13,22 @@ DEBUT="${1:-0}"            # heure (secondes) où tu as chargé le script dans l
 JOINTS="montage-joints"; VDO="MaxMcNeil/vdo-BACKGROUND-replace-GREEN-"
 notif() { echo "$(date +%H:%M:%S) $1"; command -v termux-notification >/dev/null && termux-notification --id commentaire --title "🎙 Commentaire" --content "$1" >/dev/null 2>&1 || true; }
 for o in rclone gh ffmpeg; do command -v "$o" >/dev/null || pkg install -y "$o" >/dev/null 2>&1; done
-# le « find » d'Android (toybox) ne connaît pas -printf / -newermt / -iregex : sans le vrai find, aucune vidéo n'est trouvée
-find --version 2>/dev/null | grep -q GNU || pkg install -y findutils >/dev/null 2>&1
 gh auth status >/dev/null 2>&1 || { notif "✗ gh non connecté dans Termux : « gh auth login » une fois, puis relance la ligne du journal"; exit 1; }
 [ -d ~/storage/shared ] || { termux-setup-storage; notif "✗ Autorise l'accès aux fichiers (fenêtre Android), puis relance"; exit 1; }
 REMOTE=$(rclone listremotes 2>/dev/null | grep -m1 -x 'gdrive:' || rclone listremotes 2>/dev/null | head -1); REMOTE="${REMOTE%:}"
 [ -n "$REMOTE" ] || { notif "✗ Google Drive non relié à Termux (rclone config)"; exit 1; }
 
-dernier() {   # la vidéo la plus récente de l'appareil photo (plus de 300 Ko : une vidéo ÉCRAN NOIR est minuscule, l'image noire
-              # ne pèse presque rien), tournée après le chargement du script ; -H : suit les liens du stockage partagé
-  find -H ~/storage/shared/DCIM ~/storage/shared/Movies -maxdepth 3 -type f -iregex '.*\.\(mp4\|mov\|mkv\|webm\|3gp\)' \
-       -size +300k -newermt "@$(( DEBUT > 0 ? DEBUT - 300 : 0 ))" -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -1 | cut -d' ' -f2-
+dernier() {   # la vidéo la plus récente de l'appareil photo (plus de 300 Ko), tournée après le chargement du script.
+              # Sans « find » (celui de certains téléphones ne voit rien dans le stockage partagé) : simple liste + stat
+  local best="" bt=0 f t z lim=$(( DEBUT > 0 ? DEBUT - 300 : 0 ))
+  shopt -s nullglob nocaseglob
+  for f in ~/storage/shared/DCIM/*.{mp4,mov,mkv,webm,3gp} ~/storage/shared/DCIM/*/*.{mp4,mov,mkv,webm,3gp} \
+           ~/storage/shared/Movies/*.{mp4,mov,mkv,webm,3gp} ~/storage/shared/Movies/*/*.{mp4,mov,mkv,webm,3gp}; do
+    t=$(stat -c %Y "$f" 2>/dev/null) || continue; z=$(stat -c %s "$f" 2>/dev/null) || continue
+    [ "$z" -gt 300000 ] && [ "$t" -ge "$lim" ] && [ "$t" -gt "$bt" ] && { best="$f"; bt=$t; }
+  done
+  shopt -u nullglob nocaseglob
+  printf '%s' "$best"
 }
 notif "Script lu jusqu'au bout : j'attends la fin de ton enregistrement…"
 F=""; t0=$(date +%s)
