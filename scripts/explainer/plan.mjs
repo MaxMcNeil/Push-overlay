@@ -886,7 +886,11 @@ async function main() {
     if (r.file !== v.file) { const p2 = probe(r.file); if (p2 && p2.dur >= 0.5) { v.file = r.file; v.p = p2; } }
     v.prep = r; for (const n of r.notes) notes.push(`✂ ${path.basename(v.orig)} : ${n}`);
   }
-  const okVids = vids.filter((v) => { try { v.frames = clipInfo(v, 0, CLIP_MAX, side); return true; } catch (e) { notes.push(`⚠ vidéo illisible ignorée : ${path.basename(v.orig || v.file)}`); return false; } });
+  const okAll = vids.filter((v) => { try { v.frames = clipInfo(v, 0, CLIP_MAX, side); return true; } catch (e) { notes.push(`⚠ vidéo illisible ignorée : ${path.basename(v.orig || v.file)}`); return false; } });
+  // commentaire d'une vidéo (Termux) : « ouverture-choc.mp4 » = les 1 à 3 passages les plus choc, déjà choisis et enchaînés
+  // par le prompteur → joué EN ENTIER au tout début, jamais associé à un « اسمعوا / écoutez », jamais choisi par l'IA
+  const forcedOpen = okAll.find((v) => /ouverture[-_ ]choc/i.test(path.basename(v.orig || v.file))) || null;
+  const okVids = okAll.filter((v) => v !== forcedOpen);
   // 1) UN SEUL appel Gemini pour TOUS les médias : phrase illustrée, recadrage, légende, SOURCE à créditer ; pour une
   //    vidéo dont le lecteur n'a pas pu être repéré par le mouvement, Gemini donne la zone du lecteur → recadrage
   await analyseMedia([...imgs, ...okVids], sents, lang);
@@ -913,7 +917,7 @@ async function main() {
   // 2) paroles des vidéos (content/clips-asr.json, transcrites sur le fichier d'ORIGINE) → recalées sur la vidéo préparée
   //    (début coupé par la préparation) ; servent à choisir les passages, à les sous-titrer et à relier vidéo et annonce
   let asr = {}; try { asr = JSON.parse(readFileSync("content/clips-asr.json", "utf8")); } catch { /* pas de transcription : images seulement */ }
-  for (const v of okVids) {
+  for (const v of okAll) {       // ouverture choc comprise : ses sous-titres viennent de la même transcription
     const a = asr[path.basename(v.orig || v.file)], off = v.file !== v.orig && v.prep && Number(v.prep.t0) > 0 ? Number(v.prep.t0) : 0;
     const ws = v.p.audio && a && Array.isArray(a.words) ? a.words.map((w) => ({ ...w, w: fixWord(w.w), t0: Number(w.t0) - off, t1: Number(w.t1) - off })).filter((w) => w.t0 >= 0 && w.t1 <= v.p.dur + 0.3) : [];
     v.ss = ws.length >= 4 ? clipSentences(ws) : [];
@@ -948,7 +952,12 @@ async function main() {
   const unserved = trig.filter((t) => !assign.some((a) => a.trig === t));
   // 5) ouverture choc : le passage le plus fort d'une vidéo jointe (de préférence une vidéo qui n'est pas annoncée plus loin)
   let opener = null;
-  if (speech.length && process.env.EXPLAINER_OPENER !== "non") {
+  if (forcedOpen) {
+    const dur = Math.min(forcedOpen.p.dur, 32);
+    inserts.push({ ...mk(forcedOpen, 0, dur, { vt: 0, opener: true }), audio: forcedOpen.p.audio });
+    opener = { c: forcedOpen, a: 0, b: dur };
+    notes.push(`⚡ ouverture choc : les passages les plus forts de la vidéo commentée (${mmss(dur)}), choisis par le prompteur`);
+  } else if (speech.length && process.env.EXPLAINER_OPENER !== "non") {
     const pool = speech.filter((v) => !reserved.has(v.file)), subject = scenes[0]?.data?.title || sents.slice(0, 3).map((x) => x.text).join(" ").slice(0, 300);
     opener = await pickOpener(pool.length ? pool : speech, lang, subject, list);
     if (opener) { if (!reserved.has(opener.c.file)) used.push({ f: opener.c.file, a: opener.a, b: opener.b }); inserts.push(mk(opener.c, opener.a, opener.b, { vt: 0, opener: true }));

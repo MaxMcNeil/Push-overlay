@@ -69,13 +69,21 @@ if [ "$moy" -lt 25 ]; then
         nom=$(printf '%02d-%s' "$k" "$(echo "$t" | tr -c '[:alnum:]\n' '-' | cut -c1-40)")
         ffmpeg -loglevel error -y -ss "$a" -to "$b" -i "$W/source.${vid##*.}" -c:v libx264 -preset veryfast -crf 21 -c:a aac -b:a 160k "$W/$nom.mp4" && n=$((n+1))
       done < <(jq -r '.passages[] | [.n, .start, .end, .titre] | @tsv' "$W/passages.json")
+      # 1 à 3 ouvertures choc (du plus fort au moins fort) → UN fichier joué en entier au tout début du montage
+      : > "$W/ouv.txt"; k=0
+      while IFS=$'\t' read -r a b; do
+        [ -n "$a" ] || continue
+        ffmpeg -loglevel error -y -ss "$a" -to "$b" -i "$W/source.${vid##*.}" -vf "scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,fps=30,format=yuv420p" \
+          -c:v libx264 -preset veryfast -crf 21 -c:a aac -ar 48000 -ac 2 -b:a 160k "$W/ouv$k.mp4" && echo "file '$W/ouv$k.mp4'" >> "$W/ouv.txt" && k=$((k+1))
+      done < <(jq -r '(.ouvertures // [.ouverture])[] | select(. != null) | [.start, .end] | @tsv' "$W/passages.json")
+      [ "$k" -gt 0 ] && ffmpeg -loglevel error -y -f concat -safe 0 -i "$W/ouv.txt" -c copy "$W/ouverture-choc.mp4" && notif "$k ouverture(s) choc prête(s)"
     fi
   fi
   [ "$n" -gt 0 ] && notif "$n extrait(s) de la vidéo commentée coupés" || notif "⚠ extraits introuvables : montage avec ta voix seule (cartes, carte, photos)"
   TAG="voix-commentaire-$(date +%Y%m%d-%H%M)"
   gh release create "$TAG" -R MaxMcNeil/Push-overlay -t "🕶 Commentaire sans visage — $(date +%d/%m %H:%M)" \
      -n "Voix du commentaire + extraits de la vidéo commentée (dans l'ordre du script). Faceless live arabic s'en charge." \
-     "$W"/voix-commentaire.m4a $(ls "$W"/[0-9][0-9]-*.mp4 2>/dev/null) >/dev/null \
+     "$W"/voix-commentaire.m4a $(ls "$W"/ouverture-choc.mp4 2>/dev/null) $(ls "$W"/[0-9][0-9]-*.mp4 2>/dev/null) >/dev/null \
     || { notif "✗ Dépôt sur GitHub impossible (réseau ?) : relance bash ~/.commentaire.sh $DEBUT"; exit 1; }
   for i in 1 2 3; do
     if gh workflow run faceless-live-arabic.yml -R MaxMcNeil/Push-overlay -f source="$TAG" -f extraits=tout -f format="les deux"; then
