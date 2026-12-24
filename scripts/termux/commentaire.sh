@@ -25,12 +25,15 @@ dernier() {   # la vidéo la plus récente de l'appareil photo (plus de 300 Ko :
 }
 notif "Script lu jusqu'au bout : j'attends la fin de ton enregistrement…"
 F=""; t0=$(date +%s)
-while :; do
+# 2e argument facultatif : le chemin exact de la vidéo (secours si la recherche automatique ne la voit pas)
+if [ -n "${2:-}" ] && [ -f "$2" ]; then F="$2"; notif "Vidéo donnée : $(basename "$F")"; fi
+while [ -z "$F" ]; do
   F=$(dernier)
   if [ -n "$F" ]; then
     a=$(stat -c %s "$F"); sleep 20; b=$(stat -c %s "$F" 2>/dev/null || echo 0)
     age=$(( $(date +%s) - $(stat -c %Y "$F" 2>/dev/null || echo 0) ))
     [ "$a" = "$b" ] && [ "$age" -ge 15 ] && break          # le fichier ne grossit plus : l'enregistrement est arrêté
+    F=""                                                    # encore en cours d'enregistrement : on réessaie
   else
     sleep 20
   fi
