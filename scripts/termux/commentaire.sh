@@ -11,7 +11,9 @@
 set -uo pipefail
 DEBUT="${1:-0}"            # heure (secondes) où tu as chargé le script dans le Prompteur : seules les vidéos tournées après comptent
 JOINTS="montage-joints"; VDO="MaxMcNeil/vdo-BACKGROUND-replace-GREEN-"
-notif() { echo "$(date +%H:%M:%S) $1"; command -v termux-notification >/dev/null && termux-notification --id commentaire --title "🎙 Commentaire" --content "$1" >/dev/null 2>&1 || true; }
+# notification Android : en arrière-plan et limitée à 5 s — sans l'appli Termux:API, « termux-notification » reste bloquée
+# pour toujours (c'est ce qui figeait le script juste après « j'attends la fin de ton enregistrement »)
+notif() { echo "$(date +%H:%M:%S) $1"; command -v termux-notification >/dev/null && { timeout 5 termux-notification --id commentaire --title "🎙 Commentaire" --content "$1" >/dev/null 2>&1 </dev/null & } ; true; }
 for o in rclone gh ffmpeg; do command -v "$o" >/dev/null || pkg install -y "$o" >/dev/null 2>&1; done
 gh auth status >/dev/null 2>&1 || { notif "✗ gh non connecté dans Termux : « gh auth login » une fois, puis relance la ligne du journal"; exit 1; }
 [ -d ~/storage/shared ] || { termux-setup-storage; notif "✗ Autorise l'accès aux fichiers (fenêtre Android), puis relance"; exit 1; }
