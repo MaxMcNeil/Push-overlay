@@ -8,7 +8,7 @@
 set -uo pipefail
 CH="${1:-fr}"; REPO=MaxMcNeil/liveYOUTUBE-AUTO; DOSSIER="${LIVES_DRIVE:-lives-obs}"
 REMOTE=$(rclone listremotes 2>/dev/null | head -n1 | tr -d ':'); REMOTE="${REMOTE:-gdrive}"
-command -v yt-dlp >/dev/null || pip install -q -U yt-dlp
+pip install -q -U yt-dlp 2>/dev/null || true   # toujours à jour : un yt-dlp ancien = erreurs 403 sur les fragments YouTube
 command -v ffmpeg >/dev/null || pkg install -y ffmpeg
 command -v rclone >/dev/null || pkg install -y rclone
 echo "▶ $(date '+%d/%m %H:%M') — chaîne : $CH — dossier Drive : $REMOTE:$DOSSIER"
@@ -40,9 +40,14 @@ done
 echo "✓ Replay : $URL"
 # 3) téléchargement (quelques essais : le replay met parfois quelques minutes à être prêt) puis dépôt dans Drive
 F="$HOME/live-$(date +%Y%m%d-%H%M).mp4"
-for i in 1 2 3 4 5 6; do
-  yt-dlp -f "bv*[height<=1920]+ba/b" --merge-output-format mp4 -o "$F" "$URL" && break
-  echo "replay pas encore prêt : nouvel essai dans 3 min"; sleep 180
+# juste après la fin du direct, YouTube sert encore le flux « live » : fragments refusés (403). Jamais de vidéo trouée :
+# un fragment manquant = on efface et on réessaie plus tard, quand le replay définitif est prêt (10 essais, ~1 h 15)
+sleep 300
+for i in $(seq 1 10); do
+  rm -f "$F" "$F".part* "${F%.mp4}".f*.* 2>/dev/null
+  yt-dlp -f "bv*[height<=1920]+ba/b" --merge-output-format mp4 --abort-on-unavailable-fragments --fragment-retries 5 -o "$F" "$URL" && break
+  rm -f "$F" 2>/dev/null
+  echo "replay pas encore prêt (essai $i/10) : nouvel essai dans 7 min"; sleep 420
 done
 [ -s "$F" ] || { echo "✗ Téléchargement impossible."; exit 1; }
 echo "▶ Envoi dans Google Drive ($(du -m "$F" | cut -f1) Mo)…"
