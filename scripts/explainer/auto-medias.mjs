@@ -28,6 +28,45 @@ if (existsSync(PH)) {
 }
 resume.push(`- 📷 ${nPh} photo(s) de presse vérifiée(s) ajoutée(s) au montage`);
 
+// 1 bis) ARTICLES DE PRESSE en CARTES : le vrai titre de l'article, le média et la date, écrits sur une carte « journal »
+//   (rien de copié : ni capture ni photo de l'article → zéro risque de droits). Posées par le plan sur la phrase où tu en
+//   parles (l'IA lit le titre sur la carte), comme tes captures. 6 au plus, une par moment, jamais deux fois le même titre.
+let nA = 0;
+try {
+  const J0 = JSON.parse(readFileSync(path.join(R, "recherche.json"), "utf8"));
+  const chrome = [process.env.CHROME_PATH, "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser"].filter(Boolean).find((c) => existsSync(c));
+  const esc = (t) => String(t || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const vus = new Set();
+  const arts = [];
+  for (const m of J0.moments || []) {
+    const x = (m.articles || []).find((a) => a.titre && a.titre.length > 15 && !vus.has(a.titre));
+    if (x) { vus.add(x.titre); arts.push(x); }
+  }
+  if (chrome && arts.length) {
+    mkdirSync("input/photos", { recursive: true });
+    const tmp = path.join(R, "cartes-articles"); mkdirSync(tmp, { recursive: true });
+    for (const a of arts.slice(0, 6)) {
+      const ar = /[\u0600-\u06FF]/.test(a.titre), titre = a.titre.replace(/\s+[-–|]\s+[^-–|]{2,40}$/, "");   // « titre - Média » → titre seul
+      const html = `<!doctype html><html dir="${ar ? "rtl" : "ltr"}"><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1600px;height:900px;background:#e9e4da;font-family:${ar ? "'Noto Naskh Arabic','Noto Sans Arabic'" : "'Noto Serif','DejaVu Serif'"},serif}
+.p{position:absolute;inset:60px 90px;background:#fbf8f2;box-shadow:0 18px 50px rgba(0,0,0,.35);padding:60px 80px;box-sizing:border-box;display:flex;flex-direction:column}
+.m{font-family:'Noto Sans','DejaVu Sans',sans-serif;font-weight:900;font-size:44px;color:#b3121c;letter-spacing:${ar ? 0 : 2}px;border-bottom:4px solid #111;padding-bottom:18px;display:flex;justify-content:space-between}
+.m span{color:#555;font-weight:700;font-size:34px}
+.t{flex:1;display:flex;align-items:center;font-weight:900;font-size:84px;line-height:1.25;color:#111}
+.f{font-family:'Noto Sans','DejaVu Sans',sans-serif;font-size:28px;color:#777}
+</style></head><body><div class="p"><div class="m">${esc(a.media || "")}<span>${esc(a.date || "")}</span></div><div class="t" id="t">${esc(titre)}</div>
+<div class="f">${ar ? "عنوان المقال كما نُشر" : "Titre de l'article tel que publié"}</div></div>
+<script>(function(){var t=document.getElementById('t');for(var i=0;i<30&&t.scrollHeight>t.clientHeight+2;i++)t.style.fontSize=(parseFloat(getComputedStyle(t).fontSize)*0.93)+'px';})();</script></body></html>`;
+      const f = path.join(tmp, `a${nA}.html`), out = path.join("input/photos", `recherche-article-${String(nA + 1).padStart(2, "0")}-${String(a.media || "presse").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 40) || "presse"}.png`);
+      writeFileSync(f, html);
+      const r = spawnSync(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1", "--window-size=1600,900",
+        `--user-data-dir=${path.resolve(tmp)}/u`, `--screenshot=${path.resolve(out)}`, `file://${path.resolve(f)}`], { timeout: 60000 });
+      if (r.status === 0 && existsSync(out)) nA++;
+    }
+  }
+} catch { /* pas de recherche ou pas d'article : rien */ }
+resume.push(`- 📰 ${nA} article(s) de presse en carte (vrai titre, média, date) ajouté(s) au montage`);
+
 // 2) passages YouTube
 let J = null;
 try { J = JSON.parse(readFileSync(path.join(R, "recherche.json"), "utf8")); } catch { /* pas de recherche */ }
