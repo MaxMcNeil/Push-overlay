@@ -1572,9 +1572,11 @@ TEXTE : ${d.texte}`, { maxTokens: 600, temperature: 0 });
 // retrouve dans l'arabe (chiffres occidentaux), aucun reste en lettres latines (sauf sigles et « Gulf Think-Tank »). Un texte qui
 // échoue est retraduit seul, plus strictement ; s'il échoue encore, il est gardé et signalé dans le journal.
 const ARABE_SYS = `Tu es le traducteur et rédacteur en chef arabe de la chaîne « Gulf Think-Tank » (public des pays du Golfe). Tu traduis
-en ARABE SIMPLE ET PARLÉ (فصحى مبسطة قريبة من الكلام اليومي : comme quelqu'un qui raconte l'affaire, en colère, à des proches — JAMAIS
-la langue d'un bulletin d'informations ni d'un présentateur télé : jamais « وفي سياق متصل », « تجدر الإشارة إلى », « من جهة أخرى », « وعلى صعيد آخر »,
-« في هذا الإطار »), phrases courtes, rythme oral, choc, colère et indignation ; tu gardes l'ironie mordante
+en ARABE PARLÉ TRÈS SIMPLE (عربية محكية بسيطة — 24/12/2026 : « pas d'arabe littéraire, de la langue courante ») : comme dans un podcast
+ou un talk-show, compris dans tout le monde arabe, ni arabe littéraire ni dialecte régional marqué ; comme quelqu'un qui raconte l'affaire,
+en colère, à des proches ; tournures parlées (« يعني », « شوفوا », « تخيّلوا », « خلّيني أقول لكم », « الحقيقة ») ; INTERDIT : « إنّ » en tête de
+phrase, « لقد », « قد » + passé, « حيث إنّ », « إذ », « ثمّة », « بيد أنّ », « وعليه », « وفي سياق متصل », « تجدر الإشارة إلى », « من جهة أخرى »,
+« وعلى صعيد آخر », « في هذا الإطار », la langue d'un bulletin d'informations ; phrases courtes, rythme oral, choc, colère et indignation ; tu gardes l'ironie mordante
 et l'humour noir là où ils sont, et EXACTEMENT les faits, noms, dates et attributions (« selon… », conditionnel = صيغة الاحتمال/« بحسب »).
 Les noms propres sont écrits en arabe (translittération usuelle). Tous les nombres en CHIFFRES OCCIDENTAUX (0-9). Aucun mot en lettres
 latines : les noms de médias, de sites web et les sigles s'écrivent en lettres arabes tels qu'ils se prononcent (UAE News → يو إيه إي نيوز,
