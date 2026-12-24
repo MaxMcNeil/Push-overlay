@@ -13,6 +13,8 @@ DEBUT="${1:-0}"            # heure (secondes) où tu as chargé le script dans l
 JOINTS="montage-joints"; VDO="MaxMcNeil/vdo-BACKGROUND-replace-GREEN-"
 notif() { echo "$(date +%H:%M:%S) $1"; command -v termux-notification >/dev/null && termux-notification --id commentaire --title "🎙 Commentaire" --content "$1" >/dev/null 2>&1 || true; }
 for o in rclone gh ffmpeg; do command -v "$o" >/dev/null || pkg install -y "$o" >/dev/null 2>&1; done
+# le « find » d'Android (toybox) ne connaît pas -printf / -newermt / -iregex : sans le vrai find, aucune vidéo n'est trouvée
+find --version 2>/dev/null | grep -q GNU || pkg install -y findutils >/dev/null 2>&1
 gh auth status >/dev/null 2>&1 || { notif "✗ gh non connecté dans Termux : « gh auth login » une fois, puis relance la ligne du journal"; exit 1; }
 [ -d ~/storage/shared ] || { termux-setup-storage; notif "✗ Autorise l'accès aux fichiers (fenêtre Android), puis relance"; exit 1; }
 REMOTE=$(rclone listremotes 2>/dev/null | grep -m1 -x 'gdrive:' || rclone listremotes 2>/dev/null | head -1); REMOTE="${REMOTE%:}"
