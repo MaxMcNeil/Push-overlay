@@ -1060,7 +1060,10 @@ async function controlerPrecedents(texte, g, depart, victimes) {
     try {
       const j = await ia("Tu es rédacteur en chef et historien. Réponds en JSON valide.",
         `Dans ce dossier d'actualité, l'auteur compare la situation au précédent « ${f.nom} » (${f.type}).
-Le parallèle est-il PERTINENT : EXACTEMENT le même mécanisme (${f.type}), pas un simple point commun de thème, de pays ou de gravité ? Dans le doute : false. Réponds {"pertinent": true|false, "raison": "…"}.
+Le parallèle ÉCLAIRE-t-il ce dossier (${f.type}) : même logique, même type de décision, de défaillance, de mensonge ou de rapport de
+force — même si les détails diffèrent ? C'est la valeur ajoutée de la chaîne : on le GARDE dès qu'il apprend quelque chose au public sur
+ce dossier. false SEULEMENT s'il n'a qu'un point commun de thème ou de pays, ou s'il assimile une personne actuelle (suspect, élu,
+victime) à un coupable historique. Réponds {"pertinent": true|false, "raison": "…"}.
 
 DOSSIER :
 ${texte}`, { maxTokens: 400, depart: depart + 1, temperature: 0.1, tours: 1 });
@@ -1109,19 +1112,100 @@ function nomsPropres(t) {
 // mots à majuscule de l'oral qui ne sont pas des faits (aucun nom de personne, de lieu précis ni d'organisation)
 const MAJ_COURANTES = new Set(["état", "etat", "france", "français", "française", "françaises", "europe", "république", "noël", "non", "vous", "justice", "gouvernement", "président", "assemblée", "parlement", "internet"]);
 const guillemets = (t) => (String(t).match(/«[^»]{12,}»/g) || []).map((x) => x.replace(/\s+/g, " ").trim());
+// 🧠 ANALYSE STRATÉGIQUE (23/12/2026 : « je veux du feu, valeur ajoutée, analyse stratégique, géopolitique, corrélations — je ne suis
+// pas un présentateur BFM ») : le contrôle des faits, phrase par phrase, retirait toute analyse (elle n'est jamais dans les articles).
+// Ici, APRÈS ce contrôle, l'IA payante écrit pour chaque dossier le bloc d'analyse que fait un analyste à la main : à qui ça profite,
+// qui paie, la lecture géopolitique / de pouvoir, les CORRÉLATIONS avec les autres dossiers du jour, le précédent, la projection qui
+// inquiète. Garde-fous MÉCANIQUES (sans IA), phrase par phrase : aucun chiffre hors des sources du jour (années passées permises),
+// aucun nom de personne absent des sources du jour, aucune accusation (« coupable », « corrompu »…) ; seuls pays, capitales et
+// institutions s'ajoutent. Une phrase qui échoue est retirée, le reste est gardé. Inséré avant la question finale. Jamais bloquant.
+const INSTITUTIONS = new Set(("france allemagne italie espagne belgique suisse royaume-uni angleterre europe union européenne ue bruxelles "
+  + "paris berlin londres rome madrid washington moscou pékin kiev kyiv tel-aviv jérusalem téhéran riyad doha abou dhabi dubaï koweït mascate "
+  + "manama ankara le caire beyrouth damas bagdad alger rabat tunis états-unis amérique chine russie ukraine israël iran arabie saoudite qatar "
+  + "émirats oman bahreïn turquie égypte liban syrie irak yémen inde pakistan japon otan onu fmi bce banque mondiale g7 g20 brics "
+  + "élysée matignon bercy sénat assemblée nationale conseil constitutionnel conseil d'état cour des comptes gouvernement président ministre "
+  + "occident occidentaux kremlin maison blanche pentagone golfe moyen-orient afrique asie méditerranée cac nasdaq wall street "
+  + "macron trump poutine zelensky netanyahou erdogan biden").split(/\s+/));   // chefs d'État dont on analyse les DÉCISIONS (jamais une accusation : voir ACCUSATION)
+// faux équilibre de plateau télé, renvois au « sommaire » : refusés (essai du 23/12 : « D'un côté… De l'autre côté… », « dossier numéro trois »)
+const TIEDE = /\b(d'un côté|de l'autre côté|d'un autre côté|les observateurs|des observateurs|de nombreux analystes|pour de nombreux analystes|certains commentateurs|des commentateurs|sur le plan juridique et stratégique|cette (controverse|divergence) (met en lumière|montre|illustre)|suscite des réactions (vives et )?divergentes|dossier (numéro|n°)\s*\S+|du sommaire|de ce sommaire)\b/i;
+const ACCUSATION = /\b(coupables?|corrompus?|criminels?|escrocs?|menteurs?|voleurs?|assassins?|mafieux|pourris?|traîtres?)\b/i;
+async function analyseStrategique(dossiers) {
+  if (String(process.env.WARROOM_ANALYSE || "oui").toLowerCase() === "non" || dossiers.length === 0) return;
+  const jour = dossiers.map((d) => `${d.titre} ${d.texte} ${d._src || ""}`).join(" ");
+  const srcN = new Set(chiffres(jour)), srcMots = new Set(plat(jour).split(" "));
+  const an = new Date().getFullYear();
+  const sommaire = dossiers.map((d, i) => `[${i + 1}] ${d.titre} — ${phrases(d.texte).slice(0, 3).join(" ").slice(0, 400)}`).join("\n");
+  const phraseOk = (p) => {
+    if (NOUS.test(p) || QUEMANDE.test(p) || ACCUSATION.test(p) || TIEDE.test(p)) return false;
+    if (!chiffres(p).every((n) => srcN.has(n) || (/^(1[5-9]|20)\d\d$/.test(n) && Number(n) < an))) return false;   // années passées : précédents
+    // PRÉCÉDENT HISTORIQUE daté (au moins 2 ans) : ses noms propres sont permis (« En 1995, le plan Juppé… ») — c'est l'histoire, pas une accusation
+    if ((chiffres(p).some((n) => /^(1[5-9]|20)\d\d$/.test(n) && Number(n) <= an - 2))) return true;
+    const noms = (String(p).replace(/^\s*\S+/, "").match(/\b\p{Lu}[\p{L}’'-]{2,}(?:[\s-]\p{Lu}[\p{L}’'-]{2,})*/gu) || []);
+    return noms.every((m) => { const k = plat(m); return INSTITUTIONS.has(k) || k.split(" ").every((x) => MAJ_COURANTS.has(x) || srcMots.has(x) || INSTITUTIONS.has(x)); });
+  };
+  let n = 0;
+  for (const [i, d] of dossiers.entries()) {
+    if (reste() < 9 * 60e3) { log("  🧠 analyse stratégique : temps écoulé, dossiers suivants laissés tels quels"); break; }
+    try {
+      const j = await ia(`Tu es analyste stratégique et géopolitique pour « ${ED.chaine} », live YouTube d'actualité CHOC. Réponds en JSON valide.`,
+        `Voici le dossier n° ${i + 1} du live de ce soir (faits déjà vérifiés) et le sommaire des AUTRES dossiers.
+Écris le BLOC D'ANALYSE que le présentateur dira juste avant sa question finale — c'est LA valeur ajoutée de la chaîne, ce que le public
+ne trouve ni au JT ni chez BFM. 160 à 260 mots, À L'ORAL, langage courant (comme quelqu'un qui explique, en colère, à des gens chez lui),
+phrases courtes, « vous », du feu : indignation, ton clivant, inquiétude réelle sur ce qui vient.
+Contenu (tout ce qui s'applique) :
+- À QUI ÇA PROFITE, QUI PAIE : intérêts, argent, pouvoir, ce qu'on ne vous dit pas ;
+- LA LECTURE STRATÉGIQUE ou GÉOPOLITIQUE : rapports de force, calculs politiques, effets en chaîne, ce que ça dit de l'État / du système ;
+- LES CORRÉLATIONS : relie ce dossier à un ou deux AUTRES dossiers du sommaire quand le lien est réel (même mécanique, mêmes perdants,
+  même silence, même argent) — c'est ce qui fait « je relie les points » ;
+- UN PRÉCÉDENT HISTORIQUE réel et connu (date, ce qui s'est passé, comment ça a fini) seulement si tu en es CERTAIN ;
+- LA PROJECTION qui inquiète : ce qui risque d'arriver, l'échéance, ce que personne ne fera — présentée comme TON analyse (« je pense »,
+  « regardez bien », « vous allez voir »), jamais comme un fait.
+INTERDIT : le faux équilibre de plateau télé (« d'un côté… de l'autre », « les observateurs », « de nombreux analystes », « les
+critiques et les institutions ») — tu PRENDS POSITION, comme la chaîne ; parler d'un « dossier numéro X » ou du « sommaire » (nomme
+l'autre affaire par ce qu'elle est : « comme ce condamné libéré parce que la justice a répondu trop tard ») ;
+tout chiffre, nom de personne, date récente ou événement qui n'est PAS dans le dossier ou le sommaire ; accuser une personne
+(« coupable », « corrompu », « menteur »…) — vise les décisions, les institutions, le système ; « nous / notre / nos » ; le style livresque
+ou de présentateur télé ; répéter les faits du dossier ; une question finale (elle existe déjà).${GOLFE ? `
+CHAÎNE DU GOLFE : jamais d'attaque contre la personne d'un souverain du Golfe ni de sa famille ; l'islam et les symboles religieux sont
+protégés ; critiquer les décisions des gouvernements est permis.` : ""}
+Réponds : {"analyse": "…"}
+
+SOMMAIRE DES DOSSIERS DU LIVE :
+${sommaire}
+
+DOSSIER N° ${i + 1} — ${d.titre} :
+${d.texte}`, { maxTokens: 1800, temperature: 0.75, depart: i % 3 });
+      const brut = phrases(String(j?.analyse || "").replace(/\s*\n+\s*/g, " ").trim());
+      const gardees = brut.filter(phraseOk);
+      if (gardees.join(" ").split(/\s+/).length < 60) { log(`    🧠 ${d.titre} : analyse trop amputée par les garde-fous (${gardees.length}/${brut.length} phrases) → non ajoutée`); continue; }
+      const ps = phrases(d.texte), iq = ps.length && /\?\s*$/.test(ps[ps.length - 1]) ? ps.length - 1 : ps.length;
+      d.texte = [...ps.slice(0, iq), ...gardees, ...ps.slice(iq)].join(" ");
+      n++;
+      log(`    🧠 ${d.titre} : analyse stratégique ajoutée (${gardees.join(" ").split(/\s+/).length} mots${gardees.length < brut.length ? `, ${brut.length - gardees.length} phrase(s) retirée(s) par les garde-fous` : ""})`);
+    } catch (e) { log(`    🧠 ${d.titre} : analyse impossible (${String(e.message).slice(0, 80)}) → dossier laissé tel quel`); }
+  }
+  log(`  🧠 analyse stratégique : ${n}/${dossiers.length} dossier(s) enrichi(s) (à qui ça profite, géopolitique, corrélations, projection)`);
+}
+// phrases de remplissage de présentateur, qui n'apprennent rien (« Pour comprendre…, il faut d'abord… », « Mon indignation est totale »)
+const REMPLISSAGE = /^(?:pour (?:comprendre|mesurer|appréhender|saisir)[^.!?]{0,90}, il (?:faut|convient)[^.!?]*[.!?]|mon indignation est totale[^.!?]*[.!?]|vous avez bien entendu\.?)$/i;
+function sansRemplissage(t) {
+  const ps = phrases(t), out = ps.filter((p, i) => !(REMPLISSAGE.test(p.trim()) && !(i > 0 && /[0-9]/.test(ps[i - 1]) && /^vous avez/i.test(p))));
+  return out.length >= ps.length * 0.8 ? out.join(" ") : t;
+}
 async function enFeu(dossiers) {
   if (String(process.env.WARROOM_FEU || "oui").toLowerCase() === "non") return;
   let n = 0;
   for (const d of dossiers) {
     if (reste() < 8 * 60e3) break;
     const avant = d.texte;
-    try {
+    let retour = "";
+    for (let essai = 0; essai < 2; essai++) try {
       const j = await ia(`Tu es le présentateur de « ${ED.chaine} », un live YouTube d'actualité CHOC. Réponds en JSON valide.`,
         `Redis ce dossier À L'ORAL, comme tu le dis face caméra à ton public — PAS comme un article, PAS comme une chronique télé.
 LANGAGE COURANT (règle de la chaîne, toutes langues) : parle comme quelqu'un qui raconte l'affaire, en colère, à des gens chez lui — les mots de tous les jours, PAS le phrasé d'un présentateur de JT, d'un éditorialiste ni d'un livre. Interdit : « il convient de », « en effet », « par ailleurs », « d'autre part », « de plus », « en outre », « appréhender », « disséquer », « force est de constater », « mérite d'être souligné », les tournures administratives.
 LE STYLE DE LA CHAÎNE : du feu. Phrases COURTES (8 à 18 mots), une idée par phrase. Le choc d'abord, l'explication ensuite. Colère
 et indignation qui montent au fil du récit (« Et là, ça devient insupportable. », « Vous avez bien entendu. », « Regardez qui paie. »,
-« Personne ne vous le dira au JT. »). Des contrastes qui claquent, des questions qui dérangent, un ton inquiet quand le danger est
+« Personne ne vous le dira au JT. » — exemples de REGISTRE : n'en recopie aucun mot pour mot, invente tes formules, jamais deux fois la même dans le live). Des contrastes qui claquent, des questions qui dérangent, un ton inquiet quand le danger est
 réel. Tu parles au public : « vous ». Le NON de la chaîne : refuser, dénoncer, ne rien laisser passer.
 INTERDIT : le style livresque (« il convient de », « en effet », « par ailleurs », « d'autre part », « de plus », « en outre »,
 « appréhender », « disséquer », « mérite d'être examiné », « en termes de », « sur le plan de l'analyse »), les tournures
@@ -1131,7 +1215,7 @@ FAITS VERROUILLÉS (protection juridique, NON NÉGOCIABLE) : garde TOUS les fait
 date, lieu, citation ou détail qui n'est pas déjà dans le texte ci-dessous ; les citations « … » restent mot pour mot ; les
 attributions (« selon X », « d'après X ») et le conditionnel restent ; une personne non condamnée reste « soupçonnée », « mise en
 examen », « accusée » ; une info d'une seule source reste annoncée comme non confirmée. Garde la question finale au public.
-Longueur : la même (±10 %).
+Longueur : la même (±10 %) — ne raccourcis pas.${retour}
 Réponds : {"texte": "…"}
 
 TEXTE VÉRIFIÉ :
@@ -1140,19 +1224,68 @@ ${avant}`, { maxTokens: 3000, temperature: 0.7, depart: n % 3 });
       const motsA = avant.split(/\s+/).length, motsT = t.split(/\s+/).length;
       const nA = new Set(chiffres(avant)), pA = nomsPropres(avant), avantMin = avant.toLowerCase();
       const raisons = [];
-      if (motsT < motsA * 0.8) raisons.push(`trop court (${motsT}/${motsA} mots)`);
+      if (motsT < motsA * 0.7) raisons.push(`trop court (${motsT}/${motsA} mots)`);
       const cN = chiffres(t).filter((x) => !nA.has(x)); if (cN.length) raisons.push(`chiffre(s) ajouté(s) : ${cN.join(", ")}`);
       const pN = [...nomsPropres(t)].filter((w) => !pA.has(w) && !avantMin.includes(w) && !MAJ_COURANTES.has(w)); if (pN.length) raisons.push(`nom(s) ajouté(s) : ${pN.slice(0, 4).join(", ")}`);
       const qN = guillemets(t).filter((q) => !avant.replace(/\s+/g, " ").includes(q)); if (qN.length) raisons.push("citation modifiée");
       const attrib = (x) => (x.match(/\b(selon|d'après|aurait|auraient|soupçonn|mis en examen|mise en examen|présumé|non confirm)/gi) || []).length;
-      if (attrib(t) < attrib(avant) * 0.7) raisons.push("attributions / conditionnels perdus");
+      if (attrib(t) < Math.min(attrib(avant) * 0.6, attrib(avant) - 1)) raisons.push("attributions / conditionnels perdus");
       if (NOUS.test(t) || QUEMANDE.test(t)) raisons.push("« nous » ou appel au like");
-      if (raisons.length) { log(`    🔥 ${d.titre} : version orale refusée (${raisons.join(" ; ")}) → version vérifiée gardée`); continue; }
+      if (raisons.length) {
+        log(`    🔥 ${d.titre} : version orale refusée (${raisons.join(" ; ")})${essai ? " → version vérifiée gardée" : " → 2e essai"}`);
+        retour = `\nTA VERSION PRÉCÉDENTE A ÉTÉ REFUSÉE : ${raisons.join(" ; ")}. Corrige exactement ça (garde les citations « … » MOT POUR MOT, garde chaque « selon… » et chaque conditionnel, garde la longueur).`;
+        continue;
+      }
       d.texte = t; n++;
-      log(`    🔥 ${d.titre} : redit à l'oral (${motsA} → ${motsT} mots, tournures livresques : ${(avant.match(LIVRESQUE) || []).length} → ${(t.match(LIVRESQUE) || []).length})`);
-    } catch (e) { log(`    🔥 ${d.titre} : passe orale impossible (${String(e.message).slice(0, 80)}) → version vérifiée gardée`); }
+      log(`    🔥 ${d.titre} : redit à l'oral${essai ? " (2e essai)" : ""} (${motsA} → ${motsT} mots, tournures livresques : ${(avant.match(LIVRESQUE) || []).length} → ${(t.match(LIVRESQUE) || []).length})`);
+      break;
+    } catch (e) { log(`    🔥 ${d.titre} : passe orale impossible (${String(e.message).slice(0, 80)}) → version vérifiée gardée`); break; }
   }
   log(`  🔥 passe orale « feu » : ${n}/${dossiers.length} dossier(s) redit(s) dans le style de la chaîne`);
+}
+
+// CITATION D'OUVERTURE GARANTIE (règle de la chaîne : « commencer toujours par une citation choc ») — essai du 23/12 : ouverture
+// sans citation, celle des sources ayant été retirée. Si l'ouverture ne commence pas par « … », une citation célèbre VÉRIFIÉE est
+// prise dans la banque assets/citations.json (jamais inventée, jamais de mémoire), choisie par l'IA d'après le dossier 1.
+async function citationOuverture(ouv, d1) {
+  if (/^\s*«/.test(ouv || "") || !d1) return ouv;
+  let banque = [];
+  try { banque = JSON.parse(readFileSync("assets/citations.json", "utf8")); } catch { return ouv; }
+  if (!banque.length) return ouv;
+  let k = [...String(d1.titre)].reduce((a, c) => a + c.charCodeAt(0), 0) % banque.length;
+  try {
+    const j = await ia("Tu choisis une citation d'ouverture pour un live d'actualité choc. Réponds en JSON valide.",
+      `Dossier d'ouverture : « ${d1.titre} » — ${phrases(d1.texte).slice(0, 3).join(" ").slice(0, 500)}
+Quelle citation de cette liste colle le mieux à la COLÈRE de ce dossier (thème entre crochets) ? Réponds {"n": numéro}.
+${banque.map((c, i) => `${i + 1}. [${c.theme}] « ${c.fr[0]} » — ${c.fr[1]}`).join("\n")}`, { maxTokens: 50, temperature: 0.2, tours: 1 });
+    if (Number(j?.n) >= 1 && Number(j.n) <= banque.length) k = Number(j.n) - 1;
+  } catch {}
+  const [texte, auteur] = banque[k].fr;
+  log(`  citation d'ouverture (banque vérifiée) : « ${texte} » — ${auteur}`);
+  return `« ${texte} » ${auteur}. ${ouv}`.trim();
+}
+
+// formules de la chaîne recopiées en boucle par l'IA (essai du 23/12 : « ça devient insupportable » ×6, « Regardez bien » ×11) :
+// chacune au plus 1 fois dans le live (2 pour « regardez bien ») ; une phrase courte qui n'est QUE la formule est retirée ensuite ;
+// le faux équilibre de plateau (« d'un côté… d'un autre côté », « des commentateurs ») est retiré partout (sauf citation).
+const TICS = [[/ça devient insupportable/i, 1], [/personne ne vous le dira/i, 1], [/vous avez bien entendu/i, 1], [/regardez qui paie/i, 1],
+  [/vous vous rendez compte/i, 1], [/regardez bien/i, 2], [/et là,/i, 2]];
+function sansTics(dossiers) {
+  const vus = new Map(); let n = 0, t = 0;
+  for (const d of dossiers) {
+    const ps = phrases(d.texte), out = [];
+    for (const p of ps) {
+      if (TIEDE.test(p) && !/«/.test(p)) { t++; continue; }
+      const tic = TICS.find(([re]) => re.test(p));
+      if (tic) {
+        const c = (vus.get(tic[0].source) || 0) + 1; vus.set(tic[0].source, c);
+        if (c > tic[1] && p.split(/\s+/).length <= 12) { n++; continue; }
+      }
+      out.push(p);
+    }
+    if (out.length >= ps.length * 0.75) d.texte = out.join(" ");
+  }
+  if (n || t) log(`  finition : ${n} formule(s) répétée(s) et ${t} phrase(s) de faux équilibre retirées`);
 }
 
 async function relire(dossiers, { doublons = true } = {}) {
@@ -1774,7 +1907,10 @@ async function main() {
   dossiers = dossiers.filter((d) => !d.aVerifier && d.texte.split(/\s+/).length >= 100);
   if (!dossiers.length) throw new Error("aucun dossier assez solide aujourd'hui (sources ou IA indisponibles) : relance plus tard");
   await relire(dossiers);
+  await analyseStrategique(dossiers);
   await enFeu(dossiers);
+  for (const d of dossiers) d.texte = sansRemplissage(d.texte);
+  sansTics(dossiers);
   const hab = await habiller(dossiers);
   // relecture de la langue de l'habillage (ouverture, transitions, clôture) : mêmes règles, sans recherche de doublons
   const pseudo = [{ titre: "OUVERTURE", texte: hab.ouverture, sources: [] }, ...hab.transitions.map((x, i) => ({ titre: `TRANSITION ${i}`, texte: x, sources: [] })), { titre: "CLÔTURE", texte: hab.cloture, sources: [] }];
@@ -1786,6 +1922,7 @@ async function main() {
   { let vu = false; hab.cloture = phrases(hab.cloture || "").filter((p) => { if (!SIGN.test(p)) return true; if (vu) return false; vu = true; return true; }).join(" "); }
   // la relecture peut avoir vidé ou raccourci l'ouverture / la clôture : jamais de partie vide au prompteur
   if (!hab.ouverture.includes(ED.accueil.split(/[,.]/)[0])) hab.ouverture = `${hab.ouverture} ${ED.accueil}`.trim();
+  hab.ouverture = await citationOuverture(hab.ouverture, dossiers[0]);
   if (hab.ouverture.split(/\s+/).length < 40) hab.ouverture = `Au programme ce soir : ${[...new Set(hab.ordre.map((d) => d.titre.replace(/[.…]+$/, "")))].slice(0, 4).join(" ; ")}. Et un dernier dossier, gardé pour la fin. ${hab.ouverture}`.replace(/\s{2,}/g, " ").trim();
   if (String(hab.cloture || "").split(/\s+/).filter(Boolean).length < 12) hab.cloture = `${hab.cloture || ""} Voilà pour ce tour de la War Room. Les faits sont sourcés, les avis sont assumés : à vous de juger. Et vous, quel dossier de ce soir vous a le plus révolté ? À très vite pour le prochain live.`.replace(/\s{2,}/g, " ").trim();
   // la vérification (IA surchargée) peut avoir retiré la phrase signature : jamais de clôture sans elle
@@ -1922,7 +2059,9 @@ async function main() {
   // d'après elle. Le job s'arrête en erreur avec la raison ; WARROOM_PUBLIER_INCOMPLET=1 pour publier quand même.
   const DUREE_MIN = Number(process.env.WARROOM_DUREE_MIN || (GOLFE ? 20 : 40));
   const graves = [
-    ...ALERTES.filter((x) => /non vérifiables|saturée|quotas|de repli|seulement \d+ dossier/.test(x)),
+    // (23/12/2026) « Le NON du jour de repli » n'est PAS une édition dégradée (phrase de clôture recalée sur le dernier dossier) :
+    // seul un MODÈLE de repli l'est — un run de 40 min avait été jeté pour cette seule phrase
+    ...ALERTES.filter((x) => /non vérifiables|saturée|quotas|modèle de repli|seulement \d+ dossier/.test(x)),
     // 23/12/2026 : un run à 6 dossiers DEMANDÉS (≈ 23 min) a été jeté après 30 min et 1,66 $ — la durée suit le nombre de
     // dossiers que TU choisis : elle ne refuse l'édition que s'il manque des dossiers (IA ou sources), jamais si tu en as eu autant
     // que demandé (simple avertissement, avec le nombre conseillé pour ~60 min)
