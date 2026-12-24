@@ -54,7 +54,7 @@ notif "Enregistrement trouvé : $(basename "$F") ($(du -h "$F" | cut -f1))"
 dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$F" 2>/dev/null | cut -d. -f1); dur=${dur:-60}
 vert=0; tot=0; lum=0
 for pc in 10 30 50 70 90; do
-  r=$(ffmpeg -loglevel error -ss $(( dur * pc / 100 )) -i "$F" -frames:v 1 -vf scale=32:18 -f rawvideo -pix_fmt rgb24 - 2>/dev/null \
+  r=$(ffmpeg -nostdin -loglevel error -ss $(( dur * pc / 100 )) -i "$F" -frames:v 1 -vf scale=32:18 -f rawvideo -pix_fmt rgb24 - 2>/dev/null \
       | od -An -tu1 -v | awk '{for(i=1;i<=NF;i++)a[n++]=$i} END{v=0;t=0;l=0;for(i=0;i+2<n;i+=3){r=a[i];g=a[i+1];b=a[i+2];t++;l+=(r+g+b)/3;if(g>70&&g>r+25&&g>b+25)v++}printf "%d %d %d\n",v,t,l}')
   set -- $r; vert=$(( vert + ${1:-0} )); tot=$(( tot + ${2:-0} )); lum=$(( lum + ${3:-0} ))
 done
@@ -69,7 +69,7 @@ pct=$(( tot > 0 ? vert * 100 / tot : 0 ))
 if [ "$moy" -lt 25 ]; then
   notif "Écran noir (luminosité $moy) → montage SANS VISAGE (ta voix + extraits de la vidéo commentée)"
   W="$HOME/.commentaire-sv"; rm -rf "$W"; mkdir -p "$W"
-  ffmpeg -loglevel error -y -i "$F" -vn -ac 1 -c:a aac -b:a 128k "$W/voix-commentaire.m4a" || { notif "✗ Son de l'enregistrement illisible"; exit 1; }
+  ffmpeg -nostdin -loglevel error -y -i "$F" -vn -ac 1 -c:a aac -b:a 128k "$W/voix-commentaire.m4a" || { notif "✗ Son de l'enregistrement illisible"; exit 1; }
   OS="MaxMcNeil/OSINT-teleprompter-"
   dos=$(gh api "repos/$OS/contents/prompter" -q '[.[]|select(.type=="dir" and (.name|test("_commentaire-")))|.name]|sort|last' 2>/dev/null)
   n=0
@@ -79,22 +79,22 @@ if [ "$moy" -lt 25 ]; then
     if [ -n "$vid" ] && rclone copyto "$REMOTE:$JOINTS/$vid" "$W/source.${vid##*.}" -q --retries 3; then
       while IFS=$'\t' read -r k a b t; do
         [ -n "$a" ] || continue
-        nom=$(printf '%02d-%s' "$k" "$(echo "$t" | tr -c '[:alnum:]\n' '-' | cut -c1-40)")
-        ffmpeg -loglevel error -y -ss "$a" -to "$b" -i "$W/source.${vid##*.}" -c:v libx264 -preset veryfast -crf 21 -c:a aac -b:a 160k "$W/$nom.mp4" && n=$((n+1))
+        nom=$(printf '%02d-extrait' "$k")     # numéro seul : l'ordre du script ; le montage reconnaît chaque extrait à ce qu'on y entend
+        ffmpeg -nostdin -loglevel error -y -ss "$a" -to "$b" -i "$W/source.${vid##*.}" -c:v libx264 -preset veryfast -crf 21 -c:a aac -b:a 160k "$W/$nom.mp4" && n=$((n+1))
       done < <(jq -r '.passages[] | [.n, .start, .end, .titre] | @tsv' "$W/passages.json")
       # 1 à 3 ouvertures choc (du plus fort au moins fort) → UN fichier joué en entier au tout début du montage
       : > "$W/ouv.txt"; k=0
       while IFS=$'\t' read -r a b; do
         [ -n "$a" ] || continue
-        ffmpeg -loglevel error -y -ss "$a" -to "$b" -i "$W/source.${vid##*.}" -vf "scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,fps=30,format=yuv420p" \
+        ffmpeg -nostdin -loglevel error -y -ss "$a" -to "$b" -i "$W/source.${vid##*.}" -vf "scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,fps=30,format=yuv420p" \
           -c:v libx264 -preset veryfast -crf 21 -c:a aac -ar 48000 -ac 2 -b:a 160k "$W/ouv$k.mp4" && echo "file '$W/ouv$k.mp4'" >> "$W/ouv.txt" && k=$((k+1))
       done < <(jq -r '(.ouvertures // [.ouverture])[] | select(. != null) | [.start, .end] | @tsv' "$W/passages.json")
-      [ "$k" -gt 0 ] && ffmpeg -loglevel error -y -f concat -safe 0 -i "$W/ouv.txt" -c copy "$W/ouverture-choc.mp4" && notif "$k ouverture(s) choc prête(s)"
+      [ "$k" -gt 0 ] && ffmpeg -nostdin -loglevel error -y -f concat -safe 0 -i "$W/ouv.txt" -c copy "$W/ouverture-choc.mp4" && notif "$k ouverture(s) choc prête(s)"
     fi
   fi
   [ "$n" -gt 0 ] && notif "$n extrait(s) de la vidéo commentée coupés" || notif "⚠ extraits introuvables : montage avec ta voix seule (cartes, carte, photos)"
   TAG="voix-commentaire-$(date +%Y%m%d-%H%M)"
-  gh release create "$TAG" -R MaxMcNeil/Push-overlay -t "🕶 Commentaire sans visage — $(date +%d/%m %H:%M)" \
+  gh release create "$TAG" -R MaxMcNeil/Push-overlay -t "🕶 Commentaire sans visage — $(date "+%d/%m %H:%M")" \
      -n "Voix du commentaire + extraits de la vidéo commentée (dans l'ordre du script). Faceless live arabic s'en charge." \
      "$W"/voix-commentaire.m4a $(ls "$W"/ouverture-choc.mp4 2>/dev/null) $(ls "$W"/[0-9][0-9]-*.mp4 2>/dev/null) >/dev/null \
     || { notif "✗ Dépôt sur GitHub impossible (réseau ?) : relance bash ~/.commentaire.sh $DEBUT"; exit 1; }
