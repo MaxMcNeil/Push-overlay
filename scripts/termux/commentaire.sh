@@ -6,6 +6,7 @@
 #   4) lance le bon traitement : fond vert → « replace-background-beauty », sinon → « yeux-sans-fond-vert », avec la chaîne
 #      enchaînée « Montage LV final » en mode « commentaire d'une vidéo » (la vidéo commentée est reprise toute seule).
 # À la main (même effet) : bash <(curl -fsSL https://raw.githubusercontent.com/MaxMcNeil/Push-overlay/main/scripts/termux/commentaire.sh)
+# Écran noir (objectif caché) = SANS VISAGE → « Faceless live arabic » (ta voix + extraits de la vidéo commentée).
 # Journal : ~/commentaire.log ; notification à chaque étape si Termux:API est installé.
 set -uo pipefail
 DEBUT="${1:-0}"            # heure (secondes) où tu as chargé le script dans le Prompteur : seules les vidéos tournées après comptent
@@ -38,13 +39,54 @@ notif "Enregistrement trouvé : $(basename "$F") ($(du -h "$F" | cut -f1))"
 
 # fond vert ? 5 images réduites à 32×18 : part des pixels franchement verts
 dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$F" 2>/dev/null | cut -d. -f1); dur=${dur:-60}
-vert=0; tot=0
+vert=0; tot=0; lum=0
 for pc in 10 30 50 70 90; do
   r=$(ffmpeg -loglevel error -ss $(( dur * pc / 100 )) -i "$F" -frames:v 1 -vf scale=32:18 -f rawvideo -pix_fmt rgb24 - 2>/dev/null \
-      | od -An -tu1 -v | awk '{for(i=1;i<=NF;i++)a[n++]=$i} END{v=0;t=0;for(i=0;i+2<n;i+=3){r=a[i];g=a[i+1];b=a[i+2];t++;if(g>70&&g>r+25&&g>b+25)v++}print v" "t}')
-  vert=$(( vert + ${r% *} )); tot=$(( tot + ${r#* } ))
+      | od -An -tu1 -v | awk '{for(i=1;i<=NF;i++)a[n++]=$i} END{v=0;t=0;l=0;for(i=0;i+2<n;i+=3){r=a[i];g=a[i+1];b=a[i+2];t++;l+=(r+g+b)/3;if(g>70&&g>r+25&&g>b+25)v++}printf "%d %d %d\n",v,t,l}')
+  set -- $r; vert=$(( vert + ${1:-0} )); tot=$(( tot + ${2:-0} )); lum=$(( lum + ${3:-0} ))
 done
+moy=$(( tot > 0 ? lum / tot : 0 ))      # luminosité moyenne 0–255 : écran noir (objectif caché) = sans visage
 pct=$(( tot > 0 ? vert * 100 / tot : 0 ))
+
+# ---------------------------------------------------------------------------------------------------------------------
+# 🕶 SANS VISAGE (écran noir : objectif caché, chaîne arabe) → « Faceless live arabic » : ta VOIX seule + les extraits
+# de la vidéo commentée (coupés ici d'après passages.json du script) ; à chaque « اسمعوا هذا » l'extrait se joue avec son son,
+# ta voix attend puis reprend ; cartes, carte et drapeau du pays, photos de presse vérifiées, miniature sans visage, fiche
+# optimisée, Première horizontale + direct vertical (publication automatique). Jamais d'écran noir dans la vidéo publiée.
+if [ "$moy" -lt 25 ]; then
+  notif "Écran noir (luminosité $moy) → montage SANS VISAGE (ta voix + extraits de la vidéo commentée)"
+  W="$HOME/.commentaire-sv"; rm -rf "$W"; mkdir -p "$W"
+  ffmpeg -loglevel error -y -i "$F" -vn -ac 1 -c:a aac -b:a 128k "$W/voix-commentaire.m4a" || { notif "✗ Son de l'enregistrement illisible"; exit 1; }
+  OS="MaxMcNeil/OSINT-teleprompter-"
+  dos=$(gh api "repos/$OS/contents/prompter" -q '[.[]|select(.type=="dir" and (.name|test("_commentaire-")))|.name]|sort|last' 2>/dev/null)
+  n=0
+  if [ -n "$dos" ] && gh api -H "Accept: application/vnd.github.raw" "repos/$OS/contents/prompter/$dos/passages.json" > "$W/passages.json" 2>/dev/null; then
+    command -v jq >/dev/null || pkg install -y jq >/dev/null 2>&1
+    vid=$(jq -r '.video // empty' "$W/passages.json")
+    if [ -n "$vid" ] && rclone copyto "$REMOTE:$JOINTS/$vid" "$W/source.${vid##*.}" -q --retries 3; then
+      while IFS=$'\t' read -r k a b t; do
+        [ -n "$a" ] || continue
+        nom=$(printf '%02d-%s' "$k" "$(echo "$t" | tr -c '[:alnum:]\n' '-' | cut -c1-40)")
+        ffmpeg -loglevel error -y -ss "$a" -to "$b" -i "$W/source.${vid##*.}" -c:v libx264 -preset veryfast -crf 21 -c:a aac -b:a 160k "$W/$nom.mp4" && n=$((n+1))
+      done < <(jq -r '.passages[] | [.n, .start, .end, .titre] | @tsv' "$W/passages.json")
+    fi
+  fi
+  [ "$n" -gt 0 ] && notif "$n extrait(s) de la vidéo commentée coupés" || notif "⚠ extraits introuvables : montage avec ta voix seule (cartes, carte, photos)"
+  TAG="voix-commentaire-$(date +%Y%m%d-%H%M)"
+  gh release create "$TAG" -R MaxMcNeil/Push-overlay -t "🕶 Commentaire sans visage — $(date +%d/%m %H:%M)" \
+     -n "Voix du commentaire + extraits de la vidéo commentée (dans l'ordre du script). Faceless live arabic s'en charge." \
+     "$W"/voix-commentaire.m4a $(ls "$W"/[0-9][0-9]-*.mp4 2>/dev/null) >/dev/null \
+    || { notif "✗ Dépôt sur GitHub impossible (réseau ?) : relance bash ~/.commentaire.sh $DEBUT"; exit 1; }
+  for i in 1 2 3; do
+    if gh workflow run faceless-live-arabic.yml -R MaxMcNeil/Push-overlay -f source="$TAG" -f extraits=tout -f format="les deux"; then
+      notif "✓ Montage sans visage lancé (voix + $n extrait(s) → Première + direct, miniature et fiche). Rien d'autre à faire."
+      echo "Suivi : https://github.com/MaxMcNeil/Push-overlay/actions/workflows/faceless-live-arabic.yml"
+      rm -rf "$W"; exit 0
+    fi
+    sleep 15
+  done
+  notif "✗ Faceless non lancé : lance « Faceless live arabic » à la main, source = $TAG"; exit 1
+fi
 if [ "$pct" -ge 10 ]; then WF=replace-background-beauty.yml; QUOI="fond vert ($pct % de vert) → retrait du fond + yeux"
 else WF=yeux-sans-fond-vert.yml; QUOI="pas de fond vert ($pct %) → yeux seulement"; fi
 notif "$QUOI"
