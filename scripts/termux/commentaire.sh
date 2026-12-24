@@ -18,9 +18,10 @@ gh auth status >/dev/null 2>&1 || { notif "✗ gh non connecté dans Termux : «
 REMOTE=$(rclone listremotes 2>/dev/null | grep -m1 -x 'gdrive:' || rclone listremotes 2>/dev/null | head -1); REMOTE="${REMOTE%:}"
 [ -n "$REMOTE" ] || { notif "✗ Google Drive non relié à Termux (rclone config)"; exit 1; }
 
-dernier() {   # la vidéo la plus récente de l'appareil photo (plus de 5 Mo), tournée après le chargement du script
-  find ~/storage/shared/DCIM ~/storage/shared/Movies -maxdepth 3 -type f -iregex '.*\.\(mp4\|mov\|mkv\|webm\|3gp\)' \
-       -size +5M -newermt "@$(( DEBUT > 0 ? DEBUT - 300 : 0 ))" -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -1 | cut -d' ' -f2-
+dernier() {   # la vidéo la plus récente de l'appareil photo (plus de 300 Ko : une vidéo ÉCRAN NOIR est minuscule, l'image noire
+              # ne pèse presque rien), tournée après le chargement du script ; -H : suit les liens du stockage partagé
+  find -H ~/storage/shared/DCIM ~/storage/shared/Movies -maxdepth 3 -type f -iregex '.*\.\(mp4\|mov\|mkv\|webm\|3gp\)' \
+       -size +300k -newermt "@$(( DEBUT > 0 ? DEBUT - 300 : 0 ))" -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -1 | cut -d' ' -f2-
 }
 notif "Script lu jusqu'au bout : j'attends la fin de ton enregistrement…"
 F=""; t0=$(date +%s)
