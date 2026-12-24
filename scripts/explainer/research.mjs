@@ -124,7 +124,7 @@ const decode = (s) => String(s).replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&amp;
 export async function presse(m, lang) {
   const out = [], seen = new Set();
   for (const q of m.presse) {
-    const ar = /[؀-ۿ]/.test(q), L = ar ? LANG.ar : lang === "fr" ? LANG.fr : LANG.en;
+    const ar = /[؀-ۿ]/.test(q), L = LANG[lang] || (ar ? LANG.ar : LANG.en);   // presse dans la langue de la vidéo, quelle que soit la langue de la requête
     const r = await get(`https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=${L.hl}&gl=${L.gl}&ceid=${L.ceid}`);
     const xml = r ? await r.text() : "";
     for (const it of xml.split("<item>").slice(1, 4)) {
