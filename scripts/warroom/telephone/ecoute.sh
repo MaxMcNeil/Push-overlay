@@ -43,7 +43,7 @@ date > "$D/en-cours.txt"; envoyer "$D/en-cours.txt" || true
 
 YT="timeout 600 yt-dlp --no-warnings --js-runtimes node --socket-timeout 30"
 n=0
-while IFS='|' read -r langue nom url; do
+while IFS='|' read -r -u 3 langue nom url; do
   langue=$(echo "$langue" | xargs); nom=$(echo "$nom" | xargs); url=$(echo "$url" | xargs)
   case "$langue" in fr|en|ar) ;; *) continue ;; esac
   [ "$n" -ge "$MAX_PAR_PASSAGE" ] && { log "plafond de $MAX_PAR_PASSAGE vidéos atteint pour ce passage"; break; }
@@ -82,7 +82,7 @@ while IFS='|' read -r langue nom url; do
     break        # une vidéo par chaîne et par passage : la plus récente
   done
   envoyer "$J" || true          # journal à jour après chaque chaîne (visible même si le passage est coupé)
-done <<< "$LISTE"
+done 3<<< "$LISTE"
 
 tail -n 3000 "$VUS" > "$VUS.n" && mv "$VUS.n" "$VUS"
 log "fin du passage : $n vidéo(s) envoyée(s)"

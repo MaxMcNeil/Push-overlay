@@ -77,18 +77,18 @@ if [ "$moy" -lt 25 ]; then
     command -v jq >/dev/null || pkg install -y jq >/dev/null 2>&1
     vid=$(jq -r '.video // empty' "$W/passages.json")
     if [ -n "$vid" ] && rclone copyto "$REMOTE:$JOINTS/$vid" "$W/source.${vid##*.}" -q --retries 3; then
-      while IFS=$'\t' read -r k a b t; do
+      while IFS=$'\t' read -r -u 3 k a b t; do
         [ -n "$a" ] || continue
         nom=$(printf '%02d-extrait' "$k")     # numéro seul : l'ordre du script ; le montage reconnaît chaque extrait à ce qu'on y entend
         ffmpeg -nostdin -loglevel error -y -ss "$a" -to "$b" -i "$W/source.${vid##*.}" -c:v libx264 -preset veryfast -crf 21 -c:a aac -b:a 160k "$W/$nom.mp4" && n=$((n+1))
-      done < <(jq -r '.passages[] | [.n, .start, .end, .titre] | @tsv' "$W/passages.json")
+      done 3< <(jq -r '.passages[] | [.n, .start, .end, .titre] | @tsv' "$W/passages.json")
       # 1 à 3 ouvertures choc (du plus fort au moins fort) → UN fichier joué en entier au tout début du montage
       : > "$W/ouv.txt"; k=0
-      while IFS=$'\t' read -r a b; do
+      while IFS=$'\t' read -r -u 3 a b; do
         [ -n "$a" ] || continue
         ffmpeg -nostdin -loglevel error -y -ss "$a" -to "$b" -i "$W/source.${vid##*.}" -vf "scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,fps=30,format=yuv420p" \
           -c:v libx264 -preset veryfast -crf 21 -c:a aac -ar 48000 -ac 2 -b:a 160k "$W/ouv$k.mp4" && echo "file '$W/ouv$k.mp4'" >> "$W/ouv.txt" && k=$((k+1))
-      done < <(jq -r '(.ouvertures // [.ouverture])[] | select(. != null) | [.start, .end] | @tsv' "$W/passages.json")
+      done 3< <(jq -r '(.ouvertures // [.ouverture])[] | select(. != null) | [.start, .end] | @tsv' "$W/passages.json")
       [ "$k" -gt 0 ] && ffmpeg -nostdin -loglevel error -y -f concat -safe 0 -i "$W/ouv.txt" -c copy "$W/ouverture-choc.mp4" && notif "$k ouverture(s) choc prête(s)"
     fi
   fi
