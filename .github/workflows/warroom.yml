@@ -195,6 +195,9 @@ jobs:
           # 📣 post Communauté (l'API YouTube ne peut pas le publier) : texte + image carrée à poster ~1 h avant le live
           [ -f "$D/communaute.json" ] && { timeout 150 node scripts/communaute/post.mjs carte "$D" || true; }
           for f in post-communaute.txt post-communaute.jpg post-communaute.png post-communaute-moutons.mp4 post-communaute-moutons.json; do [ -f "$D/$f" ] && cp "$D/$f" "pub/$f" || true; done
+          # 🖼 miniature 16:9 (ton visage en FR, drapeau sans visage en AR) + 🏷 bandeau titre PNG transparent pour OBS — jamais bloquant
+          { timeout 180 node scripts/warroom/miniature.mjs "$D" || true; }
+          for f in miniature.jpg titre.png; do [ -f "$D/$f" ] && cp "$D/$f" "pub/$f" || true; done
           (cd "$D/ecrans" && zip -q -0 "$GITHUB_WORKSPACE/pub/WarRoom-ecrans.zip" *.mp4 *.webm)
           ls -la pub
 
@@ -221,8 +224,8 @@ jobs:
           gh release delete "$TAG" --repo "$REPO" -y --cleanup-tag 2>/dev/null || true
           N=$(grep -cE '^▶ DOSSIER [0-9]+/[0-9]+ ·|^▶ DOSSIER [0-9]+ · [0-9]+/[0-9]+ · ' pub/prompteur.txt || true)   # dossiers (anciens et nouveaux repères), jamais les écrans « (suite) »
           gh release create "$TAG" --repo "$REPO" --target "$GITHUB_SHA" --title "War Room — $(TZ=Europe/Rome date '+%d/%m/%Y %H:%M')" \
-            --notes "$N dossiers. Télécharge **prompteur.txt** (à charger dans l'appli Prompteur) et **WarRoom-ecrans.zip** (à dézipper dans le dossier War Room du PC). Titre, description et tags YouTube : youtube.txt. Post Communauté à publier ~1 h avant le live (appli YouTube Studio → Créer → Post) : post-communaute.txt + post-communaute.jpg, le Short 🐑 post-communaute-moutons.mp4 est programmé tout seul dans l'heure. Sources : sources.md." \
-            pub/prompteur.txt pub/sources.md pub/warroom.json pub/WarRoom-ecrans.zip $( [ -f pub/youtube.txt ] && echo pub/youtube.txt ) $( [ -f pub/decoupe.json ] && echo pub/decoupe.json ) $( [ -f pub/decoupe.md ] && echo pub/decoupe.md ) $( [ -f pub/post-communaute.txt ] && echo pub/post-communaute.txt ) $( [ -f pub/post-communaute.jpg ] && echo pub/post-communaute.jpg ) $( [ -f pub/post-communaute.png ] && echo pub/post-communaute.png ) $( [ -f pub/post-communaute-moutons.mp4 ] && echo pub/post-communaute-moutons.mp4 )
+            --notes "$N dossiers. Télécharge **prompteur.txt** (à charger dans l'appli Prompteur) et **WarRoom-ecrans.zip** (à dézipper dans le dossier War Room du PC). Titre, description et tags YouTube : youtube.txt. Miniature YouTube : miniature.jpg. Bandeau titre OBS (PNG transparent, à poser en haut) : titre.png. Post Communauté à publier ~1 h avant le live (appli YouTube Studio → Créer → Post) : post-communaute.txt + post-communaute.jpg, le Short 🐑 post-communaute-moutons.mp4 est programmé tout seul dans l'heure. Sources : sources.md." \
+            pub/prompteur.txt pub/sources.md pub/warroom.json pub/WarRoom-ecrans.zip $( [ -f pub/youtube.txt ] && echo pub/youtube.txt ) $( [ -f pub/decoupe.json ] && echo pub/decoupe.json ) $( [ -f pub/decoupe.md ] && echo pub/decoupe.md ) $( [ -f pub/post-communaute.txt ] && echo pub/post-communaute.txt ) $( [ -f pub/post-communaute.jpg ] && echo pub/post-communaute.jpg ) $( [ -f pub/post-communaute.png ] && echo pub/post-communaute.png ) $( [ -f pub/post-communaute-moutons.mp4 ] && echo pub/post-communaute-moutons.mp4 ) $( [ -f pub/miniature.jpg ] && echo pub/miniature.jpg ) $( [ -f pub/titre.png ] && echo pub/titre.png )
           echo "Publié : https://github.com/$REPO/releases/tag/$TAG"
           # 🐑 Short d'avant-live : publié dans l'heure qui suit la fin de ce workflow (liveYOUTUBE-AUTO), sur main seulement
           if [ "$GITHUB_REF_NAME" = "main" ] && [ -f pub/post-communaute-moutons.mp4 ]; then PUBLI_TOKEN="${{ secrets.PUBLI_TOKEN }}" DEPOT_PUBLICATION="${{ vars.DEPOT_PUBLICATION || 'MaxMcNeil/liveYOUTUBE-AUTO' }}" bash scripts/communaute/programmer-post.sh "$TAG" pub fr; fi
