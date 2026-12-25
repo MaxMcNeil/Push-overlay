@@ -465,6 +465,13 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p out
+          # 🇸🇦 chaîne ARABE : style « éditorial premium » (carte cadrée, zooms / dézooms variés, flash, lumière, projecteur,
+          # drapeau du pays, sous-titres dorés, chiffres en verre). Échec → ancien rendu ci-dessous (jamais de short manquant).
+          # Revenir à l'ancien style : variable de dépôt SHORTS_AR_STYLE = classique
+          if [ "$(node -p "require('./content/plan.json').lang||''" 2>/dev/null)" = ar ] && [ "${{ vars.SHORTS_AR_STYLE }}" != classique ]; then
+            if node scripts/shorts/render-ar.mjs 2>&1 | tee render-ar.log; then exit 0; fi
+            echo "::warning title=Short $ID::style premium arabe en échec, ancien rendu utilisé : $(grep -v '^\s*$' render-ar.log | tail -3 | tr '\n' ' ' | cut -c1-300)"
+          fi
           if node scripts/render-short.mjs 2>&1 | tee render.log; then exit 0; fi
           echo "::warning title=Short $ID::1er rendu échoué : $(grep -v '^\s*$' render.log | tail -3 | tr '\n' ' ' | cut -c1-400)"
           if SAFE_MODE=1 node scripts/render-short.mjs 2>&1 | tee render-safe.log; then exit 0; fi
