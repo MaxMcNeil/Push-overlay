@@ -49,6 +49,14 @@ function gratuitBloque(nom) {
   if (modePayant()) throw new Error(`${nom} : non utilisé (mode clé Gemini payante uniquement)`);
 }
 function payanteRefusee(detail) {
+  // 🛑 règle : jamais de résultat de repli médiocre publié. Crédits épuisés / clé refusée → arrêt net du workflow.
+  // Repli gratuit volontaire : variable REPLI_GRATUIT = oui (ou FACELESS_SANS_IA = oui pour le faceless).
+  if (!/^oui$/i.test(process.env.REPLI_GRATUIT || process.env.FACELESS_SANS_IA || "")) {
+    const msg = "IA payante indisponible (crédits Gemini épuisés ou clé refusée) : workflow ARRÊTÉ, rien n'est publié. Recharge https://aistudio.google.com/projects puis relance.";
+    try { if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n### 🛑 ${msg}\n`); } catch {}
+    console.log(`::error::${msg} (${String(detail).slice(0, 160)})`);
+    process.exit(1);
+  }
   if (payanteMorte) return;
   payanteMorte = true; process.env.GEMINI_PAYANT = "0";
   modelCache.clear(); health.good = null; health.cool.clear();
@@ -222,6 +230,7 @@ async function callGemini0(sys, user, ctx = {}) {
             if (res.status === 400 && /thinking/i.test(body) && thinking !== undefined) { // modèle sans réglage de réflexion
               console.log(`  ${tag} : réglage « thinking » refusé → sans`); thinking = undefined; ki--; continue;
             }
+            if (modePayant() && (res.status === 402 || /credits? (are )?depleted|prepayment/i.test(body))) payanteRefusee(`HTTP ${res.status} ${body}`);
             if (res.status === 400 && /audio|inline|payload|size|token/i.test(body) && ctx.audio) {
               // requête trop lourde avec l'audio : on retente sans audio
               console.log(`  ${tag} : audio refusé (${body.slice(0, 120)}) → sans audio`);
