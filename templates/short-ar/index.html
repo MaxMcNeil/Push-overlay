@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ar"><head><meta charset="utf-8">
+<!-- templates/short-ar/index.html — SHORTS de la chaîne ARABE, style « éditorial premium » (25/12/2026).
+     Moteur déterministe : init(spec) puis seek(t) image par image (scripts/explainer/render.mjs).
+     La vidéo source reste INTACTE (image et voix) : elle est posée dans une carte cadrée (jamais 100 % de l'écran :
+     protection « contenu réutilisé »), tout le reste est une couche de post-production : caméra (zooms / dézooms /
+     panoramiques, chaque fois différents), effets de transition variés (flash, balayage de lumière, projecteur,
+     filé, coup de zoom, reflet, voile de lumière aux couleurs du drapeau…), HUD fin, sous-titres 1-3 mots avec mot-clé
+     doré, cartes de chiffres en verre, drapeau du pays intégré, grain pellicule. Interdit : néons, gros emojis, flèches, glitch. -->
+<style>
+@font-face{font-family:KufiB;src:local("Noto Kufi Arabic Bold"),local("NotoKufiArabic-Bold")}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#06070a}
+body{font-family:"Noto Kufi Arabic","Tajawal","Noto Sans Arabic",sans-serif;font-weight:700;color:#fff;position:relative}
+#bg{position:absolute;left:0;top:0;width:270px;height:480px;transform-origin:0 0;transform:scale(4);filter:blur(7px) brightness(.34) saturate(.85);object-fit:cover}
+#tint{position:absolute;inset:0;mix-blend-mode:soft-light;opacity:.55}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 45%,rgba(0,0,0,.72) 100%)}
+#card{position:absolute;overflow:hidden;border-radius:34px;box-shadow:0 34px 90px rgba(0,0,0,.65);background:#000}
+#card img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 40%;will-change:transform,filter}
+#frame{position:absolute;border-radius:40px;border:1.5px solid rgba(230,195,120,.55);pointer-events:none}
+.brk{position:absolute;width:54px;height:54px;border:0 solid rgba(255,255,255,.8)}
+#fxwhite,#fxsweep,#fxspot,#fxleak,#fxflare,#fxiris{position:absolute;pointer-events:none;opacity:0}
+#fxwhite{inset:0;background:#fff;mix-blend-mode:screen}
+#fxsweep{inset:0;background:linear-gradient(105deg,rgba(255,255,255,0) 35%,rgba(255,245,220,.55) 50%,rgba(255,255,255,0) 65%);mix-blend-mode:screen}
+#fxspot{inset:0}
+#fxleak{inset:0;mix-blend-mode:screen}
+#fxflare{width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(255,240,200,.85) 0,rgba(255,210,140,.35) 18%,rgba(255,200,120,0) 60%);mix-blend-mode:screen}
+#fxiris{inset:0;background:#000}
+#top{position:absolute;left:70px;right:70px;top:70px;height:60px;display:flex;justify-content:space-between;align-items:center}
+#chan{color:#e6c378;font-size:30px;font-weight:600;letter-spacing:.5px;direction:rtl;white-space:nowrap}
+#tc{font-family:"DejaVu Sans Mono",monospace;font-weight:400;color:rgba(255,255,255,.6);font-size:26px;direction:ltr}
+#rec{display:inline-block;width:12px;height:12px;border-radius:50%;background:#e04848;margin-right:12px;vertical-align:middle}
+#prog{position:absolute;left:70px;right:70px;top:138px;height:4px;background:rgba(255,255,255,.14);border-radius:2px;overflow:hidden}
+#prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#b98d3e,#f3d9a0);float:right}
+#flag{position:absolute;height:74px;display:flex;align-items:center;gap:14px;direction:rtl;padding:10px 16px 10px 22px;border-radius:40px;
+  background:rgba(10,12,16,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.18);opacity:0}
+#flag .fw{width:84px;height:54px;border-radius:8px;overflow:hidden;position:relative;box-shadow:0 0 0 1px rgba(255,255,255,.35) inset}
+#flag .fw img{width:100%;height:100%;object-fit:cover;display:block}
+#flag .fw b{position:absolute;inset:0;background:linear-gradient(100deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.55) 45%,rgba(255,255,255,0) 60%);mix-blend-mode:overlay}
+#flag span{font-size:32px;font-weight:700}
+#bigflag{position:absolute;opacity:0;pointer-events:none;filter:blur(1px)}
+#hook{position:absolute;left:70px;right:70px;text-align:center;direction:rtl;line-height:1.22;font-size:86px;text-shadow:0 6px 30px rgba(0,0,0,.75)}
+#hook .w{display:inline-block;margin:0 10px;opacity:0}
+#hook .g{color:#f0cf86}
+#chip{position:absolute;direction:rtl;padding:14px 28px;border-radius:999px;background:rgba(12,14,18,.6);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border:1px solid rgba(255,255,255,.2);font-size:36px;white-space:nowrap;opacity:0;max-width:880px;overflow:hidden;text-overflow:ellipsis}
+#chip:before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:#e6c378;margin-left:16px;vertical-align:middle}
+#sub{position:absolute;left:40px;right:40px;text-align:center;direction:rtl;height:150px}
+#sub .w{display:inline-block;margin:0 12px;font-size:92px;line-height:1.25;text-shadow:0 6px 28px rgba(0,0,0,.85),0 0 2px rgba(0,0,0,.9);position:relative}
+#sub .w.on{color:#f0cf86}
+#sub .w u{position:absolute;left:8px;right:8px;bottom:8px;height:9px;border-radius:5px;background:#e6c378;transform-origin:100% 50%;text-decoration:none}
+#call{position:absolute;direction:rtl;padding:26px 36px 24px;border-radius:30px;background:rgba(12,14,18,.58);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border:1px solid rgba(255,255,255,.2);opacity:0;min-width:280px}
+#call .n{font-family:"DejaVu Sans Mono",monospace;font-weight:700;font-size:104px;line-height:1;direction:ltr;text-align:right;color:#fff}
+#call .l{color:#e6c378;font-size:36px;margin-top:10px;max-width:560px}
+#callLine{position:absolute;height:1.5px;background:rgba(255,255,255,.7);opacity:0;transform-origin:100% 50%}
+#badge{position:absolute;direction:rtl;font-size:26px;font-weight:500;color:rgba(255,255,255,.8);padding:8px 18px;border-radius:999px;background:rgba(0,0,0,.45);opacity:0}
+#end{position:absolute;left:0;right:0;text-align:center;opacity:0}
+#end div{display:inline-block;direction:rtl;padding:22px 40px;border-radius:999px;background:rgba(12,14,18,.62);backdrop-filter:blur(18px);border:1px solid rgba(230,195,120,.6);font-size:44px}
+#end div b{color:#f0cf86}
+#grain{position:absolute;inset:-40px;opacity:.07;pointer-events:none;mix-blend-mode:overlay}
+</style></head><body>
+<img id="bg"><div id="tint"></div><img id="bigflag"><div id="vig"></div>
+<div id="card"><img id="vid"><div id="fxspot"></div><div id="fxsweep"></div><div id="fxleak"></div><div id="fxflare"></div></div>
+<div id="frame"></div><div class="brk" id="b1"></div><div class="brk" id="b2"></div><div class="brk" id="b3"></div><div class="brk" id="b4"></div>
+<div id="top"><div id="tc"><span id="rec"></span><span id="tct">00:00</span></div><div id="chan"></div></div><div id="prog"><i></i></div>
+<div id="flag"><span></span><div class="fw"><img><b></b></div></div>
+<div id="chip"></div><div id="hook"></div><div id="sub"></div><div id="callLine"></div><div id="call"><div class="n"></div><div class="l"></div></div>
+<div id="badge"></div><div id="end"><div></div></div><canvas id="grain" width="290" height="500"></canvas>
+<div id="fxwhite"></div><div id="fxiris"></div>
+<script>
+let S, C, grainTiles = [];
+const $ = (id) => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const eo = (x) => 1 - Math.pow(1 - clamp(x), 3);              // easing sortant (aucun rebond)
+const eio = (x) => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const lerp = (a, b, x) => a + (b - a) * x;
+const win = (t, t0, d) => t >= t0 && t < t0 + d;
+const pad = (n) => String(n).padStart(2, "0");
+const frameUrl = (i) => `${S.frames.dir}/${String(Math.max(1, Math.min(S.frames.n, i))).padStart(5, "0")}.jpg`;
+
+async function init(spec) {
+  S = spec; C = spec.card;
+  if (spec.font) { try { const ff = new FontFace("ArShort", `url(${spec.font})`); await ff.load(); document.fonts.add(ff);
+    document.body.style.fontFamily = '"ArShort","Noto Kufi Arabic","Noto Sans Arabic",sans-serif'; } catch (e) {} }
+  Object.assign($("card").style, { left: C.x + "px", top: C.y + "px", width: C.w + "px", height: C.h + "px" });
+  Object.assign($("frame").style, { left: C.x - 8 + "px", top: C.y - 8 + "px", width: C.w + 16 + "px", height: C.h + 16 + "px" });
+  const bw = 2, m = 26;
+  const B = [["b1", C.x + m, C.y + m, "Left", "Top"], ["b2", C.x + C.w - m - 54, C.y + m, "Right", "Top"],
+             ["b3", C.x + m, C.y + C.h - m - 54, "Left", "Bottom"], ["b4", C.x + C.w - m - 54, C.y + C.h - m - 54, "Right", "Bottom"]];
+  for (const [id, x, y, a, b] of B) { const e = $(id).style; e.left = x + "px"; e.top = y + "px"; e["border" + a + "Width"] = bw + "px"; e["border" + b + "Width"] = bw + "px"; }
+  $("chan").textContent = spec.channel || "";
+  if (spec.flag) {
+    $("flag").querySelector("img").src = spec.flag.src; $("flag").querySelector("span").textContent = spec.flag.name;
+    Object.assign($("flag").style, { right: (1080 - C.x - C.w + 24) + "px", top: (C.y + 24) + "px" });
+    const bf = $("bigflag"); bf.src = spec.flag.src; Object.assign(bf.style, { left: "-10%", top: (C.y - 60) + "px", width: "120%", height: "auto" });
+    const [c1, c2] = spec.flag.colors; $("tint").style.background = `linear-gradient(160deg, ${c1}AA 0%, rgba(0,0,0,0) 45%, ${c2 || c1}55 100%)`;
+    $("fxleak").style.background = `radial-gradient(ellipse at 90% 10%, ${c1}CC 0%, rgba(0,0,0,0) 55%), radial-gradient(ellipse at 10% 95%, ${(spec.flag.colors[2] || "#ffcf7a")}99 0%, rgba(0,0,0,0) 50%)`;
+  } else $("flag").style.display = "none";
+  // accroche (mots qui apparaissent un par un)
+  const hk = $("hook"); hk.innerHTML = "";
+  (spec.hook || []).forEach((w) => { const s = document.createElement("span"); s.className = "w" + (w.g ? " g" : ""); s.textContent = w.w; hk.appendChild(s); });
+  hk.style.top = spec.hookY + "px";
+  if (spec.hookBox) Object.assign(hk.style, { background: "rgba(10,12,16,.72)", backdropFilter: "blur(18px)", borderRadius: "28px", padding: "18px 10px", fontSize: "70px" });
+  if (spec.callSmall) $("call").style.transform = "scale(.78)";
+  $("sub").style.top = spec.subY + "px";
+  $("badge").textContent = spec.badge || ""; Object.assign($("badge").style, { left: (C.x + 24) + "px", top: (C.y + C.h - 70) + "px" });
+  $("end").querySelector("div").innerHTML = spec.endText || ""; $("end").style.top = (spec.endY || 1500) + "px";
+  // grain : 6 tuiles de bruit pré-calculées (déterministes)
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 6; k++) {
+    const c = document.createElement("canvas"); c.width = 290; c.height = 500; const x = c.getContext("2d"); const im = x.createImageData(290, 500);
+    for (let i = 0; i < im.data.length; i += 4) { const v = rnd() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
+    x.putImageData(im, 0, 0); grainTiles.push(c);
+  }
+  $("grain").style.width = "1160px"; $("grain").style.height = "2000px";
+  return { scenes: [], fx: spec.fx.map((f) => f.type) };
+}
+
+// ---------- caméra : segments différents à chaque fois + coups ponctuels ----------
+function camera(t) {
+  let s = 1, x = 0, y = 0, blur = 0, br = 1;
+  const seg = S.cam.find((c) => t >= c.t0 && t < c.t1) || S.cam[S.cam.length - 1];
+  if (seg) {
+    const p = eio((t - seg.t0) / Math.max(.1, seg.t1 - seg.t0));
+    switch (seg.type) {
+      case "push": s = lerp(1.0, 1.075, p); break;
+      case "pull": s = lerp(1.11, 1.01, p); break;
+      case "panL": s = 1.09; x = lerp(2.2, -2.2, p); break;
+      case "panR": s = 1.09; x = lerp(-2.2, 2.2, p); break;
+      case "rise": s = 1.08; y = lerp(2, -2, p); break;
+      case "tight": s = lerp(1.12, 1.15, p); break;
+      default: s = lerp(1.02, 1.05, p);
+    }
+  }
+  for (const f of S.fx) {
+    const d = t - f.t;
+    if (d < -0.2 || d > 1.2) continue;
+    if (f.type === "punch" && d >= 0) s *= 1 + 0.13 * Math.exp(-d * 7);
+    if (f.type === "dezoom" && d >= 0 && d < 0.6) s *= lerp(1.16, 1, eo(d / 0.6));
+    if (f.type === "whip" && d > -0.12 && d < 0.14) { const k = 1 - Math.abs(d) / 0.14; x += (d < 0 ? -1 : 1) * 9 * k; blur = Math.max(blur, 9 * k); }
+    if (f.type === "shake" && d >= 0 && d < 0.32) { const a = (1 - d / 0.32) * 0.9; x += Math.sin(d * 95) * a; y += Math.cos(d * 77) * a; }
+    if (f.type === "flash" && d >= 0 && d < 0.25) br = Math.max(br, 1 + 0.5 * (1 - d / 0.25));
+  }
+  // micro-coup de zoom sur chaque mot-clé prononcé (rythme CapCut, discret)
+  for (const k of S.kwT || []) { const d = t - k; if (d >= 0 && d < 0.5) s *= 1 + 0.035 * Math.exp(-d * 9); }
+  // fin : la carte respire et se resserre légèrement
+  if (S.endT0 && t > S.endT0) s *= lerp(1, 0.97, eo((t - S.endT0) / 0.6));
+  return { s, x, y, blur, br };
+}
+
+function fxLayers(t) {
+  let white = 0, sweep = -1, spot = 0, leak = 0, flare = -1, iris = 0;
+  for (const f of S.fx) {
+    const d = t - f.t;
+    if (d < -0.3 || d > 2) continue;
+    if (f.type === "flash" && d >= 0 && d < 0.18) white = Math.max(white, 0.6 * (1 - d / 0.18));
+    if (f.type === "sweep" && d >= 0 && d < 0.7) sweep = d / 0.7;
+    if (f.type === "spot" && d >= 0 && d < 1.7) spot = Math.max(spot, d < 0.25 ? eo(d / 0.25) : d > 1.35 ? 1 - eo((d - 1.35) / 0.35) : 1);
+    if (f.type === "leak" && d >= 0 && d < 1.1) leak = Math.max(leak, Math.sin(Math.PI * d / 1.1));
+    if (f.type === "flare" && d >= 0 && d < 0.9) flare = d / 0.9;
+    if (f.type === "iris" && d > -0.18 && d < 0.18) iris = Math.max(iris, 1 - Math.abs(d) / 0.18);
+  }
+  if (t < 0.22) iris = Math.max(iris, 1 - t / 0.22);                 // ouverture en fondu au noir très bref
+  return { white, sweep, spot, leak, flare, iris };
+}
+
+async function seek(t) {
+  const fi = Math.floor(t * S.fps) + 1;
+  const src = frameUrl(Math.round(t * S.frames.fps) + 1);
+  const v = $("vid"), b = $("bg");
+  if (v.getAttribute("src") !== src) { v.src = src; b.src = src; try { await v.decode(); await b.decode(); } catch (e) {} }
+  // caméra
+  const c = camera(t);
+  v.style.transform = `translate(${c.x}%, ${c.y}%) scale(${c.s.toFixed(4)})`;
+  v.style.filter = `brightness(${c.br.toFixed(3)}) contrast(1.06) saturate(1.06)${c.blur > 0.3 ? ` blur(${c.blur.toFixed(1)}px)` : ""}`;
+  // effets
+  const F = fxLayers(t);
+  $("fxwhite").style.opacity = F.white.toFixed(3);
+  $("fxiris").style.opacity = F.iris.toFixed(3);
+  const sw = $("fxsweep"); if (F.sweep >= 0) { sw.style.opacity = 1; sw.style.transform = `translateX(${lerp(-110, 110, eio(F.sweep))}%)`; } else sw.style.opacity = 0;
+  const sp = $("fxspot"); sp.style.opacity = F.spot.toFixed(3);
+  if (F.spot > 0) { const fx = (S.face?.cx ?? 0.5) * 100, fy = (S.face?.cy ?? 0.32) * 100; sp.style.background = `radial-gradient(circle at ${fx}% ${fy}%, rgba(0,0,0,0) 0, rgba(0,0,0,0) 17%, rgba(0,0,0,.72) 34%)`; }
+  $("fxleak").style.opacity = F.leak.toFixed(3);
+  const fl = $("fxflare"); if (F.flare >= 0) { fl.style.opacity = Math.sin(Math.PI * F.flare).toFixed(3); fl.style.left = lerp(-200, C.w - 300, F.flare) + "px"; fl.style.top = lerp(C.h * 0.1, C.h * 0.35, F.flare) + "px"; } else fl.style.opacity = 0;
+  // drapeau : grand voile au début (accroche), puis pastille discrète sur la carte
+  const bf = $("bigflag"); if (S.flag) {
+    bf.style.opacity = (t < S.hookEnd ? 0.16 * (1 - eo((t - S.hookEnd + 0.6) / 0.6)) : 0).toFixed(3);
+    bf.style.transform = `translateY(${-t * 6}px) scale(${1.05 + t * 0.01})`;
+    const fg = $("flag"), a = eo((t - S.hookEnd + 0.1) / 0.45);
+    fg.style.opacity = (S.endT0 && t > S.endT0 ? 1 - eo((t - S.endT0) / 0.4) : a).toFixed(3);
+    fg.style.transform = `translateX(${(1 - a) * 40}px)`;
+    fg.querySelector("b").style.transform = `translateX(${((t * 60) % 260) - 130}%)`;
+  }
+  // HUD
+  $("tct").textContent = `${pad(Math.floor(t / 60))}:${pad(Math.floor(t % 60))}`;
+  $("rec").style.opacity = (Math.floor(t * 2) % 2 ? 0.35 : 1);
+  $("prog").firstElementChild.style.width = (100 * t / S.duration).toFixed(2) + "%";
+  // accroche
+  const hk = $("hook"), hw = hk.children;
+  const hookOn = t < S.hookEnd;
+  hk.style.opacity = hookOn ? (t > S.hookEnd - 0.3 ? 1 - eo((t - S.hookEnd + 0.3) / 0.3) : 1) : 0;
+  for (let i = 0; i < hw.length; i++) {
+    const a = eo((t - 0.12 - i * 0.16) / 0.32);
+    hw[i].style.opacity = a.toFixed(3); hw[i].style.transform = `translateY(${(1 - a) * 26}px) scale(${lerp(1.18, 1, a)})`;
+    hw[i].style.filter = a < 1 ? `blur(${((1 - a) * 8).toFixed(1)}px)` : "none";
+  }
+  // chapitre (titres des moments)
+  const ch = $("chip"), beat = S.chips.find((b) => t >= b.t && t < b.t + 2.6 && !S.nums.some((n) => t >= n.t && t < n.t + 2.4));
+  if (beat) { const d = t - beat.t, a = d < 0.35 ? eo(d / 0.35) : d > 2.25 ? 1 - eo((d - 2.25) / 0.35) : 1;
+    if (ch.textContent !== beat.text) ch.textContent = beat.text;
+    ch.style.opacity = a.toFixed(3); ch.style.right = (1080 - C.x - C.w + 30) + "px"; ch.style.top = S.chipY + "px"; ch.style.transform = `translateY(${(1 - a) * -18}px)`; }
+  else ch.style.opacity = 0;
+  // sous-titres (1 à 3 mots), mot actif doré, mot-clé souligné
+  const sb = $("sub"), grp = !hookOn && S.subs.find((g) => t >= g.t0 && t < g.t1);
+  if (grp) {
+    if (sb.dataset.g !== String(grp.i)) { sb.dataset.g = grp.i; sb.innerHTML = grp.w.map((w) => `<span class="w">${w.w}${w.k ? "<u></u>" : ""}</span>`).join(" "); }
+    const a = eo((t - grp.t0) / 0.16), sp2 = sb.children;
+    sb.style.opacity = a.toFixed(3); sb.style.transform = `translateY(${(1 - a) * 22}px)`; sb.style.filter = a < 1 ? `blur(${((1 - a) * 6).toFixed(1)}px)` : "none";
+    grp.w.forEach((w, k) => { const on = t >= w.t0; sp2[k].classList.toggle("on", on && (w.k || k === grp.w.findIndex((x) => t >= x.t0 && t < x.t1)));
+      const u = sp2[k].querySelector("u"); if (u) u.style.transform = `scaleX(${eo((t - w.t0) / 0.35).toFixed(3)})`;
+      sp2[k].style.transform = on && t - w.t0 < 0.18 ? `scale(${lerp(1.12, 1, eo((t - w.t0) / 0.18))})` : "none"; });
+  } else { sb.style.opacity = 0; sb.dataset.g = ""; }
+  // chiffres : carte en verre + trait fin, le nombre défile jusqu'à sa valeur
+  const cl = $("call"), ln = $("callLine"), nb = S.nums.find((n) => t >= n.t && t < n.t + 2.4);
+  if (nb) { const d = t - nb.t, a = d < 0.12 ? eo(d / 0.12) : d > 2.1 ? 1 - eo((d - 2.1) / 0.3) : 1;
+    cl.style.opacity = a.toFixed(3); cl.style.transform = `translateY(${(1 - a) * 16}px)${S.callSmall ? " scale(.78)" : ""}`; cl.style.transformOrigin = "100% 0";
+    cl.style.right = (1080 - C.x - C.w + 40) + "px"; cl.style.top = S.callY + "px";
+    const val = nb.value, cnt = isFinite(val) ? Math.round(val * eo(d / 0.7)) : null;
+    cl.querySelector(".n").textContent = cnt !== null ? `${nb.pre || ""}${cnt.toLocaleString("en-US", { useGrouping: Math.abs(val) >= 10000 })}${nb.suf || ""}` : nb.text;
+    cl.querySelector(".l").textContent = nb.label || "";
+    ln.style.opacity = a.toFixed(3); ln.style.width = "180px"; ln.style.top = (S.callY + 70) + "px"; ln.style.left = (C.x + 60) + "px"; ln.style.transform = `scaleX(${eo(d / 0.3)})`;
+  } else { cl.style.opacity = 0; ln.style.opacity = 0; }
+  // badge « extrait » juste après l'accroche (contexte + valeur ajoutée), fin
+  const bd = $("badge"); const bdA = win(t, S.hookEnd, 3.2) ? Math.min(eo((t - S.hookEnd) / 0.3), 1 - eo((t - S.hookEnd - 2.9) / 0.3)) : 0; bd.style.opacity = bdA.toFixed(3);
+  const en = $("end"); const enA = S.endT0 && t > S.endT0 ? eo((t - S.endT0 - 0.15) / 0.4) : 0; en.style.opacity = enA.toFixed(3); en.style.transform = `translateY(${(1 - enA) * 30}px)`;
+  // grain pellicule
+  const g = $("grain").getContext("2d"); g.drawImage(grainTiles[fi % grainTiles.length], 0, 0);
+  $("grain").style.transform = `translate(${-(fi * 37) % 40}px, ${-(fi * 53) % 40}px)`;
+  return true;
+}
+</script></body></html>
