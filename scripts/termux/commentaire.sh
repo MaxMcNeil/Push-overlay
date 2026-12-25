@@ -9,6 +9,8 @@
 # Écran noir (objectif caché) = SANS VISAGE → « Faceless live arabic » (ta voix + extraits de la vidéo commentée).
 # Journal : ~/commentaire.log ; notification à chaque étape si Termux:API est installé.
 set -uo pipefail
+# arrêt brutal (Android qui tue Termux, économie de batterie) : on le DIT au lieu de mourir en silence
+trap 'notif "✗ Arrêté par Android (économie de batterie ?). Réglage Honor : Batterie → Lancement d applications → Termux : tout autoriser. Puis relance : bash ~/.commentaire.sh ${DEBUT:-0}"; exit 1' TERM HUP INT
 DEBUT="${1:-0}"            # heure (secondes) où tu as chargé le script dans le Prompteur : seules les vidéos tournées après comptent
 JOINTS="montage-joints"; VDO="MaxMcNeil/vdo-BACKGROUND-replace-GREEN-"
 # notification Android : en arrière-plan et limitée à 5 s — sans l'appli Termux:API, « termux-notification » reste bloquée
