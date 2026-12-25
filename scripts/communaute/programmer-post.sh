@@ -6,6 +6,7 @@ TAG="$1"; DIR="$2"; CH="${3:-fr}"
 J="$DIR/post-communaute-moutons.json"
 [ -s "$DIR/communaute.json" ] && { l=$(jq -r ".lang // empty" "$DIR/communaute.json" 2>/dev/null); [ "$l" = ar ] && CH=ar || { [ -n "$l" ] && CH=fr; }; }
 [ -s "$J" ] || { echo "Short moutons : pas de fiche → rien à programmer"; exit 0; }
+[ "${3:-fr}" = ar ] && { echo "Chaîne arabe : pas de Short moutons (seul le post Communauté est gardé)"; exit 0; }
 [ -n "${PUBLI_TOKEN:-}" ] || { echo "::warning::Secret PUBLI_TOKEN absent : le Short 🐑 reste dans la release $TAG (non programmé)."; exit 0; }
 P=$(jq -c --arg t "$TAG" --arg c "$CH" --arg d "${REPO:-MaxMcNeil/Push-overlay}" \
   '{event_type:"programmer-post",client_payload:{tag:$t,chaine:$c,depot:$d,fichier:"post-communaute-moutons.mp4",titre:.titre,description:.description,tags:.tags,dans_min:"60"}}' "$J")

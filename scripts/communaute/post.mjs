@@ -212,7 +212,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
     try { const { channelFor } = await import("../lib/channel.mjs"); logo = channelFor(c.lang === "ar" ? "ar" : (c.lang || "fr"))?.logo || null; } catch {}
     if (carteApres({ ...c, portrait, logo }, `${dir}/post-apres-live.jpg`)) console.log(`  post d'après-live : image ${dir}/post-apres-live.jpg`);
     // 🐑 Short « moutons » d'après-live : programmé tout seul sur YouTube (publication.json), lien du replay dans la description
-    if (carteApres({ ...c, portrait, logo, h: 1920 }, `${dir}/post-apres-live-916.jpg`) && shortMoutons(`${dir}/post-apres-live-916.jpg`, `${dir}/post-moutons.mp4`)) {
+    // chaîne ARABE : jamais de Short moutons (25/12/2026) — le post Communauté, lui, reste
+    if (c.lang !== "ar" && carteApres({ ...c, portrait, logo, h: 1920 }, `${dir}/post-apres-live-916.jpg`) && shortMoutons(`${dir}/post-apres-live-916.jpg`, `${dir}/post-moutons.mp4`)) {
       const ar = c.lang === "ar";
       const titre = (net(c.humour).replace(/^📺\s*/, "") || (ar ? "كانوا يراهنون على أنكم لن تنتبهوا" : "Ils comptaient sur votre distraction. Raté.")).slice(0, 95);
       writeFileSync(`${dir}/post-moutons.json`, JSON.stringify({ titre,
@@ -230,7 +231,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
     let logo = null;
     try { const { channelFor } = await import("../lib/channel.mjs"); const ch = channelFor(c.lang === "ar" ? "ar" : "fr"); logo = ch?.logo || null; } catch {}
     if (carte({ ...c, logo }, `${dir}/post-communaute.jpg`)) console.log(`  post Communauté : image ${dir}/post-communaute.jpg`);
-    if (carte({ ...c, logo, h: 1920 }, `${dir}/post-communaute-916.jpg`) && shortMoutons(`${dir}/post-communaute-916.jpg`, `${dir}/post-communaute-moutons.mp4`)) {
+    if (c.lang !== "ar" && carte({ ...c, logo, h: 1920 }, `${dir}/post-communaute-916.jpg`) && shortMoutons(`${dir}/post-communaute-916.jpg`, `${dir}/post-communaute-moutons.mp4`)) {
       console.log(`  Short moutons d'avant-live : ${dir}/post-communaute-moutons.mp4`);
       // titre + description du Short (programmé dans l'heure par liveYOUTUBE-AUTO, lien du direct ajouté là-bas)
       let txt = ""; try { txt = readFileSync(`${dir}/post-communaute.txt`, "utf8").trim(); } catch {}
