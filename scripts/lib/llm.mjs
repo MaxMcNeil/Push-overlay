@@ -181,6 +181,7 @@ async function callGemini0(sys, user, ctx = {}) {
   // BUDGET DE TEMPS : ctx.deadline (horodatage ms). Jamais d'appel qui dépasse le budget global de l'étape :
   // au-delà, on rend la main (fournisseur suivant ou repli) au lieu de bloquer le workflow jusqu'à son délai maximal.
   const left = () => (ctx.deadline ? ctx.deadline - Date.now() : Infinity);
+  let bigOut = false;          // nouvel essai avec la sortie maximale (jamais en coupant la réflexion)
   let thinking = ctx.thinking; // budget de « réflexion » limité = réponses bien plus rapides
   let preferLite = false; // après un délai dépassé : seulement les modèles « lite », bien plus rapides
   const avail = models.filter((m) => !cooled(m) && !geminiMort.has(m));
@@ -203,7 +204,7 @@ async function callGemini0(sys, user, ctx = {}) {
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: sys }] },
               contents: [{ role: "user", parts: [...(ctx.audio ? [ctx.audio] : []), ...(Array.isArray(ctx.parts) ? ctx.parts : []), { text: user }] }],
-              generationConfig: { temperature: ctx.temperature ?? 0.7, responseMimeType: ctx.json === false ? "text/plain" : "application/json", maxOutputTokens: Math.max(ctx.maxTokens || 8192, Number(process.env.GEMINI_MIN_OUT || 32768)),
+              generationConfig: { temperature: ctx.temperature ?? 0.7, responseMimeType: ctx.json === false ? "text/plain" : "application/json", maxOutputTokens: bigOut ? 65536 : Math.max(ctx.maxTokens || 8192, Number(process.env.GEMINI_MIN_OUT || 32768)),
                 ...(thinking !== undefined ? { thinkingConfig: { thinkingBudget: thinking } } : {}) },
             }),
             signal: AbortSignal.timeout(tmo),
@@ -286,9 +287,10 @@ async function callGemini0(sys, user, ctx = {}) {
             console.log(`  Gemini : modèle utilisé = ${m} (clé ${ki + 1}/${keys.length}), réponse complétée par la suite`);
             return acc;
           }
-          if (fin === "MAX_TOKENS" && !txt && thinking === undefined) {
-            // tout le budget est parti en « réflexion », rien d'écrit : rien à continuer → nouvel essai avec réflexion courte
-            console.log(`  ${tag} : réflexion trop longue, rien d'écrit → nouvel essai avec réflexion courte`); thinking = 2048; ki--; continue;
+          if (fin === "MAX_TOKENS" && !txt && !bigOut) {
+            // tout le budget est parti en « réflexion », rien d'écrit : on garde TOUTE la réflexion (qualité d'abord)
+            // et on redonne simplement plus de place pour écrire (65 536 jetons) — jamais de réflexion raccourcie
+            console.log(`  ${tag} : réflexion longue, plus de place pour écrire → nouvel essai avec sortie 65 536 jetons (réflexion intacte)`); bigOut = true; ki--; continue;
           }
           if (!txt) { lastErr = new Error(`${tag} : réponse vide (${d.candidates?.[0]?.finishReason || d.promptFeedback?.blockReason || "?"})`); console.log(`  ${lastErr.message}`); continue; }
           health.good = m;
