@@ -1076,6 +1076,14 @@ async function main() {
   let ytRaw = raw && raw.youtube ? raw.youtube : null;
   if (!ytRaw || !ytRaw.title || !ytRaw.description) ytRaw = (await askYoutube(sents, scenes, lang)) || ytRaw;
   const yt = youtubeMeta(ytRaw, { sents, scenes, lang, countries: th.countries, channel: ch.nom || "" });
+  // 🛑 SANS IA = PAS DE VIDÉO PUBLIÉE (règle : jamais de résultat médiocre de repli). Crédits Gemini épuisés, clé refusée, quota :
+  // titre tiré de la 1re phrase (souvent la citation), miniature et scènes au hasard → on s'arrête AVANT le rendu et la publication.
+  // Forcer quand même : variable FACELESS_SANS_IA = oui.
+  if (!yt.ai && process.env.FACELESS_SANS_IA !== "oui" && process.env.EXPLAINER_NO_LLM !== "1") {
+    console.log("::error::IA indisponible (crédits Gemini épuisés, clé refusée ou quota) : montage ARRÊTÉ, rien n'est publié. Recharge les crédits sur https://aistudio.google.com/projects puis relance ce workflow (même source) — la voix et les extraits sont gardés.");
+    writeFileSync(process.env.GITHUB_STEP_SUMMARY || "/dev/null", "### 🛑 IA indisponible (crédits Gemini épuisés ?) : montage arrêté, rien de publié\nRecharge https://aistudio.google.com/projects puis relance avec la même source.\n", { flag: "a" });
+    process.exit(1);
+  }
   mkdirSync("output", { recursive: true });
   // Langue + Tags AVANT la description (les lecteurs prennent tout ce qui suit « Description » comme description) :
   // le direct et la vidéo programmée reçoivent les mêmes mots-clés YouTube, la bonne langue et la catégorie Actualités
