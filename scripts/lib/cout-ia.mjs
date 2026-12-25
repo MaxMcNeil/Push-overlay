@@ -23,11 +23,11 @@ const HOTES = [["generativelanguage.googleapis.com", "Gemini"], ["api.groq.com",
 export const USAGE = new Map();          // "Fournisseur|modèle" → { appels, lus, ecrits }
 const enCours = new Set();
 
-function noter(fourn, modele, lus, ecrits) {
+function noter(fourn, modele, lus, ecrits, pensees = 0) {
   if (!lus && !ecrits) return;
   const k = `${fourn}|${modele || "?"}`;
-  const u = USAGE.get(k) || { appels: 0, lus: 0, ecrits: 0 };
-  u.appels++; u.lus += Number(lus) || 0; u.ecrits += Number(ecrits) || 0;
+  const u = USAGE.get(k) || { appels: 0, lus: 0, ecrits: 0, pensees: 0 };
+  u.appels++; u.lus += Number(lus) || 0; u.ecrits += Number(ecrits) || 0; u.pensees += Number(pensees) || 0;
   USAGE.set(k, u);
 }
 
@@ -40,7 +40,8 @@ function lire(fourn, url, corps, d) {
     // l'alias était compté au tarif 3.5 Flash, le plus cher, alors qu'il pointe vers un autre Flash)
     if (/latest/.test(modele) && d.modelVersion) modele = String(d.modelVersion).replace(/^models\//, "");
     const m = d.usageMetadata || {};
-    return noter(fourn, modele, m.promptTokenCount, (m.candidatesTokenCount || 0) + (m.thoughtsTokenCount || 0));
+    // « écrits » = tout ce que Google facture en sortie (texte + réflexion) ; « pensées » = la part réflexion, affichée à part
+    return noter(fourn, modele, m.promptTokenCount, (m.candidatesTokenCount || 0) + (m.thoughtsTokenCount || 0), m.thoughtsTokenCount || 0);
   }
   if (fourn === "Cloudflare") modele = (String(url).match(/\/ai\/run\/(.+)$/) || [])[1] || modele;
   const u = d.usage || d.result?.usage || {};
@@ -71,7 +72,7 @@ export function installerCompteur() {
 const usd = (x) => (x < 0.01 ? x.toFixed(4) : x.toFixed(2));
 export function bilan() {
   const lignes = [...USAGE].map(([k, u]) => { const [fourn, modele] = k.split("|"); return { fourn, modele, ...u }; }).sort((a, b) => b.lus - a.lus);
-  const tot = lignes.reduce((s, x) => ({ appels: s.appels + x.appels, lus: s.lus + x.lus, ecrits: s.ecrits + x.ecrits }), { appels: 0, lus: 0, ecrits: 0 });
+  const tot = lignes.reduce((s, x) => ({ appels: s.appels + x.appels, lus: s.lus + x.lus, ecrits: s.ecrits + x.ecrits, pensees: s.pensees + (x.pensees || 0) }), { appels: 0, lus: 0, ecrits: 0, pensees: 0 });
   const payant = process.env.GEMINI_PAYANT === "1";
   const reel = lignes.filter((x) => x.fourn === "Gemini" && payant).reduce((s, x) => { const [a, b] = tarif(x.modele); return s + (x.lus * a + x.ecrits * b) / 1e6; }, 0)
     + lignes.filter((x) => x.fourn === "Claude").reduce((s, x) => s + (x.lus * 3 + x.ecrits * 15) / 1e6, 0);
@@ -82,11 +83,16 @@ export function bilan() {
 function rapport() {
   if (!USAGE.size) return;
   const b = bilan(), script = (process.argv[1] || "").split("/").slice(-2).join("/");
-  const md = [`### 💶 Coût IA — ${script}`, "", "| Fournisseur | Modèle | Appels | Jetons lus | Jetons écrits |", "|---|---|---:|---:|---:|",
-    ...b.lignes.map((x) => `| ${x.fourn} | ${x.modele} | ${x.appels} | ${x.lus.toLocaleString("fr-FR")} | ${x.ecrits.toLocaleString("fr-FR")} |`),
-    `| **Total** | | **${b.tot.appels}** | **${b.tot.lus.toLocaleString("fr-FR")}** | **${b.tot.ecrits.toLocaleString("fr-FR")}** |`, "",
+  const nb = (v) => (v || 0).toLocaleString("fr-FR");
+  const seuil = Number(process.env.COUT_ALERTE_USD || 1);
+  const alerte = b.payant && b.reel > seuil;
+  const md = [`### 💶 Coût IA — ${script}`, "", "| Fournisseur | Modèle | Appels | Jetons lus | Jetons écrits (facturés) | dont réflexion |", "|---|---|---:|---:|---:|---:|",
+    ...b.lignes.map((x) => `| ${x.fourn} | ${x.modele} | ${x.appels} | ${nb(x.lus)} | ${nb(x.ecrits)} | ${nb(x.pensees)} |`),
+    `| **Total** | | **${b.tot.appels}** | **${nb(b.tot.lus)}** | **${nb(b.tot.ecrits)}** | **${nb(b.tot.pensees)}** |`, "",
+    ...(alerte ? [`> ⚠️ **Run coûteux : ${usd(b.reel)} $ (seuil ${seuil} $).** Le run continue (qualité d'abord) ; regarde la colonne « réflexion » pour voir où part l'argent.`, ""] : []),
     `- **Coût réel de ce run : ${usd(b.reel)} $**${b.payant ? " (Gemini au tarif payant)" : " (tout gratuit)"}`,
     `- Si tout passait par Gemini payant : **${usd(b.si25)} $** en 2.5 Flash, ${usd(b.si35)} $ en 3.5 Flash`, ""].join("\n");
+  if (alerte) console.log(`::warning::Run coûteux : ${usd(b.reel)} $ d'IA (seuil ${seuil} $) — le run continue`);
   console.log(md.replace(/\*\*/g, ""));
   try { if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + "\n"); } catch {}
   try {
