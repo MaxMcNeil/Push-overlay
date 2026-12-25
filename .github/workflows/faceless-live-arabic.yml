@@ -263,6 +263,16 @@ jobs:
       - name: Transcription des vidéos jointes (choix et sous-titres des extraits)
         if: inputs.recherche != 'seule'
         run: node scripts/explainer/clips-asr.mjs
+      - name: 🛑 Commentaire sans ses extraits = pas de montage (jamais une vidéo bancale publiée)
+        env:
+          SRC: ${{ inputs.source }}
+        run: |
+          n=$(ls input/clips 2>/dev/null | grep -Eic '\.(mp4|mov|mkv|webm|m4v)$' || true)
+          if [[ "$SRC" == voix-commentaire* ]] && [ "${n:-0}" = 0 ]; then
+            echo "::error::La release $SRC ne contient plus les extraits de la vidéo commentée (supprimés après un montage précédent ?). Relance le commentaire depuis Termux : il recoupe les extraits et relance tout."
+            exit 1
+          fi
+          echo "Extraits présents : ${n:-0}"
         timeout-minutes: 90
 
       - name: Plan des scènes (IA par blocs, une seule fois pour tous les formats ; repli sans IA garanti)
@@ -521,7 +531,8 @@ jobs:
   # échoué, si tu as changé les photos entre-temps, ou si un autre montage est en cours ou en attente.
   nettoyage:
     needs: [plan, assemble]
-    if: success() && inputs.nettoyage_medias != 'non' && needs.plan.outputs.photos_tag != '' && needs.plan.outputs.medias != '0'
+    # commentaire sans visage (voix-commentaire-…) : extraits GARDÉS, pour qu'une relance refasse la même vidéo complète
+    if: success() && inputs.nettoyage_medias != 'non' && needs.plan.outputs.photos_tag != '' && needs.plan.outputs.medias != '0' && !startsWith(needs.plan.outputs.photos_tag, 'voix-commentaire')
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
