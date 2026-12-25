@@ -49,7 +49,7 @@ Réponds : {"shorts": [{"dossier": n, "de": k, "a": k, "debut_autonome": "" , "t
            "videos": [{"dossier": n, "fin": "…", "titre": "…", "description": "…", "hashtags": ["#…"], "tags": ["…"]}]}`;
   let j;
   try { j = await ia(sys, user, { maxTokens: 6000, temperature: 0.5, tours: 1 }); }   // un seul tour : jamais de longue attente
-  catch (e) { log(`  découpage Shorts/vidéos : IA indisponible (${String(e.message).slice(0, 80)}) → live sans passages marqués`); return null; }
+  catch (e) { log(`  découpage Shorts/vidéos : IA indisponible (${String(e.message).slice(0, 80)}) → au moins un reportage 📼 choisi sans IA`); return valider({}, dossiers, log); }
   return valider(j, dossiers, log);
 }
 
@@ -74,6 +74,17 @@ export function valider(j, dossiers, log = () => {}) {
     let fin = String(v.fin || "").trim();
     if (fin && /[\u0600-\u06FF]/.test(fin) !== /[\u0600-\u06FF]/.test(dossiers[d].texte)) fin = "";                  // autre langue que le live
     videos.push({ d, fin, meta: meta(v, dossiers[d]) });
+  }
+  if (!videos.length) {
+    // RÈGLE (25/12/2026) : jamais un live sans reportage 📼 (Première). Aucun choix valable de l'IA → le dossier le plus long
+    // (de préférence sans Short) est marqué ; sa dernière phrase sert de fin de vidéo (rien n'est ajouté au texte).
+    const c = dossiers.map((x, d) => ({ d, n: mots(x.texte || ""), ok: phrasesDe(x.texte || "").length >= 6, libre: !pris.has(d) }))
+      .filter((x) => x.ok).sort((a, b) => (b.libre - a.libre) || (b.n - a.n));
+    if (c.length) {
+      const d = c[0].d, ph = phrasesDe(dossiers[d].texte);
+      videos.push({ d, fin: "", meta: meta({ titre: dossiers[d].titre || ph[0].slice(0, 90), description: ph.slice(0, 2).join(" ").slice(0, 300) }, dossiers[d]) });
+      log(`  reportage 📼 garanti → dossier ${d + 1} « ${String(dossiers[d].titre || "").slice(0, 60)} »`);
+    }
   }
   return shorts.length || videos.length ? { shorts, videos } : null;
 }
