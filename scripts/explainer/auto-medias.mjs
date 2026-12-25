@@ -37,11 +37,17 @@ try {
   const chrome = [process.env.CHROME_PATH, "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser"].filter(Boolean).find((c) => existsSync(c));
   const esc = (t) => String(t || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const vus = new Set();
+  const { articlePertinent, paysSujet } = await import("../lib/pertinence-presse.mjs");
+  const PAYS_SUJET = paysSujet(J0.moments || []);
   const arts = [];
   for (const m of J0.moments || []) {
     // jamais un article dans une autre langue que la vidéo : arabe → titre en lettres arabes ; sinon → lettres latines
     const bonneLangue = (t) => (String(J0.lang || "").startsWith("ar") ? /[\u0600-\u06FF]/.test(t) : !/[\u0600-\u06FF]/.test(t));
-    const x = (m.articles || []).find((a) => a.titre && a.titre.length > 15 && !vus.has(a.titre) && bonneLangue(a.titre));
+    // ET jamais un article hors sujet (autre pays que celui du sujet, ou aucun mot en commun avec ce que tu dis à ce moment)
+    const x = (m.articles || []).find((a) => a.titre && a.titre.length > 15 && !vus.has(a.titre) && bonneLangue(a.titre)
+      && articlePertinent(a.titre, m, PAYS_SUJET));
+    for (const a of m.articles || []) if (a.titre && a !== x && bonneLangue(a.titre) && !articlePertinent(a.titre, m, PAYS_SUJET))
+      console.log(`  📰 article écarté (hors sujet) : ${String(a.titre).slice(0, 90)}`);
     if (x) { vus.add(x.titre); arts.push(x); }
   }
   if (chrome && arts.length) {
