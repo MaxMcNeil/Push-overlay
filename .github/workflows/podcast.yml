@@ -71,6 +71,10 @@ jobs:
           LIVES_DRIVE: ${{ vars.LIVES_DRIVE }}
         run: bash scripts/podcast/source.sh
 
+      - name: Tes silences raccourcis (voix seule ; une vidéo filmée passe par le Montage, qui les gère déjà)
+        if: steps.src.outputs.genre != 'video'
+        run: bash scripts/lib/silences.sh input/voice.wav
+
       - name: Le script de l'épisode (titres des chapitres, description, post)
         id: scr
         env:

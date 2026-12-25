@@ -86,24 +86,9 @@ else echo "::warning::Voix choisie sans certitude : $WHY — si ce n'est pas ta 
 out voice_name "$(basename "$VOICE")"
 echo "Voix : $(basename "$VOICE")"
 ffmpeg -nostdin -y -v error -i "$VOICE" -map 0:a:0 -vn -ac 1 -ar 48000 -c:a pcm_s16le input/voice.wav || die "Fichier audio illisible ou abîmé : $(basename "$VOICE")."
-# TES SILENCES raccourcis (avant toute transcription : tout reste synchronisé) — pauses de plus de 0,45 s ramenées à 0,45 s,
-# dont celle qui suit « اسمعوا / écoutez » (l'extrait arrive tout de suite). Seuil calé sur TA voix (volume moyen − 20 dB),
-# jamais sur une valeur fixe : bruit de pièce, souris, voiture… restent des silences. Voix déjà transcrite (émission radio) :
-# pas touchée (ses minutages doivent rester exacts). FACELESS_SILENCES=non pour garder la voix telle quelle.
-if [ "${FACELESS_SILENCES:-oui}" != non ] && ! ls input/raw/voix-transcript.json >/dev/null 2>&1; then
-  MEAN=$(ffmpeg -v info -i input/voice.wav -af volumedetect -f null - 2>&1 | grep -oE 'mean_volume: -?[0-9.]+' | awk '{print $2}')
-  TH=$(awk -v m="${MEAN:--30}" 'BEGIN{t=m-20; if(t<-55)t=-55; if(t>-30)t=-30; printf "%.0f", t}')
-  D0=$(ffprobe -v error -show_entries format=duration -of csv=p=0 input/voice.wav)
-  if ffmpeg -nostdin -y -v error -i input/voice.wav -af "silenceremove=stop_periods=-1:stop_duration=0.45:stop_threshold=${TH}dB:stop_silence=0:detection=rms:window=0.03" \
-       -ac 1 -ar 48000 -c:a pcm_s16le input/voice-court.wav && [ -s input/voice-court.wav ]; then
-    D1=$(ffprobe -v error -show_entries format=duration -of csv=p=0 input/voice-court.wav)
-    # garde-fou : jamais plus de 45 % de la voix retirée (seuil mal calé = paroles coupées) → voix d'origine gardée
-    if awk -v a="$D0" -v b="$D1" 'BEGIN{exit !(b >= a*0.55)}'; then
-      mv input/voice-court.wav input/voice.wav
-      echo "✂ silences raccourcis : $(printf '%.0f' "$D0") s → $(printf '%.0f' "$D1") s (seuil ${TH} dB)"
-    else echo "::warning::silences : trop de voix aurait été retirée ($D0 → $D1 s) — voix gardée telle quelle"; rm -f input/voice-court.wav; fi
-  fi
-fi
+# TES SILENCES raccourcis (même règle partout : scripts/lib/silences.sh) — sauf voix déjà transcrite (émission radio :
+# ses minutages doivent rester exacts)
+ls input/raw/voix-transcript.json >/dev/null 2>&1 || bash scripts/lib/silences.sh input/voice.wav
 DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 input/voice.wav | cut -d. -f1)
 [ "${DUR:-0}" -ge 3 ] || die "Voix trop courte (${DUR:-0} s) : il faut au moins 3 secondes de parole."
 MAX=${EXPLAINER_MAX_MIN:-180}
