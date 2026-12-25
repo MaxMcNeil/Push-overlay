@@ -260,6 +260,8 @@ jobs:
         run: |
           bash scripts/release-status.sh "${{ steps.src.outputs.tag }}" ok "Recherche prête (pas de montage) : [🔎 RECHERCHE](https://github.com/$REPO/releases/tag/out-recherche). Ajoute tes enregistrements d'écran puis relance avec recherche = non." || true
 
+      - name: "✂ Extraits rognés (silences de début et de fin retirés, ta voix reprend tout de suite après l'extrait)"
+        run: bash scripts/lib/rogner-extraits.sh input/clips
       - name: Transcription des vidéos jointes (choix et sous-titres des extraits)
         if: inputs.recherche != 'seule'
         run: node scripts/explainer/clips-asr.mjs

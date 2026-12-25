@@ -141,13 +141,28 @@ function main() {
   const classic = far || VOL !== "auto" ? "afftdn=nr=16:nf=-50" : "afftdn=nr=10:nf=-52";
   const ia = () => `arnndn=m='${RNN.replace(/\\/g, "/").replace(/'/g, "")}':mix=0.92,afftdn=nr=4:nf=-55`;
   const nrOf = () => (IA ? ia() : classic);
+  // 🎙 ENREGISTREMENT DIFFICILE, détecté tout seul (25/12/2026, toutes langues) :
+  //   • VENT / grondement (dehors, clim, voiture) : beaucoup d'énergie sous 150 Hz → coupe-bas raide à 100 Hz + débruitage IA ;
+  //   • MICRO COLLÉ à la bouche : crêtes au plafond ou voix très forte → graves de proximité retirés (pas de « boum »),
+  //     « s » et « p » adoucis ; voix SATURÉE (crêtes à 0 dB) → réparation des écrêtages (adeclip). Le niveau final reste
+  //     calé au niveau YouTube, comme les extraits.
+  const vd = (f, af = "") => { const r = spawnSync("ffmpeg", ["-v", "info", "-nostats", "-i", f, "-af", `${af ? af + "," : ""}volumedetect`, "-f", "null", "-"], { encoding: "utf8", maxBuffer: 1 << 27 });
+    const t = String(r.stderr || ""); return { mean: Number(t.match(/mean_volume:\s*(-?[\d.]+)/)?.[1]), max: Number(t.match(/max_volume:\s*(-?[\d.]+)/)?.[1]) }; };
+  const plein = vd(VOICE), grave = vd(VOICE, "lowpass=f=150,lowpass=f=150,lowpass=f=150");
+  const VENT = isFinite(grave.mean) && isFinite(plein.mean) && grave.mean >= plein.mean - 5;
+  const COLLE = isFinite(plein.max) && (plein.max >= -1 || (isFinite(inI) && inI > -17));
+  const SATURE = isFinite(plein.max) && plein.max >= -0.1;
+  if (VENT && existsSync(RNN) && !/l[ée]ger/i.test(process.env.EXPLAINER_DEBRUITAGE || "")) IA = true;
+  if (VENT || COLLE) console.log(`  enregistrement : ${[VENT ? "vent / grondement détecté (coupe-bas 100 Hz + débruitage IA)" : "", COLLE ? "micro très proche (graves de proximité retirés, voix calée au niveau YouTube)" : "", SATURE ? "crêtes saturées réparées" : ""].filter(Boolean).join(" ; ")}`);
+  const coupeBas = VENT ? "highpass=f=100,highpass=f=100" : COLLE ? "highpass=f=95" : "highpass=f=75";
   const comp = VOL.startsWith("tr") ? "acompressor=threshold=-26dB:ratio=5:attack=4:release=120:knee=6:makeup=4"
     : VOL === "fort" ? "acompressor=threshold=-24dB:ratio=4:attack=5:release=130:knee=6:makeup=4" : "acompressor=threshold=-22dB:ratio=3.5:attack=6:release=140:knee=6:makeup=3.5";
   // voix chaude et basse : graves de poitrine, « carton » retiré, AUCUNE montée des aigus (règle de la chaîne : jamais
   // un son aigu) ; le dé-esseur adoucit les « s »
-  const studio = () => ["highpass=f=75", nrOf(), ...(pre ? [`volume=${pre.toFixed(1)}dB`] : []), "equalizer=f=115:t=q:w=0.9:g=3.5", "equalizer=f=290:t=q:w=1.2:g=-2.5",
-    "deesser=i=0.3", comp, "alimiter=limit=0.9"].join(",");
-  const natural = () => ["highpass=f=70", ...(IA ? [ia()] : far ? ["afftdn=nr=12:nf=-50"] : []), ...(pre ? [`volume=${pre.toFixed(1)}dB`] : []), ...(VOL !== "auto" ? [comp, "alimiter=limit=0.9"] : [])].join(",");
+  const studio = () => [...(SATURE ? ["adeclip"] : []), coupeBas, nrOf(), ...(pre ? [`volume=${pre.toFixed(1)}dB`] : []),
+    `equalizer=f=115:t=q:w=0.9:g=${VENT || COLLE ? 0.5 : 3.5}`, `equalizer=f=290:t=q:w=1.2:g=${COLLE ? -3.5 : -2.5}`,
+    `deesser=i=${COLLE ? 0.45 : 0.3}`, comp, "alimiter=limit=0.9"].join(",");
+  const natural = () => [...(SATURE ? ["adeclip"] : []), VENT || COLLE ? coupeBas : "highpass=f=70", ...(IA ? [ia()] : far ? ["afftdn=nr=12:nf=-50"] : []), ...(pre ? [`volume=${pre.toFixed(1)}dB`] : []), ...(VOL !== "auto" ? [comp, "alimiter=limit=0.9"] : [])].join(",");
   // niveau final EXACT : loudnorm en deux passes (mesure, puis correction linéaire) — pas de « pompage » du son
   const twoPass = (chain) => {
     const r = spawnSync("ffmpeg", ["-v", "info", "-nostats", "-i", VOICE, "-af", `${base},${chain},loudnorm=I=${target}:TP=-1.5:LRA=11:print_format=json`, "-f", "null", "-"], { encoding: "utf8", maxBuffer: 1 << 27 });
@@ -182,7 +197,19 @@ function main() {
     console.log(`  décalage du traitement compensé : ${(lag * 1000).toFixed(0)} ms`);
   }
   respirations(norm);
-  const outI = ebu(norm);
+  let outI = ebu(norm);
+  // VOIX TOUJOURS AU NIVEAU YouTube (25/12/2026) : micro collé, crêtes fortes → le réglage linéaire ne pouvait pas monter
+  // jusqu'à la cible (mesuré : −17 LUFS au lieu de −14, voix plus basse que les extraits). Correction finale : gain exact +
+  // limiteur doux, une seule fois, seulement si l'écart dépasse 1 dB.
+  if (isFinite(outI) && Math.abs(outI - target) > 1) {
+    const g = Math.max(-12, Math.min(12, target - outI)), tmpN = `${tmp}-voice-niveau.wav`;
+    try {
+      execFileSync("ffmpeg", ["-y", "-v", "error", "-i", norm, "-af", `volume=${g.toFixed(2)}dB,alimiter=limit=0.89:attack=3:release=60:level=disabled`, "-c:a", "pcm_s16le", tmpN]);
+      const i2 = ebu(tmpN);
+      if (isFinite(i2) && Math.abs(i2 - target) < Math.abs(outI - target)) { renameSync(tmpN, norm); console.log(`  niveau de la voix corrigé : ${outI.toFixed(1)} → ${i2.toFixed(1)} LUFS`); outI = i2; }
+      else rmSync(tmpN, { force: true });
+    } catch { rmSync(tmpN, { force: true }); }
+  }
   console.log(`Voix : ${isFinite(inI) ? inI.toFixed(1) : "?"} LUFS à l'origine${far ? " (voix lointaine ou faible : remontée de " + pre.toFixed(0) + " dB)" : ""} → ${isFinite(outI) ? outI.toFixed(1) : "?"} LUFS (cible ${target}, référence YouTube −14)`);
   // vidéos « à écouter » : la voix est découpée autour d'elles (elle attend pendant la vidéo, puis reprend)
   const cuts = (Array.isArray(spec.cuts) ? spec.cuts : []).filter((c) => c.dur > 0).sort((a, b) => a.voiceAt - b.voiceAt);
@@ -199,7 +226,7 @@ function main() {
   for (const c of cuts) {
     if (!c.audio || !c.file || !existsSync(c.file)) continue;
     ins.push("-i", c.file); const f = Math.min(0.3, c.dur / 4);
-    parts.push(`[${n}:a:0]atrim=${(c.ss || 0).toFixed(3)}:${((c.ss || 0) + c.dur).toFixed(3)},asetpts=PTS-STARTPTS,aresample=${SR},aformat=channel_layouts=mono,loudnorm=I=-15:TP=-1.5:LRA=11,aresample=${SR},afade=t=in:d=0.12,afade=t=out:st=${(c.dur - f).toFixed(3)}:d=${f.toFixed(3)},adelay=${Math.round(c.at * 1000)}:all=1[c${n}]`);
+    parts.push(`[${n}:a:0]atrim=${(c.ss || 0).toFixed(3)}:${((c.ss || 0) + c.dur).toFixed(3)},asetpts=PTS-STARTPTS,aresample=${SR},aformat=channel_layouts=mono,loudnorm=I=${target}:TP=-1.5:LRA=11,aresample=${SR},afade=t=in:d=0.12,afade=t=out:st=${(c.dur - f).toFixed(3)}:d=${f.toFixed(3)},adelay=${Math.round(c.at * 1000)}:all=1[c${n}]`);
     labels.push(`[c${n}]`); n++;
   }
   parts.push(`[1:a]aresample=${SR}[s]`); labels.push("[s]");
