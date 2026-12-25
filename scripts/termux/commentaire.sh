@@ -51,6 +51,22 @@ while [ -z "$F" ]; do
   [ $(( $(date +%s) - t0 )) -lt 2700 ] || { notif "✗ Aucun enregistrement terminé en 45 min. Arrête l'enregistrement puis relance : bash ~/.commentaire.sh $DEBUT"; exit 1; }
 done
 notif "Enregistrement trouvé : $(basename "$F") ($(du -h "$F" | cut -f1))"
+# 🛟 FILET DE SÉCURITÉ (26/12/2026) : si Android coupe Termux en plein travail (rien ne peut alors s'afficher), la commande de
+# reprise EXACTE est déjà prête dans ~/reprendre-commentaire.sh ; elle s'affiche en gros à la prochaine ouverture de Termux
+# (et dans ce journal). Elle disparaît toute seule dès que le montage est lancé.
+printf '#!/data/data/com.termux/files/usr/bin/bash\n# reprise du commentaire coupé (%s)\ntermux-wake-lock 2>/dev/null; curl -fsSL https://raw.githubusercontent.com/MaxMcNeil/Push-overlay/main/scripts/termux/commentaire.sh -o ~/.commentaire.sh && bash ~/.commentaire.sh 0 "%s" 2>&1 | tee -a ~/commentaire.log; termux-wake-unlock 2>/dev/null\n' "$(date '+%d/%m %H:%M')" "$F" > ~/reprendre-commentaire.sh
+echo "$(date +%H:%M:%S) 🛟 Si ça s'arrête avant « Montage lancé », tape : bash ~/reprendre-commentaire.sh"
+if ! grep -q "reprendre-commentaire" ~/.bashrc 2>/dev/null; then
+  cat >> ~/.bashrc <<'RC'
+# 🛟 Le Journal du NON : un envoi coupé par Android ? la commande de reprise s'affiche ici toute seule
+for _r in ~/reprendre-commentaire.sh ~/reprendre-apres-live.sh; do
+  if [ -f "$_r" ] && ! pgrep -f "commentaire\.sh|apres-live\.sh" >/dev/null 2>&1; then
+    printf '\n\033[1;41;97m  ⚠ ENVOI INTERROMPU PAR ANDROID — rien n'"'"'est perdu  \033[0m\n'
+    printf '\033[1;93m  Pour reprendre, tape (ou copie) :\033[0m\n\n      bash %s\n\n' "$_r"
+  fi
+done
+RC
+fi
 
 # fond vert ? 5 images réduites à 32×18 : part des pixels franchement verts
 dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$F" 2>/dev/null | cut -d. -f1); dur=${dur:-60}
@@ -109,6 +125,7 @@ if [ "$moy" -lt 25 ]; then
   for i in 1 2 3; do
     if gh workflow run faceless-live-arabic.yml -R MaxMcNeil/Push-overlay -f source="$TAG" -f extraits=tout -f format="les deux"; then
       notif "✓ Montage sans visage lancé (voix + $n extrait(s) → Première + direct, miniature et fiche). Rien d'autre à faire."
+      rm -f ~/reprendre-commentaire.sh
       echo "Suivi : https://github.com/MaxMcNeil/Push-overlay/actions/workflows/faceless-live-arabic.yml"
       rm -rf "$W"; exit 0
     fi
@@ -138,6 +155,7 @@ for i in 1 2 3; do
   # vitesse 1.1 (ta voix garde sa hauteur) comme toute la chaîne fond vert ; yeux bleu clair naturels (réglage par défaut 45)
   if gh workflow run "$WF" -R "$VDO" -f enchainer=true -f vitesse=1.1 -f chaine_mode="commentaire d'une vidéo" -f chaine_format="les deux"; then
     notif "✓ Montage lancé ($QUOI → Montage commentaire → Première + miniature + fiche YouTube). Rien d'autre à faire."
+    rm -f ~/reprendre-commentaire.sh
     echo "Suivi : https://github.com/$VDO/actions/workflows/$WF"
     exit 0
   fi

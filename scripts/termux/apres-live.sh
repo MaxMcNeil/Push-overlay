@@ -38,6 +38,21 @@ for i in $(seq 1 120); do
 done
 [ -n "$URL" ] || { echo "✗ Lien du direct introuvable après 2 h. Lance-moi avec le lien : yt-dlp … (voir l'avertissement dans GitHub)"; exit 1; }
 echo "✓ Replay : $URL"
+# 🛟 FILET DE SÉCURITÉ (26/12/2026) : si Android coupe Termux pendant le téléchargement ou l'envoi, la commande de reprise
+# EXACTE est prête dans ~/reprendre-apres-live.sh et s'affiche en gros à la prochaine ouverture de Termux (supprimée à la fin).
+printf '#!/data/data/com.termux/files/usr/bin/bash\n# reprise de l après-live coupé (%s)\nbash <(curl -fsSL https://raw.githubusercontent.com/MaxMcNeil/Push-overlay/main/scripts/termux/recuperer-replay.sh) "%s" %s 2>&1 | tee -a ~/apres-live.log\n' "$(date '+%d/%m %H:%M')" "$URL" "$CH" > ~/reprendre-apres-live.sh
+echo "🛟 Si ça s'arrête avant « Terminé », tape : bash ~/reprendre-apres-live.sh"
+if ! grep -q "reprendre-commentaire" ~/.bashrc 2>/dev/null; then
+  cat >> ~/.bashrc <<'RC'
+# 🛟 Le Journal du NON : un envoi coupé par Android ? la commande de reprise s'affiche ici toute seule
+for _r in ~/reprendre-commentaire.sh ~/reprendre-apres-live.sh; do
+  if [ -f "$_r" ] && ! pgrep -f "commentaire\.sh|apres-live\.sh" >/dev/null 2>&1; then
+    printf '\n\033[1;41;97m  ⚠ ENVOI INTERROMPU PAR ANDROID — rien n'"'"'est perdu  \033[0m\n'
+    printf '\033[1;93m  Pour reprendre, tape (ou copie) :\033[0m\n\n      bash %s\n\n' "$_r"
+  fi
+done
+RC
+fi
 # 3) téléchargement (quelques essais : le replay met parfois quelques minutes à être prêt) puis dépôt dans Drive
 F="$HOME/live-$(date +%Y%m%d-%H%M).mp4"
 # juste après la fin du direct, YouTube sert encore le flux « live » : fragments refusés (403). Jamais de vidéo trouée :
@@ -63,3 +78,4 @@ elif [ "$der" = "failure" ]; then
   relancer_decoupe "$NOM" "${URL:-}" "$CH" \
     && echo "✓ $(date +%H:%M) La découpe avait échoué : relancée avec ta vidéo (programmation YouTube comprise)." || echo "✗ Relance impossible (gh connecté ?)"
 else echo "✓ $(date +%H:%M) Terminé : la découpe avait déjà la vidéo (rien d'autre à faire)."; fi
+rm -f ~/reprendre-apres-live.sh
