@@ -35,11 +35,15 @@ découpés dans l'enregistrement de ce live. Réponds en JSON valide.`;
   const user = `Voici le texte du live, dossier par dossier, phrase par phrase (numéros entre crochets).
 ${liste}
 
-1) SHORTS : choisis 2 à 4 passages (au plus un par dossier, dans les dossiers les plus choc), chacun = phrases CONSÉCUTIVES d'un même
+1) SHORTS : c'est le CONTENU qui décide, jamais un nombre fixe — seulement les passages VRAIMENT choc (au plus un par dossier,
+   0 si rien n'est assez fort, jamais un passage moyen pour faire du nombre), chacun = phrases CONSÉCUTIVES d'un même
    dossier, 70 à 140 mots au total (30 à 55 s). Le passage doit se comprendre SEUL (sans le reste du live), ouvrir sur le fait le
    plus choc et finir sur une chute forte (chiffre, question, accusation attribuée). Si sa 1re phrase dépend du contexte (« il »,
    « ce pays », « cette affaire »), donne "debut_autonome" : la même phrase réécrite pour être comprise seule, SANS AUCUN fait nouveau.
-2) VIDÉOS : choisis 1 ou 2 dossiers qui font un reportage autonome de plusieurs minutes (les plus forts, avec un vrai fil).
+2) VIDÉOS (reportages 📼 publiés en Première) : le CONTENU décide, jamais un nombre fixe — pense à en proposer dès qu'un dossier
+   fait un vrai reportage autonome et fort (souvent 1, parfois 2, 0 si rien ne tient seul). En live, pendant une vidéo 📼
+   l'écran disparaît (caméra seule) : préfère un dossier de 3 à 4 minutes de lecture (environ 400 à 560 mots), jamais un dossier
+   de plus de 5 minutes (≈ 700 mots), et jamais deux vidéos dans des dossiers voisins.
    "fin" : 1 ou 2 phrases ${langue} qui referment le sujet comme une fin de reportage (bilan + question ouverte au public), SANS fait
    nouveau, sans « likez / abonnez-vous », sans « ce live », sans « nous ».
 3) Pour chaque Short et chaque vidéo : "titre" (provocateur et original, 70 caractères max, ${langue}), "description" (2 phrases,
@@ -49,7 +53,7 @@ Réponds : {"shorts": [{"dossier": n, "de": k, "a": k, "debut_autonome": "" , "t
            "videos": [{"dossier": n, "fin": "…", "titre": "…", "description": "…", "hashtags": ["#…"], "tags": ["…"]}]}`;
   let j;
   try { j = await ia(sys, user, { maxTokens: 6000, temperature: 0.5, tours: 1 }); }   // un seul tour : jamais de longue attente
-  catch (e) { log(`  découpage Shorts/vidéos : IA indisponible (${String(e.message).slice(0, 80)}) → au moins un reportage 📼 choisi sans IA`); return valider({}, dossiers, log); }
+  catch (e) { log(`  découpage Shorts/vidéos : IA indisponible (${String(e.message).slice(0, 80)}) → live sans passages marqués`); return null; }
   return valider(j, dossiers, log);
 }
 
@@ -71,20 +75,12 @@ export function valider(j, dossiers, log = () => {}) {
     const d = Number(v.dossier) - 1;
     if (!dossiers[d] || videos.some((x) => x.d === d) || videos.length >= 2) continue;
     if (phrasesDe(dossiers[d].texte).length < 6) continue;            // trop court pour un reportage
+    // trop long = trop longtemps sans écran en live (mesuré le 25/12 : 8 min de caméra seule → audience divisée par 2)
+    if (mots(dossiers[d].texte) > 700) { log(`  vidéo écartée (dossier ${d + 1}) : ${mots(dossiers[d].texte)} mots, trop longue sans écran en live`); continue; }
+    if (videos.some((x) => Math.abs(x.d - d) === 1)) continue;          // deux vidéos voisines = caméra seule trop longue
     let fin = String(v.fin || "").trim();
     if (fin && /[\u0600-\u06FF]/.test(fin) !== /[\u0600-\u06FF]/.test(dossiers[d].texte)) fin = "";                  // autre langue que le live
     videos.push({ d, fin, meta: meta(v, dossiers[d]) });
-  }
-  if (!videos.length) {
-    // RÈGLE (25/12/2026) : jamais un live sans reportage 📼 (Première). Aucun choix valable de l'IA → le dossier le plus long
-    // (de préférence sans Short) est marqué ; sa dernière phrase sert de fin de vidéo (rien n'est ajouté au texte).
-    const c = dossiers.map((x, d) => ({ d, n: mots(x.texte || ""), ok: phrasesDe(x.texte || "").length >= 6, libre: !pris.has(d) }))
-      .filter((x) => x.ok).sort((a, b) => (b.libre - a.libre) || (b.n - a.n));
-    if (c.length) {
-      const d = c[0].d, ph = phrasesDe(dossiers[d].texte);
-      videos.push({ d, fin: "", meta: meta({ titre: dossiers[d].titre || ph[0].slice(0, 90), description: ph.slice(0, 2).join(" ").slice(0, 300) }, dossiers[d]) });
-      log(`  reportage 📼 garanti → dossier ${d + 1} « ${String(dossiers[d].titre || "").slice(0, 60)} »`);
-    }
   }
   return shorts.length || videos.length ? { shorts, videos } : null;
 }
