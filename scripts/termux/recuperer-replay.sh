@@ -54,3 +54,4 @@ else
     && echo "✓ Découpe relancée avec ta vidéo : Shorts + reportages découpés PUIS programmés sur YouTube, rien d'autre à faire." \
     || echo "✗ Relance impossible (gh connecté ? « gh auth login »)"
 fi
+rm -f ~/reprendre-apres-live.sh   # reprise terminée : plus d avertissement à l ouverture de Termux
