@@ -71,12 +71,17 @@ if [ "$moy" -lt 25 ]; then
   W="$HOME/.commentaire-sv"; rm -rf "$W"; mkdir -p "$W"
   ffmpeg -nostdin -loglevel error -y -i "$F" -vn -ac 1 -c:a aac -b:a 128k "$W/voix-commentaire.m4a" || { notif "✗ Son de l'enregistrement illisible"; exit 1; }
   OS="MaxMcNeil/OSINT-teleprompter-"
-  dos=$(gh api "repos/$OS/contents/prompter" -q '[.[]|select(.type=="dir" and (.name|test("_commentaire-")))|.name]|sort|last' 2>/dev/null)
-  n=0
-  if [ -n "$dos" ] && gh api -H "Accept: application/vnd.github.raw" "repos/$OS/contents/prompter/$dos/passages.json" > "$W/passages.json" 2>/dev/null; then
-    command -v jq >/dev/null || pkg install -y jq >/dev/null 2>&1
-    vid=$(jq -r '.video // empty' "$W/passages.json")
-    if [ -n "$vid" ] && rclone copyto "$REMOTE:$JOINTS/$vid" "$W/source.${vid##*.}" -q --retries 3; then
+  command -v jq >/dev/null || pkg install -y jq >/dev/null 2>&1
+  n=0; vid=""
+  # le commentaire le plus récent DONT la vidéo commentée est bien dans Drive (un essai fait sur une branche n'y dépose rien :
+  # il ne doit jamais masquer le vrai) — 5 derniers commentaires essayés, du plus récent au plus ancien
+  for dos in $(gh api "repos/$OS/contents/prompter" -q '[.[]|select(.type=="dir" and (.name|test("_commentaire-")))|.name]|sort|reverse|.[0:5]|.[]' 2>/dev/null); do
+    gh api -H "Accept: application/vnd.github.raw" "repos/$OS/contents/prompter/$dos/passages.json" > "$W/passages.json" 2>/dev/null || continue
+    v=$(jq -r '.video // empty' "$W/passages.json"); [ -n "$v" ] || continue
+    if rclone copyto "$REMOTE:$JOINTS/$v" "$W/source.${v##*.}" -q --retries 3; then vid="$v"; notif "Vidéo commentée : $v"; break; fi
+  done
+  if [ -n "$vid" ]; then
+    if true; then
       while IFS=$'\t' read -r -u 3 k a b t; do
         [ -n "$a" ] || continue
         nom=$(printf '%02d-extrait' "$k")     # numéro seul : l'ordre du script ; le montage reconnaît chaque extrait à ce qu'on y entend
@@ -92,7 +97,8 @@ if [ "$moy" -lt 25 ]; then
       [ "$k" -gt 0 ] && ffmpeg -nostdin -loglevel error -y -f concat -safe 0 -i "$W/ouv.txt" -c copy "$W/ouverture-choc.mp4" && notif "$k ouverture(s) choc prête(s)"
     fi
   fi
-  [ "$n" -gt 0 ] && notif "$n extrait(s) de la vidéo commentée coupés" || notif "⚠ extraits introuvables : montage avec ta voix seule (cartes, carte, photos)"
+  if [ "$n" -gt 0 ]; then notif "$n extrait(s) de la vidéo commentée coupés"
+  else notif "✗ Extraits introuvables (vidéo commentée absente de Drive) : montage NON lancé — jamais une vidéo sans extraits. Relance le commentaire depuis le partage TikTok/YouTube."; exit 1; fi
   TAG="voix-commentaire-$(date +%Y%m%d-%H%M)"
   gh release create "$TAG" -R MaxMcNeil/Push-overlay -t "🕶 Commentaire sans visage — $(date "+%d/%m %H:%M")" \
      -n "Voix du commentaire + extraits de la vidéo commentée (dans l'ordre du script). Faceless live arabic s'en charge." \
