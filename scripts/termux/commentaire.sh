@@ -135,7 +135,8 @@ for i in 1 2 3; do
   # « les deux » : ta vidéo du téléphone est verticale → une version HORIZONTALE est montée aussi, et c'est elle qui part en
   # Première au meilleur créneau (miniature 16:9 avec ton visage, titre, description, tags et hashtags optimisés) ; la verticale
   # part en direct sur la chaîne de sa langue (publication automatique de liveYOUTUBE-AUTO, comme pour tes autres montages)
-  if gh workflow run "$WF" -R "$VDO" -f enchainer=true -f chaine_mode="commentaire d'une vidéo" -f chaine_format="les deux"; then
+  # vitesse 1.1 (ta voix garde sa hauteur) comme toute la chaîne fond vert ; yeux bleu clair naturels (réglage par défaut 45)
+  if gh workflow run "$WF" -R "$VDO" -f enchainer=true -f vitesse=1.1 -f chaine_mode="commentaire d'une vidéo" -f chaine_format="les deux"; then
     notif "✓ Montage lancé ($QUOI → Montage commentaire → Première + miniature + fiche YouTube). Rien d'autre à faire."
     echo "Suivi : https://github.com/$VDO/actions/workflows/$WF"
     exit 0
