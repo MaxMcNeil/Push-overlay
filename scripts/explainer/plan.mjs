@@ -991,7 +991,15 @@ async function main() {
   const { cuts, shift } = insertClips(scenes, inserts, lang);
   // style des extraits décidé ICI (et non dans le gabarit) : identique dans toutes les tranches de rendu et les deux formats.
   // Un extrait à paroles sur deux (hors ouverture) = « médaillon » doré ; les autres = plein écran sur fond flouté.
-  { let k = 0; for (const x of scenes) if (x.big && !x.opener && x.data?.media?.[0]?.subs?.length) { if (k++ % 2 === 1) x.medal = true; } }
+  // ARABE (Gulf Think-Tank) : TOUS les extraits à paroles (jamais l'ouverture choc, qui garde son grand format) passent en
+  // « médaillon », visage au centre, avec des contours qui CHANGENT d'un extrait à l'autre (cercle, arche, étoile à 8 branches,
+  // hexagone, losange) et le drapeau du pays traité intégré (voile en fond + ruban sous le portrait). Autres langues : comme avant.
+  { const arabe = String(lang).startsWith("ar"), flag = (CODES.includes(th.code) ? countryChip(th.code, lang).flag : "") || "";
+    let k = 0, v = 0;
+    for (const x of scenes) if (x.big && !x.opener && x.data?.media?.[0]?.subs?.length) {
+      if (arabe) { x.medal = true; x.medalShape = v++ % 5; x.medalFlag = (x.chip && x.chip.flag) || flag; }
+      else if (k++ % 2 === 1) x.medal = true;
+    } }
   // panneau horizontal (mot ou pays mis en avant) décidé ICI aussi : jamais le même sur 4 scènes, quelle que soit la tranche
   { const recent = [], norm = (x) => String(x).replace(/^(ال|وال|بال|لل)/u, "").toLowerCase();
     for (const x of scenes) {
