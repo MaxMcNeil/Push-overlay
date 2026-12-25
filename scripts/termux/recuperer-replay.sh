@@ -7,7 +7,11 @@
 set -uo pipefail
 URL="${1:-}"; [ -n "$URL" ] || { echo "✗ Donne le lien du replay : … recuperer-replay.sh https://youtu.be/XXXX"; exit 1; }
 REPO=MaxMcNeil/Push-overlay; DOSSIER="${LIVES_DRIVE:-lives-obs}"
-command -v yt-dlp >/dev/null || pip install -q -U yt-dlp
+pip install -q -U yt-dlp 2>/dev/null || true   # toujours à jour : un yt-dlp ancien = erreurs 403 sur les fragments
+# l'après-live automatique (lancé par le Prompteur) télécharge déjà ce replay ? → on ne fait pas le travail en double
+if pgrep -f "\.apres-live\.sh" >/dev/null 2>&1; then
+  echo "✓ L'après-live automatique est déjà en train de récupérer le replay (journal : tail ~/apres-live.log). Rien à faire."; exit 0
+fi
 command -v ffmpeg >/dev/null || pkg install -y ffmpeg
 command -v rclone >/dev/null || pkg install -y rclone
 command -v gh >/dev/null || pkg install -y gh
@@ -25,10 +29,18 @@ relancer_decoupe() { # $1 = fichier dans Drive, $2 = lien du replay, $3 = chaîn
 REMOTE=$(rclone listremotes 2>/dev/null | head -n1 | tr -d ':'); REMOTE="${REMOTE:-gdrive}"
 F="live-$(date +%Y%m%d-%H%M).mp4"
 echo "▶ Replay : $URL"
-for i in 1 2 3 4; do
-  yt-dlp -f "bv*[height<=1920]+ba/b" --merge-output-format mp4 -o "$HOME/$F" "$URL" && break
-  echo "… replay pas encore prêt : nouvel essai dans 3 min"; sleep 180
+# JAMAIS DE REPLAY TROUÉ (25/12/2026) : juste après un direct, YouTube refuse des morceaux (403) tant que le replay
+# définitif n'est pas prêt. Avant, yt-dlp les SAUTAIT (vidéo trouée). Maintenant : un morceau refusé = on efface et on
+# réessaie 7 min plus tard (10 essais, ~1 h 15) ; le téléphone peut rester verrouillé.
+termux-wake-lock 2>/dev/null || true
+for i in $(seq 1 10); do
+  rm -f "$HOME/$F" "$HOME/$F".part* "$HOME/${F%.mp4}".f*.* 2>/dev/null
+  yt-dlp -f "bv*[height<=1920]+ba/b" --merge-output-format mp4 --abort-on-unavailable-fragments --fragment-retries 5 \
+    -o "$HOME/$F" "$URL" && break
+  rm -f "$HOME/$F" 2>/dev/null
+  echo "… replay pas encore complet chez YouTube (essai $i/10) : nouvel essai dans 7 min, rien à faire"; sleep 420
 done
+termux-wake-unlock 2>/dev/null || true
 [ -s "$HOME/$F" ] || { echo "✗ Téléchargement impossible (le replay est-il encore en traitement chez YouTube ?)."; exit 1; }
 echo "▶ Envoi dans Google Drive → $REMOTE:$DOSSIER ($(du -m "$HOME/$F" | cut -f1) Mo)…"
 rclone mkdir "$REMOTE:$DOSSIER" 2>/dev/null || true
