@@ -75,4 +75,8 @@ export function sceneAccent(code) {
   return t && code !== "gcc" ? { accent: t.accent, accent2: t.accent2, c1: t.c1, paperAccent: t.paperAccent } : null;
 }
 
-export const countryChip = (code, lang) => ({ name: COUNTRIES[code].name[lang] || COUNTRIES[code].name.en, colors: COUNTRIES[code].colors });
+// vrai drapeau (assets/drapeaux/<code>.svg) : jamais de simples bandes de couleur (rouge-blanc-vert lues de droite à gauche
+// donnaient un drapeau… italien pour Oman)
+import { readFileSync as _rf, existsSync as _ex } from "node:fs";
+const _flag = (code) => { try { const f = new URL(`../../assets/drapeaux/${code}.svg`, import.meta.url); return _ex(f) ? "data:image/svg+xml;base64," + _rf(f).toString("base64") : ""; } catch { return ""; } };
+export const countryChip = (code, lang) => ({ name: COUNTRIES[code].name[lang] || COUNTRIES[code].name.en, colors: COUNTRIES[code].colors, flag: _flag(code) });
