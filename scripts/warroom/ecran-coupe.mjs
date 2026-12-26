@@ -35,6 +35,7 @@ export function couperEcrans(texte, { avance = Number(process.env.ECRAN_COUPE_AV
       while (j > 0 && mots < avance) {
         const p = out[j - 1].trim();
         if (p.startsWith("▶")) {
+          if (p.includes("📊")) { j--; continue; }        // ligne de sondage : n'est pas un écran, on la traverse
           // un début d'écran de dossier trop proche du passage : on le saute (son écran n'apparaîtra qu'après le passage)
           if (ECRAN(p) !== null && ECRAN(p) !== 90 && !/retour/i.test(p)) {
             out[j - 1] = out[j - 1].replace(/▶\s*/, "▶ (écran après le passage) ").replace(/DOSSIER\s+(\d+)/i, "Dossier n°$1");

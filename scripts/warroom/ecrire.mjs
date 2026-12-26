@@ -15,6 +15,7 @@ import { collecter, deshtml, GOLFE } from "./collect.mjs";
 const MARQUE_DEBUT_CAMERA = "▶ DOSSIER 90 · caméra seule au début : toi en gros plan, la War Room arrive au dossier 1";
 import { blocDossier } from "./ecrans-dossier.mjs";
 import { choisir as choisirDecoupe, marquer as marquerDecoupe, lignesPrompteur, sansMarques } from "./decoupe.mjs";
+import { preparerSondages, ligneSondage } from "./sondages.mjs";
 import { nomLisible, sourceCredible, plafonnerFaitsDivers, assemblerDossier, reparerSignature } from "./qualite.mjs";
 import { titreCourt, titreValide, sansMiseEnForme, accrocheDepuisTitre, accrochePerdue, affairePerimee, finitionOrale, mmss } from "./hygiene.mjs";
 
@@ -1990,6 +1991,11 @@ async function main() {
     DECOUPE = marquerDecoupe(ordre, await choisirDecoupe(ordre.map((d) => ({ titre: d.titre, texte: d.unique ? "" : d.texte })), { ia, golfe: GOLFE, chaine: ED.chaine, log }));
     log(`Découpage préparé : ${DECOUPE.shorts.length} short(s), ${DECOUPE.videos.length} vidéo(s) marqués au prompteur`);
   } catch (e) { log(`  découpage Shorts/vidéos impossible (${String(e.message).slice(0, 80)}) → live sans passages marqués`); }
+  // 📊 SONDAGES (26/12/2026) : une ligne « ▶ 📊 » au début de chaque dossier → l'appli Prompteur publie le vrai sondage YouTube
+  // dans le chat pendant tout le dossier (voir sondages.mjs). Le Journal du NON seulement ; jamais bloquant.
+  let SONDAGES = ordre.map(() => null);
+  if (!SUJETS && !GOLFE) try { SONDAGES = await preparerSondages(ordre.map((d) => ({ titre: d.titre, texte: sansMarques(d.texte) })), ia, { log }); }
+  catch (e) { log(`  sondages impossibles (${String(e.message).slice(0, 80)}) → live sans sondage`); }
   // RÉTENTION : plusieurs écrans par dossier (un changement toutes les 60 à 90 s) — voir ecrans-dossier.mjs
   let ecranLibre = 1;
   ordre.forEach((d, i) => {
@@ -2002,7 +2008,9 @@ async function main() {
     if (!SUJETS && dReserve && d === dReserve) P.push(GOLFE ? "▶ 🔋 ملف احتياطي : اقرأه فقط إذا كان عدد المشاهدين ما زال يرتفع، وإلا اضغط ⏭ للختام" : "▶ 🔋 RÉSERVE : lis ce dossier SEULEMENT si le nombre de spectateurs monte encore — sinon ⏭ vers la clôture", "");
     t = t0 + duree(sansMarques(bloc.texteLu));                   // minutage avec les relances d'écran
     segs.push({ type: "dossier", n: i + 1, t0, t1: t, ...d, ecrans: bloc.ecrans, texte: undefined, _src: undefined, _victimes: undefined, _seule: undefined, aVerifier: undefined });
-    P.push(...bloc.lignes.map((l) => lignesPrompteur(l, GOLFE)));
+    const lignes = bloc.lignes.map((l) => lignesPrompteur(l, GOLFE));
+    if (SONDAGES[i]) lignes.splice(1, 0, ligneSondage(SONDAGES[i]));     // juste sous le repère « ▶ DOSSIER » du dossier
+    P.push(...lignes);
   });
   if (SUJETS) {   // un fichier par sujet, à lire tel quel (texte arabe seul en haut ; la version française en bas, pour toi)
     mkdirSync(`${OUT}/sujets`, { recursive: true });
