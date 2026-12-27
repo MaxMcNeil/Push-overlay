@@ -16,6 +16,7 @@ const MARQUE_DEBUT_CAMERA = "▶ DOSSIER 90 · caméra seule au début : toi en 
 import { blocDossier } from "./ecrans-dossier.mjs";
 import { choisir as choisirDecoupe, marquer as marquerDecoupe, lignesPrompteur, sansMarques } from "./decoupe.mjs";
 import { preparerSondages, ligneSondage } from "./sondages.mjs";
+import { nettoyer as conforme } from "../lib/conformite.mjs";
 import { nomLisible, sourceCredible, plafonnerFaitsDivers, assemblerDossier, reparerSignature } from "./qualite.mjs";
 import { titreCourt, titreValide, sansMiseEnForme, accrocheDepuisTitre, accrochePerdue, affairePerimee, finitionOrale, mmss } from "./hygiene.mjs";
 
@@ -1544,8 +1545,23 @@ ${liste.map((x, i) => `${i + 1}. ${x}`).join("\n")}`, { maxTokens: 2000, tempera
       titre: `${titres[0] || secours} ${ref.slice(0, 1500)}`, description: desc, tags, chaine: GOLFE ? "ar" : "fr" }) }).toString());
     if (r.description) { descF = r.description; tagsF = r.tags; log(`  référencement : ${(r.notes || []).join(" · ") || "rien à changer"}`); }
   } catch (e) { log(`  référencement ignoré (${String(e.message).slice(0, 60)})`); }
-  return [`TITRE (choisis-en un) :`, ...(titres.length ? titres : [secours]).map((x) => `- ${x}`), "", "DESCRIPTION :", descF, "",
-    "TAGS (à coller dans le champ Tags de YouTube Studio) :", tagsF.join(", "), ""].join("\n");
+  // 📋 UN SEUL BLOC à copier (règle du 09/12/2026) : le meilleur titre puis la description (tags et hashtags inclus), sans
+  //    étiquette ni liste de titres au choix ; 📑 chapitres horodatés (règle du 23/12/2026) tirés des repères du prompteur
+  let chap = [];
+  try {
+    const pr = readFileSync(`${OUT}/prompteur.txt`, "utf8");
+    const vus = new Set();
+    for (const m of pr.matchAll(/▶ (?:\(écran après le passage\) Dossier n°|DOSSIER )\d+ · (\d+)\/\d+ · [^·\n]+ · (\d+:\d\d)/g)) {
+      const k = Number(m[1]); if (vus.has(k) || !ordre[k - 1]) continue; vus.add(k);
+      chap.push(`${m[2]} ${String(ordre[k - 1].titre || "").replace(/[«»"]/g, "").trim().slice(0, 80)}`);
+    }
+    chap = chap.length >= 2 ? [`00:00 ${String(titres[0] || secours).slice(0, 80)}`, ...chap] : [];
+  } catch { chap = []; }
+  const L = descF.split("\n");
+  const iTags = L.findIndex((l) => (l.match(/,/g) || []).length >= 3 && !/^#/.test(l.trim()));
+  if (chap.length) L.splice(iTags > 0 ? iTags : L.length, 0, ...chap, "");
+  void tagsF;
+  return [(titres[0] || secours), "", L.join("\n").replace(/\n{3,}/g, "\n\n"), ""].join("\n");
 }
 
 // GOLFE : juge final de chaque dossier écrit (texte français vérifié). Tout est permis — mauvaises nouvelles, critique des décisions
@@ -2026,6 +2042,13 @@ async function main() {
   P.push(`▶ CLÔTURE · ${mmss(segs[segs.length - 1].t0)}`, "", cloture, "");
   const spec = { version: 1, lang: GOLFE ? "ar" : "fr", edition: GOLFE ? "golfe" : "france", date: new Date().toISOString(), wpm: WPM, duree: t, segments: segs, ticker: ordre.map((d) => d.titre) };
   const tete = () => ALERTES.length ? [`⚠ ÉDITION INCOMPLÈTE (IA surchargée ou temps épuisé) — relance conseillée plus tard :`, ...ALERTES.map((x) => `  • ${x}`), "(ces lignes ne sont pas à lire à l'antenne)", ""] : [];
+  // ✅ CONFORMITÉ FINALE (27/12/2026, sans IA) : invitations « d'ado » et rappels « pour ceux qui arrivent » retirés phrase par
+  //    phrase — dans le prompteur ET dans la découpe (Shorts / vidéos identiques à ce que tu lis)
+  { let nConf = 0;
+    for (let i = 1; i < P.length; i++) { const [x, c] = conforme(P[i]); P[i] = x; nConf += c; }
+    for (const x of DECOUPE.shorts || []) { const [t, c] = conforme(x.texte); x.texte = t; nConf += c; }
+    for (const x of DECOUPE.videos || []) for (const k of ["texte", "debut", "fin"]) { const [t, c] = conforme(x[k]); if (t) x[k] = t; nConf += c; }
+    if (nConf) log(`  conformité : ${nConf} phrase(s) retirée(s) ou raccourcie(s) (invitation d'ado / « ceux qui arrivent »)`); }
   writeFileSync(`${OUT}/prompteur.txt`, [P[0], "", ...tete(), ...P.slice(2)].join("\n"));
   writeFileSync(`${OUT}/decoupe.json`, JSON.stringify({ version: 1, edition: GOLFE ? "golfe" : "france", lang: GOLFE ? "ar" : "fr",
     run: { depot: process.env.GITHUB_REPOSITORY || "", id: process.env.GITHUB_RUN_ID || "" },      // coût du script → ce live
