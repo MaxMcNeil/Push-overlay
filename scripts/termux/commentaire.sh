@@ -91,6 +91,33 @@ if [ "$moy" -lt 25 ]; then
   OS="MaxMcNeil/OSINT-teleprompter-"
   command -v jq >/dev/null || pkg install -y jq >/dev/null 2>&1
   n=0; vid=""
+  # 📄 COMMENTAIRE D'UN DOCUMENT (27/12/2026) : si le commentaire écrit le plus récent est celui d'un document (PDF / photo),
+  # ta voix part avec la liste des citations et les pages : le document s'affiche en grand quand tu le cites, surligné au fil
+  # de ta voix (même rendu que le montage avec visage) — pas d'extraits vidéo à couper
+  der=$(gh api "repos/$OS/contents/prompter" -q '[.[]|select(.type=="dir" and (.name|test("_commentaire-")))|.name]|sort|last' 2>/dev/null)
+  case "$der" in *_commentaire-doc-*)
+    command -v zip >/dev/null || pkg install -y zip >/dev/null 2>&1
+    mkdir -p "$W/pages"
+    if gh api -H "Accept: application/vnd.github.raw" "repos/$OS/contents/prompter/$der/document.json" > "$W/commentaire-document.json" 2>/dev/null \
+       && [ -s "$W/commentaire-document.json" ] && rclone copy "$REMOTE:montage-documents/$der" "$W/pages" -q --retries 3 \
+       && ls "$W"/pages/*.jpg >/dev/null 2>&1 && (cd "$W/pages" && zip -q -r ../document-pages.zip .); then
+      notif "📄 Commentaire d'un document : $(ls "$W"/pages | wc -l) page(s) — affichées quand tu les cites"
+      TAG="voix-commentaire-$(date +%Y%m%d-%H%M)"
+      gh release create "$TAG" -R MaxMcNeil/Push-overlay -t "🕶 Commentaire d'un document sans visage — $(date "+%d/%m %H:%M")" \
+         -n "Voix du commentaire + document commenté (citations et pages). Faceless live arabic s'en charge." \
+         "$W/voix-commentaire.m4a" "$W/commentaire-document.json" "$W/document-pages.zip" >/dev/null \
+        || { notif "✗ Dépôt sur GitHub impossible (réseau ?) : relance bash ~/.commentaire.sh $DEBUT"; exit 1; }
+      for i in 1 2 3; do
+        if gh workflow run faceless-live-arabic.yml -R MaxMcNeil/Push-overlay -f source="$TAG" -f extraits=tout -f format="les deux"; then
+          notif "✓ Montage sans visage lancé (ta voix + le document affiché quand tu le cites → Première + direct). Rien d'autre à faire."
+          rm -f ~/reprendre-commentaire.sh; rm -rf "$W"; exit 0
+        fi
+        sleep 15
+      done
+      notif "✗ Faceless non lancé : lance « Faceless live arabic » à la main, source = $TAG"; exit 1
+    fi
+    notif "✗ Document commenté introuvable (pages absentes de Drive montage-documents/$der) : montage NON lancé"; exit 1 ;;
+  esac
   # le commentaire le plus récent DONT la vidéo commentée est bien dans Drive (un essai fait sur une branche n'y dépose rien :
   # il ne doit jamais masquer le vrai) — 5 derniers commentaires essayés, du plus récent au plus ancien
   for dos in $(gh api "repos/$OS/contents/prompter" -q '[.[]|select(.type=="dir" and (.name|test("_commentaire-")))|.name]|sort|reverse|.[0:5]|.[]' 2>/dev/null); do

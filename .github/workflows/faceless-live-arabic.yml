@@ -270,7 +270,7 @@ jobs:
           SRC: ${{ inputs.source }}
         run: |
           n=$(ls input/clips 2>/dev/null | grep -Eic '\.(mp4|mov|mkv|webm|m4v)$' || true)
-          if [[ "$SRC" == voix-commentaire* ]] && [ "${n:-0}" = 0 ]; then
+          if [[ "$SRC" == voix-commentaire* ]] && [ "${n:-0}" = 0 ] && [ ! -f input/document/commentaire-document.json ]; then
             echo "::error::La release $SRC ne contient plus les extraits de la vidéo commentée (supprimés après un montage précédent ?). Relance le commentaire depuis Termux : il recoupe les extraits et relance tout."
             exit 1
           fi
@@ -308,6 +308,7 @@ jobs:
             input/clips
             content/clips-prep
             input/voice.wav
+            input/document
             output/EXPLAINER.md
             output/youtube-metadata.txt
             output/youtube.json
@@ -438,6 +439,21 @@ jobs:
             rm -f "output/video-$f.mp4" parts/$f-*.mp4; n=$((n + 1))
           done
           [ "$n" -ge 1 ] || { echo "::error::Aucune vidéo assemblée."; exit 1; }
+
+      # 📄 commentaire d'un DOCUMENT sans visage : le document s'affiche en grand quand tu le cites, surligné au fil de ta voix
+      #    (même rendu que Montage LV final : son code est repris tel quel). Jamais bloquant : la vidéo reste sinon telle quelle.
+      - name: 📄 Document commenté — affiché quand tu le cites (surligné au fil de ta voix)
+        if: hashFiles('input/document/commentaire-document.json') != ''
+        continue-on-error: true
+        timeout-minutes: 60
+        env:
+          WHISPER_MODEL: small
+        run: |
+          git clone -q --depth 1 https://github.com/MaxMcNeil/Montage-LV-final /tmp/mlv
+          pip install -q -r /tmp/mlv/requirements.txt || pip install -q numpy pillow opencv-python-headless requests faster-whisper arabic-reshaper python-bidi fonttools
+          V=(); for f in horizontal vertical; do [ -f "output/explainer-$f.mp4" ] && V+=("$PWD/output/explainer-$f.mp4"); done
+          (cd /tmp/mlv && python3 -m montage.document --json "$GITHUB_WORKSPACE/input/document/commentaire-document.json" \
+             --pages "$GITHUB_WORKSPACE/input/document/pages" --work /tmp/doc-work "${V[@]}")
 
       - name: Contrôle qualité (durée, volume, silences, noirs, figés)
         continue-on-error: true
