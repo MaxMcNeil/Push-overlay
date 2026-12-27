@@ -71,7 +71,15 @@ elif [ -n "$SRC_TAG" ]; then out photos_tag "$SRC_TAG"; fi
 # --- la voix : DÉTECTÉE, aucun nom imposé (scripts/explainer/pick-voice.mjs) : fichier son > vidéo à image fixe > la plus
 #     longue ; un enregistrement d'écran de téléphone est un extrait. Les AUTRES vidéos sont des extraits à monter
 #     (input/clips) ; les autres fichiers SON deviennent aussi des extraits (à faire écouter avec « اسمعوا »).
-mapfile -t CAND < <(find input/raw -maxdepth 1 -type f ! -iregex ".*\.\(jpe?g\|jfif\|png\|webp\|avif\|heic\|heif\|gif\|bmp\|tiff?\|txt\|md\|json\|pdf\)$" | sort)
+# 📄 commentaire d'un DOCUMENT (27/12/2026) : la liste des citations + les pages (zip) → input/document/ (jamais des photos
+#    ni une voix : le document s'affiche à part, surligné au fil de ta voix, une fois la vidéo assemblée)
+rm -rf input/document
+if [ -f input/raw/commentaire-document.json ]; then
+  mkdir -p input/document/pages && mv input/raw/commentaire-document.json input/document/
+  [ -f input/raw/document-pages.zip ] && unzip -q -o input/raw/document-pages.zip -d input/document/pages && rm -f input/raw/document-pages.zip
+  echo "📄 Commentaire d'un document : $(ls input/document/pages | wc -l) page(s) — affichées quand tu les cites"
+fi
+mapfile -t CAND < <(find input/raw -maxdepth 1 -type f ! -iregex ".*\.\(jpe?g\|jfif\|png\|webp\|avif\|heic\|heif\|gif\|bmp\|tiff?\|txt\|md\|json\|pdf\|zip\)$" | sort)
 [ "${#CAND[@]}" -gt 0 ] || die "Aucun fichier audio ou vidéo dans la release : dépose ta voix (mp3, m4a, wav, ou une vidéo)."
 PICK=$(node scripts/explainer/pick-voice.mjs "${CAND[@]}") || die "Détection de la voix impossible (fichiers illisibles ?)."
 VOICE=$(node -e 'const j=JSON.parse(process.argv[1]);process.stdout.write(j.voice||"")' "$PICK")
