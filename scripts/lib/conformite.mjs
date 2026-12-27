@@ -4,7 +4,7 @@
 // Une vraie question placée avant l'invitation est gardée. Les lignes « ▶ … » ne sont jamais touchées.
 const MAJ = "(?:[A-ZÉ]{2,})";
 const INVITE = new RegExp(
-  "(?<![\\p{L}])(?:tapez\\s+(?:\\d|«|\"|oui(?![\\p{L}])|non(?![\\p{L}])|" + MAJ + ")|[ée]crivez\\s+(?:«|\"|oui(?![\\p{L}])|non(?![\\p{L}])|\\d|" + MAJ + "|le\\s+mot|\\S+\\s+(?:dans\\s+le\\s+chat|si)(?![\\p{L}]))|" +
+  "(?<![\\p{L}])(?:tapez\\s+(?:\\d|«|\"|oui(?![\\p{L}])|non(?![\\p{L}])|" + MAJ + ")|[ée]crivez(?:[- ]moi)?\\s+(?:«|\"|oui(?![\\p{L}])|non(?![\\p{L}])|\\d|" + MAJ + "|le\\s+mot|\\S+\\s+(?:dans\\s+le\\s+chat|si)(?![\\p{L}]))|" +
   "[ée]crivez[- ]moi\\s+dans\\s+le\\s+chat|commentez|likez|liker|lâchez\\s+un\\s+(?:like|pouce)|mettez\\s+(?:un\\s+)?(?:like|pouce)|" +
   "partagez\\s+(?:cette|ce|la|le)\\s+(?:vidéo|live|direct)|abonnez[- ]vous|abonnez|activez\\s+la\\s+cloche|" +
   "dans\\s+les\\s+commentaires|en\\s+commentaire|subscribe|hit\\s+the\\s+bell|comment\\s+below|" +

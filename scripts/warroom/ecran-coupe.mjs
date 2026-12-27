@@ -28,6 +28,7 @@ export function couperEcrans(texte, { avance = Number(process.env.ECRAN_COUPE_AV
     const e = ECRAN(s);
     if (s.startsWith("▶") && /OUVERTURE|CAMÉRA SEULE AU DÉBUT/.test(s.toUpperCase())) { ouverture = /CAMÉRA SEULE AU DÉBUT/.test(s.toUpperCase()) ? "camera" : true; ecranCourant = null; }
     else if (e !== null && e !== 90) { ecranCourant = e; ouverture = false; }
+    else if (/^▶ \(écran coupé\) Dossier n°(\d+)/.test(s)) { ecranCourant = Number(s.match(/n°(\d+)/)[1]); ouverture = false; }   // écran du dossier commencé PENDANT la vidéo : c'est lui qui revient après
     if (debutPassage(s) && !dansVideo) {
       const etiquette = s.startsWith("▶ 📼") ? "la vidéo horizontale (écran retiré jusqu'à la fin de la vidéo)" : "le Short (écran retiré : le Short sera propre)";
       // remonter dans out jusqu'à ~avance mots, sans franchir un repère ▶ (dossier, passage précédent)
