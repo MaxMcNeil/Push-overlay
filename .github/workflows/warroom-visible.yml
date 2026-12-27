@@ -162,6 +162,13 @@ jobs:
           echo "Publié : https://github.com/$REPO/releases/tag/$TAG"
           # 🐑 Short d'avant-live : publié dans l'heure qui suit la fin de ce workflow (liveYOUTUBE-AUTO), sur main seulement
           if [ "$GITHUB_REF_NAME" = "main" ] && [ -f pub/post-communaute-moutons.mp4 ]; then PUBLI_TOKEN="${{ secrets.PUBLI_TOKEN }}" DEPOT_PUBLICATION="${{ vars.DEPOT_PUBLICATION || 'MaxMcNeil/liveYOUTUBE-AUTO' }}" bash scripts/communaute/programmer-post.sh "$TAG" pub fr; fi
+          # 🔴 annonce du direct sur YouTube (page « À venir », notification, titre, miniature passée au jury) — à choisir dans OBS
+          # (Manage Broadcast → Select Existing Broadcast). main seulement, jamais bloquant.
+          if [ "$GITHUB_REF_NAME" = "main" ] && [ -f pub/youtube.txt ] && [ -n "${{ secrets.PUBLI_TOKEN }}" ]; then
+            GH_TOKEN="${{ secrets.PUBLI_TOKEN }}" gh workflow run direct-obs.yml -R "${{ vars.DEPOT_PUBLICATION || 'MaxMcNeil/liveYOUTUBE-AUTO' }}" --ref main \
+              -f depot="$REPO" -f tag="$TAG" -f quand="" && echo "🔴 Annonce du direct demandée" >> "$GITHUB_STEP_SUMMARY" \
+              || echo "::warning::annonce du direct non lancée : crée-la dans YouTube Studio"
+          fi
       - name: Garder le coût IA du run (tableau de bord YouTube → coûts vs revenus)
         if: always()
         continue-on-error: true
