@@ -1715,7 +1715,7 @@ async function postCommunaute(ordre) {
     texte = postAvant({ lang: "fr", titre: C.titre, accroche: C.accroche, question: C.choc || C.titre, teaser, chiffre: d0.chiffre, dossiers: ordre.map((d) => d.titre) });
     question = C.question || question;
   }
-  writeFileSync(`${OUT}/post-communaute.txt`, conforme(texte)[0] + "\n");
+  writeFileSync(`${OUT}/post-communaute.txt`, texte + "\n");
   writeFileSync(`${OUT}/communaute.json`, JSON.stringify({ lang: GOLFE ? "ar" : "fr", chaine: ED.chaine, ligne, chiffre: d0.chiffre || null }, null, 1));
   try {   // pour le post d'après-live (Video to Shorts « depuis le script »)
     const f = `${OUT}/decoupe.json`;
