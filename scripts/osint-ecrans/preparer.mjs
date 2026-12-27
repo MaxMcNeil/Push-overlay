@@ -1,7 +1,7 @@
 // 🖥️ ÉCRANS WAR ROOM POUR UN SCRIPT OSINT (23/12/2026) — le live OSINT (chaîne FR ou Gulf Think-Tank sans visage) a ses
 // écrans OBS synchronisés au prompteur, comme une War Room, SANS toucher au texte lu ni à l'après-live :
 //   • prompteur-ecrans.txt = le script OSINT MOT POUR MOT, avec seulement des lignes « ▶ OUVERTURE / ▶ DOSSIER n / ▶ CLÔTURE »
-//     (l'appli Prompteur ne les lit pas : elles changent l'écran OBS) — un écran toutes les ~80 s, un dossier par chapitre ;
+//     (l'appli Prompteur ne les lit pas : elles changent l'écran OBS) — un écran par chapitre (+ un « suite » toutes les ~5 min dans un long chapitre) ;
 //   • output/warroom/warroom.json → rendu par scripts/warroom/clips.mjs (wr-00 … wr-NN, wr-fin) ;
 //   • le découpage après le live reste celui d'OSINT (decoupe.json) : ce paquet n'en contient AUCUN (jamais de doublon).
 // Le contenu des écrans (titre court, chiffre clé, faits, lieu, sources) est extrait par l'IA du texte de chaque chapitre,
@@ -20,7 +20,11 @@ const dec = existsSync(path.join(DIR, "decoupe.json")) ? JSON.parse(readFileSync
 const AR = String(dec.lang || "").startsWith("ar") || (lu.match(/[\u0600-\u06FF]/g) || []).length > lu.length * 0.3;
 const L = lu.split("\n");
 const mots = (t) => String(t).split(/\s+/).filter(Boolean).length;
-const WPM = AR ? 120 : 140, CIBLE = Math.round(WPM * 80 / 60);
+// (27/12/2026) MOINS D'ÉCRANS : un écran par chapitre, et un écran « (suite) » seulement toutes les ~5 min dans un long chapitre
+// (avant : toutes les ~80 s → plus de 40 écrans pour un live de 55 min, longs à fabriquer, sans valeur ajoutée). Réglable :
+// OSINT_ECRAN_S (secondes, 120 à 900).
+const ECRAN_S = Math.min(900, Math.max(120, Number(process.env.OSINT_ECRAN_S) || 300));
+const WPM = AR ? 120 : 140, CIBLE = Math.round(WPM * ECRAN_S / 60);
 const mmss = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const norm = (s) => String(s).replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim();
 
@@ -72,7 +76,7 @@ const D = chap.map((c, k) => {
 });
 if (!J) console.log("::warning::IA indisponible : écrans avec les seuls titres des chapitres (pas de chiffres ni de faits)");
 
-// 3) prompteur : texte OSINT intact + lignes ▶ (un écran toutes les ~80 s, coupé entre deux phrases si un paragraphe est long)
+// 3) prompteur : texte OSINT intact + lignes ▶ (un écran par chapitre, « suite » toutes les ~5 min, coupé entre deux phrases si un paragraphe est long)
 const debut = new Map(chap.map((c, k) => [c.ligne, k]));
 const iFin = (() => { const k = L.findLastIndex((l, i) => i > chap.at(-1).ligne && l.trim() && !l.startsWith("▶")); return k; })();
 const out = [AR ? "▶ OUVERTURE · الافتتاح" : "▶ OUVERTURE", ""];
