@@ -18,6 +18,7 @@ import { blocDossier } from "./ecrans-dossier.mjs";
 import { choisir as choisirDecoupe, marquer as marquerDecoupe, lignesPrompteur, sansMarques } from "./decoupe.mjs";
 import { preparerSondages, ligneSondage } from "./sondages.mjs";
 import { nettoyer as conforme } from "../lib/conformite.mjs";
+import { feuilleDeRoute, verifier as controleCharte } from "../lib/charte.mjs";
 import { nomLisible, sourceCredible, plafonnerFaitsDivers, assemblerDossier, reparerSignature } from "./qualite.mjs";
 import { titreCourt, titreValide, sansMiseEnForme, accrocheDepuisTitre, accrochePerdue, affairePerimee, finitionOrale, mmss } from "./hygiene.mjs";
 
@@ -1981,6 +1982,7 @@ async function main() {
       hab.ouverture = R[q++]; hab.cloture = R[q++]; hab.transitions = hab.transitions.map(() => R[q++]);
       for (const d of hab.ordre) { d.texte = R[q++]; d.titre = R[q++]; const l = R[q++]; if (d.lieu) d.lieu = l; const c = R[q++]; if (d.chiffre) d.chiffre = { ...d.chiffre, libelle: c }; d.faits = (d.faits || []).map(() => R[q++]); } }
   }
+  if (!GOLFE && !SUJETS) hab.ouverture = feuilleDeRoute(hab.ouverture, hab.ordre.filter((d) => d !== hab.reserve).map((d) => d.titre));
   const { ordre, ouverture, transitions, cloture, vague: dVague = null, reserve: dReserve = null } = hab;
   if (ordre.length < Math.min(5, MAX_DOSSIERS)) alerte(`seulement ${ordre.length} dossier(s)`);
   // minutage (débit de lecture) + prompteur avec repères
@@ -2083,6 +2085,7 @@ async function main() {
     writeFileSync(`${OUT}/youtube.txt`, yt);
     try { await postCommunaute(ordre); } catch (e) { log(`  post Communauté non préparé (${String(e.message).slice(0, 100)}) — le reste continue`); } }
   writeFileSync(`${OUT}/warroom.json`, JSON.stringify(spec, null, 1));
+  if (!GOLFE && !SUJETS) try { controleCharte(readFileSync(`${OUT}/prompteur.txt`, "utf8"), OUT); } catch (e) { log(`  contrôle charte ignoré (${String(e.message).slice(0, 80)})`); }
   writeFileSync(`${OUT}/sources.md`, ["# Sources — War Room du jour", "", ...ordre.flatMap((d, i) => [`## ${i + 1}. ${d.titre}`, ...d.sources.map((s) => `- ${s.nom}${s.url ? ` — ${s.url}` : ""}`), ""])].join("\n"));
   if (ALERTES.length) {   // youtube.txt peut ajouter une alerte : le prompteur est réécrit avec la liste complète
     writeFileSync(`${OUT}/prompteur.txt`, [P[0], "", ...tete(), ...P.slice(2)].join("\n"));
