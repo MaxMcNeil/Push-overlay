@@ -28,9 +28,6 @@
     "emerald"
   ],
   "fr-shorts": [
-    "electric",
-    "pop-yellow",
-    "violet-mag",
     "mint-news",
     "orange-cut",
     "pop-yellow",
@@ -39,7 +36,10 @@
     "red-alert",
     "violet-mag",
     "orange-cut",
-    "pop-yellow"
+    "pop-yellow",
+    "mint-news",
+    "electric",
+    "red-alert"
   ],
   "ar-shorts": [
     "mint-news",
