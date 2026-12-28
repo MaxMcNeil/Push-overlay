@@ -43,6 +43,7 @@ const rue = (s) => s
   .replace(/(?<![\p{L}])Ne (\p{L})/gu, (_, c) => c.toUpperCase())
   .replace(/(?<![\p{L}])ne (?=[a-zàâéèêîôûç])/gu, "")
   .replace(/(?<![\p{L}])n['’](?!importe|empêche|est-ce)(?=[a-zàâéèêîôû])/gu, "")
+  .replace(/(?<![\p{L}])selon (?!qu)/gu, "d'après ").replace(/(?<![\p{L}])Selon (?!qu)/gu, "D'après ")
   .replace(/(?<![\p{L}])cela(?![\p{L}])/gu, "ça").replace(/(?<![\p{L}])Cela /gu, "Ça ");
 export const deRue = (texte, sur = false) => !texte || (!sur && !francais(texte)) ? texte : texte.split("\n")
   .map((l) => l.trimStart().startsWith("▶") ? l : l.split(CITATION).map((p, i) => (i % 2 ? p : rue(p))).join("")).join("\n");
