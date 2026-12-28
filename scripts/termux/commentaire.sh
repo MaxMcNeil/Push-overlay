@@ -84,7 +84,15 @@ pct=$(( tot > 0 ? vert * 100 / tot : 0 ))
 # de la vidéo commentée (coupés ici d'après passages.json du script) ; à chaque « اسمعوا هذا » l'extrait se joue avec son son,
 # ta voix attend puis reprend ; cartes, carte et drapeau du pays, photos de presse vérifiées, miniature sans visage, fiche
 # optimisée, Première horizontale + direct vertical (publication automatique). Jamais d'écran noir dans la vidéo publiée.
+# ⚡ SHORT (choisi au partage) : même chemin avec ou sans visage — le Montage voit l'écran noir et met à la place de ta
+# caméra la vidéo commentée (ou la page du document), sous-titres, drapeau du pays en arabe (28/12/2026)
+COURT=""
 if [ "$moy" -lt 25 ]; then
+  OSC="MaxMcNeil/OSINT-teleprompter-"
+  derc=$(gh api "repos/$OSC/contents/prompter" -q '[.[]|select(.type=="dir" and (.name|test("_commentaire-")))|.name]|sort|last' 2>/dev/null)
+  case "$derc" in *_commentaire*-short-*) COURT=1; notif "⚡ Short sans visage (écran noir) : voix + vidéo commentée / document → Short publié" ;; esac
+fi
+if [ "$moy" -lt 25 ] && [ -z "$COURT" ]; then
   notif "Écran noir (luminosité $moy) → montage SANS VISAGE (ta voix + extraits de la vidéo commentée)"
   W="$HOME/.commentaire-sv"; rm -rf "$W"; mkdir -p "$W"
   ffmpeg -nostdin -loglevel error -y -i "$F" -vn -ac 1 -c:a aac -b:a 128k "$W/voix-commentaire.m4a" || { notif "✗ Son de l'enregistrement illisible"; exit 1; }
