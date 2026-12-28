@@ -164,6 +164,16 @@ jobs:
           node scripts/transcribe.mjs
         timeout-minutes: 240
 
+      # 🎙 replay au son étouffé (« vieux baffle ») : mesuré, corrigé UNE fois ici → Shorts, Premières et podcast en profitent.
+      # Une voix déjà claire n'est pas touchée. Jamais bloquant.
+      - name: Voix claire (replay étouffé corrigé)
+        continue-on-error: true
+        timeout-minutes: 30
+        run: |
+          pip install -q numpy 2>/dev/null || true
+          V=$(ls input/video.* 2>/dev/null | head -1); [ -n "$V" ] || { echo "Pas de vidéo."; exit 0; }
+          python3 scripts/son-clair.py "$V" | tee -a "$GITHUB_STEP_SUMMARY"
+
       # 📜 « depuis le script » : les decoupe.json des derniers scripts (releases War Room FR / Golfe + Drive decoupe-lives/ pour
       # OSINT) ; le bon est reconnu tout seul en comparant ses passages à ce que tu as dit (aucune règle de nom)
       - name: Scripts récents (passages 🎬 / 📼 écrits pour être recoupés)
