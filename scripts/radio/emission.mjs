@@ -11,6 +11,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, rmSync
 import path from "path";
 import { fileURLToPath } from "url";
 import { providers, parseJson } from "../lib/llm.mjs";
+import { FRANCAIS_DE_RUE } from "../lib/francais-de-rue.mjs";
 import { transcribeAll } from "../transcribe.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -211,6 +212,7 @@ const BUDGET = Number(process.env.RADIO_BUDGET_MIN || 100) * 60 * 1000;      // 
 const reste = () => BUDGET - (Date.now() - T0);
 const dormir = (s) => new Promise((r) => setTimeout(r, s * 1000));
 async function ia(sys, user, { tours = 4, maxTokens = 8000 } = {}) {
+  sys = `${sys}\n\n${FRANCAIS_DE_RUE}`;
   const prov = providers();
   if (!prov.length) throw new Error("aucune clé IA (GEMINI_API_KEY / GROQ_API_KEY) : impossible d'écrire tes phrases");
   let last = null;

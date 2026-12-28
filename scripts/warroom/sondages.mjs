@@ -26,7 +26,7 @@ export function nettoyerSondage(question, reponses) {
 export const ligneSondage = (s) => `▶ 📊 ${s.question} | ${s.reponses.join(" | ")}`;
 
 const SYS = `Tu écris les SONDAGES YouTube d'un live de la chaîne « Le Journal du NON » (public français adulte, 40 ans et plus, en colère contre le système).
-Un sondage par sujet. Réponds en JSON valide uniquement.`;
+Un seul sondage pour tout le live. Réponds en JSON valide uniquement.`;
 
 /**
  * dossiers = [{ titre, texte }] → tableau de même longueur : { question, reponses } ou null pour chaque dossier.
@@ -40,17 +40,18 @@ export async function preparerSondages(dossiers, ia, { log = console.log } = {})
 
 ${blocs}
 
-Pour CHAQUE sujet, écris UN sondage :
-- la question oblige le public à PRENDRE POSITION sur CE sujet : tranchée, choc, indignée, en français parlé simple (pas de jargon) ;
+Écris UN SEUL sondage pour TOUT le live (il reste affiché du début à la fin), sur le sujet LE PLUS CHAUD de la liste
+(celui qui choque et divise le plus) :
+- la question oblige le public à PRENDRE POSITION sur ce sujet : tranchée, choc, indignée, en français parlé simple (pas de jargon) ;
 - 45 caractères MAXIMUM pour la question (espaces compris), elle finit par « ? » ; exemple de ton : « Dettes, pourquoi aucun politique jugé ? » ;
 - 2 à 4 réponses de 25 caractères MAXIMUM chacune, de vraies positions différentes (dont au moins une qui accuse le système, les élites ou les responsables) ; jamais « je ne sais pas », jamais deux réponses qui disent la même chose ;
 - parler de « la France », « les Français », jamais « nous » ni « on » pour la France ;
 - aucune invitation du type « likez », « abonnez-vous », « écrivez » ;
 - ne jamais affirmer qu'une personne nommée a commis un délit qui n'est pas jugé : la question porte sur les responsabilités, le système, ce que les Français acceptent ou refusent ;
 - ne jamais utiliser les mots « dossier », « ouverture », « clôture », « commentaire » ;
-- rester strictement sur ce que dit le sujet (aucun fait inventé).
+- rester strictement sur ce que dit ce sujet (aucun fait inventé).
 
-Réponds : {"sondages": [{"n": 1, "question": "…", "reponses": ["…", "…", "…"]}, …]} — un objet par sujet, dans l'ordre.`;
+Réponds : {"sondages": [{"n": numéro du sujet choisi, "question": "…", "reponses": ["…", "…", "…"]}]}`;
   let j = null;
   try { j = await ia(SYS, user, { maxTokens: 1800, temperature: 0.7, tours: 2 }); }
   catch (e) { log(`  sondages : IA indisponible (${String(e.message).slice(0, 80)}) → live sans sondage`); return res; }
@@ -58,8 +59,8 @@ Réponds : {"sondages": [{"n": 1, "question": "…", "reponses": ["…", "…", 
     const k = Number(x?.n) - 1;
     if (!(k >= 0 && k < dossiers.length) || res[k]) continue;
     res[k] = nettoyerSondage(x.question, x.reponses);
+    if (res[k]) break;                               // un seul sondage par live
   }
-  const ok = res.filter(Boolean).length;
-  log(`  sondages : ${ok}/${dossiers.length} dossier(s) avec un sondage 📊${ok < dossiers.length ? " (les autres : réponse IA trop longue ou douteuse → écartée)" : ""}`);
+  log(`  sondage du live : ${res.some(Boolean) ? "1 📊 (au début du script)" : "aucun (réponse IA trop longue ou douteuse)"}`);
   return res;
 }

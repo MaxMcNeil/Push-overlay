@@ -9,6 +9,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync, existsSync, appendFileSync } from "fs";
 import { providers, parseJson } from "../lib/llm.mjs";
+import { FRANCAIS_DE_RUE } from "../lib/francais-de-rue.mjs";
 import { collecter, deshtml, GOLFE } from "./collect.mjs";
 // RÈGLE (19/12) — Le Journal du NON : début du direct en CAMÉRA SEULE (écran vide wr-90), toi en gros plan pour le fil vertical ;
 // la War Room n'apparaît qu'au dossier 1. Le mot « ouverture » est banni de ce repère : l'app Prompteur l'enverrait sur wr-00.
@@ -81,6 +82,7 @@ let TR_RATES = 0;
 // fort = true (par défaut) : SEULEMENT de grands modèles (jamais un petit modèle de repli qui écrirait un dossier médiocre) ;
 // fort = false : tâches de tri / classement, où un modèle léger suffit.
 async function ia(sys, user, { tours = 4, maxTokens = 6000, depart = 0, temperature = 0.6, fort = true } = {}) {
+  if (!GOLFE) sys = `${sys}\n\n${FRANCAIS_DE_RUE}`;
   const p0 = providers();
   const prov = p0.map((_, i) => p0[(i + depart) % p0.length]);      // « voies » parallèles : chacune commence par un fournisseur différent
   if (!prov.length) throw new Error("aucune clé IA (GEMINI_API_KEY / GROQ_API_KEY)");
@@ -2025,9 +2027,10 @@ async function main() {
     t = t0 + duree(sansMarques(bloc.texteLu));                   // minutage avec les relances d'écran
     segs.push({ type: "dossier", n: i + 1, t0, t1: t, ...d, ecrans: bloc.ecrans, texte: undefined, _src: undefined, _victimes: undefined, _seule: undefined, aVerifier: undefined });
     const lignes = bloc.lignes.map((l) => lignesPrompteur(l, GOLFE));
-    if (SONDAGES[i]) lignes.splice(1, 0, ligneSondage(SONDAGES[i]));     // juste sous le repère « ▶ DOSSIER » du dossier
     P.push(...lignes);
   });
+  const sondage = SONDAGES.find(Boolean);   // un seul pour tout le live, sous le tout premier repère du script
+  if (sondage) P.splice(P.findIndex((l) => String(l).startsWith("▶")) + 1, 0, ligneSondage(sondage));
   if (SUJETS) {   // un fichier par sujet, à lire tel quel (texte arabe seul en haut ; la version française en bas, pour toi)
     mkdirSync(`${OUT}/sujets`, { recursive: true });
     ordre.forEach((d, i) => {
