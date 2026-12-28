@@ -10,6 +10,10 @@ SR = 48000
 BANDES = [(80, 180), (180, 350), (350, 700), (700, 1500), (1500, 3000), (3000, 5000), (5000, 8000)]
 # équilibre d'une voix claire (dB par rapport au total) : mesuré sur tes enregistrements nets (caméra du téléphone, commentaires)
 CIBLE = np.array([-10.0, -4.0, -6.0, -13.0, -17.0, -21.0, -21.0])
+# boost maximal par bande (28/12 : « trop de grésillement ») : au-delà, on amplifie surtout les défauts de compression du replay
+PLAFOND = [2, 1, 1, 7, 6, 2, 0]
+# après le boost : débruitage (les silences restent silencieux) et coupe des aigus où il n'y a que du grésillement
+PROPRE = ["afftdn=nr=14:nf=-55:tn=1", "lowpass=f=8500:p=2"]
 CENTRES, LARGEURS = [130, 260, 500, 1050, 2200, 3900, 6300], [1.0, 1.0, 1.1, 1.1, 1.1, 1.2, 1.2]
 
 
@@ -37,7 +41,7 @@ def manque(b):
 
 
 def filtres(gains):
-    return ",".join(["highpass=f=75"] + [f"equalizer=f={c}:t=o:w={w}:g={g:.1f}" for c, w, g in zip(CENTRES, LARGEURS, gains) if abs(g) >= 0.5])
+    return ",".join(["highpass=f=75"] + [f"equalizer=f={c}:t=o:w={w}:g={g:.1f}" for c, w, g in zip(CENTRES, LARGEURS, gains) if abs(g) >= 0.5] + PROPRE)
 
 
 def regler(x_src, b):
@@ -47,7 +51,7 @@ def regler(x_src, b):
     for _ in range(3):
         ecart = CIBLE - mesure
         ecart -= ecart[2]                                # 350–700 Hz sert de repère
-        g = np.clip(g + 0.7 * ecart, [-7, -8, -3, 0, 0, 0, 0], [2, 1, 1, 12, 11, 10, 7])
+        g = np.clip(g + 0.7 * ecart, [-7, -8, -3, 0, 0, 0, 0], PLAFOND)
         p = subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-af", filtres(g), "-f", "f32le", "-"],
                            input=x_src.tobytes(), check=True, capture_output=True).stdout
         mesure = equilibre(np.frombuffer(p, np.float32))
@@ -65,7 +69,7 @@ def main():
         print(f"Voix : claire (écart {m:+.1f} dB), son gardé tel quel."); return
     g, apres = regler(x[: SR * 600], b)                  # réglage sur les 10 premières minutes
     print(f"Voix étouffée : il manque {m:.1f} dB de présence → correction (après : {manque(apres):+.1f} dB)")
-    af = filtres(g) + ",acompressor=threshold=-20dB:ratio=2.5:attack=8:release=150:makeup=1.5,loudnorm=I=-16:TP=-1.5:LRA=11,alimiter=limit=0.89:level=disabled,aresample=48000"
+    af = filtres(g) + ",acompressor=threshold=-18dB:ratio=1.8:attack=15:release=250,loudnorm=I=-16:TP=-1.5:LRA=11,alimiter=limit=0.89:level=disabled,aresample=48000"
     sortie = sys.argv[sys.argv.index("--essai") + 1] if "--essai" in sys.argv else None
     tmp = sortie or (os.path.splitext(src)[0] + ".clair" + os.path.splitext(src)[1])
     subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", src, "-map", "0:v?", "-map", "0:a:0", "-c:v", "copy", "-af", af,
