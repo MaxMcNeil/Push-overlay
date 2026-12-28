@@ -1,9 +1,10 @@
-// 🖼 MINIATURE 16:9 (1280×720) DE LA WAR ROOM — sans IA, à partir de ce que le workflow a déjà écrit et vérifié :
+// 🖼 MINIATURE 16:9 (1280×720) DE LA WAR ROOM — image IA + texte, à partir de ce que le workflow a déjà écrit et vérifié :
 //   • grand titre = le 1er titre YouTube de youtube.txt (provocateur, déjà choisi), chiffres en rouge ;
 //   • bandeau rouge = les catégories des 3 dossiers les plus choc (ex. « SCANDALE · SANTÉ · FAIT DIVERS ») ;
 //   • pastille blanche = le chiffre le plus choc de la soirée (sinon « N DOSSIERS EXPLOSIFS ») ;
-//   • FR : TON visage (assets/portrait/moi-fr.png, détouré, sans contour) à droite ;
-//   • AR (Gulf Think-Tank) : JAMAIS de visage → drapeau(x) du pays traité (assets/drapeaux, jamais au hasard).
+//   • FOND : image CRÉÉE par l'IA (Gemini image) qui MONTRE le sujet le plus choc — plus de portrait (règle du 28/12/2026) ;
+//     ni personne réelle reconnaissable ni texte dans l'image (le texte est posé par-dessus, sans faute possible) ;
+//   • AR (Gulf Think-Tank) : drapeau(x) du pays traité en plus (assets/drapeaux, jamais au hasard).
 // Jamais « LIVE MAINTENANT », jamais « première ». Rien ne fait échouer le workflow : en cas de souci, pas de miniature.
 // + 🏷 BANDEAU TITRE pour OBS : PNG transparent 1080×1920, bande pleine largeur en haut (ne couvre pas la tête, position réglable
 //   dans OBS), gros texte lisible sur téléphone : titre YouTube + catégories → <dossier>/titre.png (même règles, FR comme AR).
@@ -11,6 +12,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
+import { imageIA } from "../lib/image-ia.mjs";
 import os from "node:os";
 import path from "node:path";
 
@@ -47,30 +49,38 @@ export function contenu(dir) {
   const avecChiffre = chiffre ? `${chiffre} ${net(c.chiffre.libelle || "")}`.trim() : "";
   const pastille = avecChiffre && avecChiffre.length <= 30 ? avecChiffre : (lang === "ar" ? `${dossiers.length} ملفات الليلة` : `${dossiers.length} DOSSIERS EXPLOSIFS`);
   const textes = [titre, ...dossiers.map((d) => `${d.titre || ""} ${d.lieu || ""} ${d.pays || ""}`)];
-  return { lang, titre, bandeau: lang === "ar" ? "الليلة · عاجل" : (cats.join(" · ") || "CE SOIR"), pastille: pastille.slice(0, 60), textes };
+  const sujet = forts[0] ? [forts[0].titre, forts[0].categorie, forts[0].lieu || forts[0].pays].map(net).filter(Boolean).join(" — ") : "";
+  return { lang, sujet, titre, bandeau: lang === "ar" ? "الليلة · عاجل" : (cats.join(" · ") || "CE SOIR"), pastille: pastille.slice(0, 60), textes };
 }
 
-export async function html({ lang, titre, bandeau, pastille, textes }) {
+export function consigneImage({ lang, titre, sujet }) {
   const ar = lang === "ar";
-  const portrait = path.join(RACINE, "assets/portrait/moi-fr.png");
-  const avecVisage = !ar && existsSync(portrait);
+  return `Create an ultra click-worthy YouTube thumbnail background image (16:9), photorealistic press photography, cinematic dramatic light, strong contrast.
+It must SHOW the core event or object of this news story so a viewer understands the subject at first sight.
+STORY: ${sujet}
+TITLE: ${titre}
+Composition: the main subject, big and sharp, fills the ${ar ? "left" : "right"} half; the other half is darker and simple, because large text will be added there.
+STRICT RULES: no text, no letters, no numbers, no logos, no watermark, no flags. No real or recognizable person (no politician, ruler or public figure): people, if any, are anonymous (from behind, in shadow). No religious symbols. No blood or wounds.`;
+}
+
+export async function html({ lang, titre, bandeau, pastille, textes, fond }) {
+  const ar = lang === "ar";
   let drap = "";
   if (ar) { try { const { paysDe, htmlDrapeaux } = await import("../lib/drapeaux.mjs"); drap = htmlDrapeaux(paysDe(textes), { cote: "left", haut: 470, largeur: 220 }); } catch {} }
   const police = ar ? "'Noto Naskh Arabic','Noto Sans Arabic','DejaVu Sans',sans-serif" : "'Noto Sans','Inter','DejaVu Sans',Arial,sans-serif";
-  const zone = avecVisage ? "left:40px;width:720px" : (ar ? "right:44px;width:1000px" : "left:40px;width:1000px");
+  const zone = ar ? "right:44px;width:800px" : "left:40px;width:800px";
   return `<!doctype html><html dir="${ar ? "rtl" : "ltr"}"><head><meta charset="utf-8"><style>
 body{margin:0;width:1280px;height:720px;overflow:hidden;font-family:${police};
- background:radial-gradient(ellipse at ${ar ? "25%" : "75%"} 40%,#3a0a10 0%,#160406 55%,#0a0203 100%)}
-.flag{position:absolute;inset:0;background:linear-gradient(${ar ? "255deg" : "105deg"},rgba(208,20,31,0) 55%,rgba(208,20,31,.35) 56%,rgba(208,20,31,0) 75%)}
-.moi{position:absolute;right:-70px;bottom:-8px;height:690px;filter:drop-shadow(0 0 30px rgba(0,0,0,.8))}
+ background:#0a0203}
+.fond{position:absolute;inset:0;width:1280px;height:720px;object-fit:cover}
+.voile{position:absolute;inset:0;background:linear-gradient(${ar ? "270deg" : "90deg"},rgba(8,2,3,.9) 0%,rgba(8,2,3,.65) 45%,rgba(8,2,3,0) 72%)}
 .z{position:absolute;top:36px;bottom:40px;${zone};display:flex;flex-direction:column;gap:22px;align-items:flex-start}
 .lab{background:#d0141f;color:#fff;font-weight:900;font-size:38px;padding:8px 20px;letter-spacing:.5px;max-width:100%;box-sizing:border-box}
 .t{flex:1;min-height:0;font-weight:900;font-size:128px;line-height:.98;color:#fff;letter-spacing:${ar ? "0" : "-2px"};text-shadow:6px 6px 0 #000;text-transform:${ar ? "none" : "uppercase"};overflow:hidden}
 .t b{color:#ff2a37;white-space:nowrap}
 .s{font-weight:900;font-size:44px;line-height:1.1}
 .s span{background:#fff;color:#111;padding:2px 12px;text-transform:uppercase}
-</style></head><body><div class="flag"></div>
-${avecVisage ? `<img class="moi" src="${pathToFileURL(portrait).href}">` : ""}${drap}
+</style></head><body>${fond ? `<img class="fond" src="${pathToFileURL(fond).href}">` : ""}<div class="voile"></div>${drap}
 <div class="z"><div class="lab">${esc(bandeau)}</div><div class="t">${surligne(titre)}</div><div class="s"><span>${esc(pastille)}</span></div></div>
 <script>(function(){var t=document.querySelector('.t');for(var i=0;i<40&&t.scrollHeight>t.clientHeight+1;i++)t.style.fontSize=(parseFloat(getComputedStyle(t).fontSize)*0.94)+'px';})();</script>
 </body></html>`;
@@ -83,7 +93,10 @@ export async function miniature(dir, sortie = path.join(dir, "miniature.jpg")) {
   try {
     const c = contenu(dir);
     const f = path.join(tmp, "m.html"), png = path.join(tmp, "m.png");
-    writeFileSync(f, await html(c));
+    const fond = await imageIA(consigneImage(c), tmp);
+    // règle du 28/12 : miniature créée par l'IA ou rien — pas de repli « carte de texte »
+    if (!fond) { console.log("::warning::Miniature NON créée : l'image IA a échoué (clé payante ou quota). Relance plus tard."); return false; }
+    writeFileSync(f, await html({ ...c, fond }));
     execFileSync(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--hide-scrollbars",
       "--allow-file-access-from-files", "--force-device-scale-factor=1", "--window-size=1280,720", `--user-data-dir=${tmp}/u`,
       `--screenshot=${png}`, pathToFileURL(f).href], { stdio: "ignore", timeout: 90000 });

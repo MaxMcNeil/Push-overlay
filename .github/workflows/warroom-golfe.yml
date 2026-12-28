@@ -199,7 +199,7 @@ jobs:
           [ -f "$D/communaute.json" ] && { timeout 150 node scripts/communaute/post.mjs carte "$D" || true; }
           for f in post-communaute.txt post-communaute.jpg post-communaute.png post-communaute-moutons.mp4 post-communaute-moutons.json; do [ -f "$D/$f" ] && cp "$D/$f" "pub/$f" || true; done
           # 🖼 miniature 16:9 (ton visage en FR, drapeau sans visage en AR) + 🏷 bandeau titre PNG transparent pour OBS — jamais bloquant
-          { timeout 180 node scripts/warroom/miniature.mjs "$D" || true; }
+          { timeout 600 node scripts/warroom/miniature.mjs "$D" || true; }
           for f in miniature.jpg titre.png; do [ -f "$D/$f" ] && cp "$D/$f" "pub/$f" || true; done
           (cd "$D/ecrans" && zip -q -0 "$GITHUB_WORKSPACE/pub/WarRoom-ecrans.zip" *.mp4 *.webm)
           ls -la pub
