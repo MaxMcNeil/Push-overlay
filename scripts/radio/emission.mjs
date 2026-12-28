@@ -12,6 +12,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { providers, parseJson } from "../lib/llm.mjs";
 import { FRANCAIS_DE_RUE } from "../lib/francais-de-rue.mjs";
+import { deRue } from "../lib/conformite.mjs";
 import { transcribeAll } from "../transcribe.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -272,7 +273,7 @@ export function valider(j, clips, lang = "fr") {
       mode = mode.startsWith("coup") ? "coupe" : mode.startsWith("sil") ? "silence" : "normal";
       // couper la parole / profiter d'un silence : seulement AU MILIEU d'un appel (l'auditeur était en train de parler)
       if (mode !== "normal" && out[out.length - 1]?.type !== "appel") mode = "normal";
-      out.push({ type: "animateur", role: String(it.role || "relance"), mode, ton: String(it.ton || "").replace(/\s+/g, " ").trim().slice(0, 60), texte: t, ...(defauts.length ? { defauts } : {}) });
+      out.push({ type: "animateur", role: String(it.role || "relance"), mode, ton: String(it.ton || "").replace(/\s+/g, " ").trim().slice(0, 60), texte: lang === "fr" ? deRue(t, true) : t, ...(defauts.length ? { defauts } : {}) });
     } else if (type.startsWith("appel") || type.startsWith("extrait")) {
       const e = Number(it.extrait) - 1, c = clips[e];
       if (!c) { erreurs.push(`extrait ${it.extrait} inexistant`); continue; }

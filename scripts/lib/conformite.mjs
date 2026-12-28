@@ -28,6 +28,25 @@ function phrase(p) {
   return ["", 1];
 }
 
+// (28/12/2026) Français de la rue GARANTI, sans IA : même règle que src/conformite.py d'OSINT (de_rue)
+const CITATION = /(«[^»]*»|“[^”]*”|"[^"\n]*")/g;
+const francais = (t) => {
+  const fr = (t.match(/(?<![\p{L}])(le|les|des|vous|est|une|pas|qui|dans|pour|je|il|ils|et|rien|mais|sont|ça)(?![\p{L}])/giu) || []).length;
+  const autre = (t.match(/(?<![\p{L}])(che|gli|della|sono|non|the|and|of|is)(?![\p{L}])/giu) || []).length;
+  return fr >= 2 && fr > 2 * autre;
+};
+const rue = (s) => s
+  .replace(/(?<![\p{L}])([Cc])e n['’](?=[a-zàâéèêîôû])/gu, "$1'")
+  .replace(/(?<![\p{L}])([Jj])e n(?:e |['’])(?=[aàâeéèêiîouh])/gu, "$1'")
+  .replace(/(?<![\p{L}])Il n['’]y a(?![\p{L}])/gu, "Y a")
+  .replace(/(?<![\p{L}])il n['’]y a(?![\p{L}])/gu, "y a")
+  .replace(/(?<![\p{L}])Ne (\p{L})/gu, (_, c) => c.toUpperCase())
+  .replace(/(?<![\p{L}])ne (?=[a-zàâéèêîôûç])/gu, "")
+  .replace(/(?<![\p{L}])n['’](?!importe|empêche|est-ce)(?=[a-zàâéèêîôû])/gu, "")
+  .replace(/(?<![\p{L}])cela(?![\p{L}])/gu, "ça").replace(/(?<![\p{L}])Cela /gu, "Ça ");
+export const deRue = (texte, sur = false) => !texte || (!sur && !francais(texte)) ? texte : texte.split("\n")
+  .map((l) => l.trimStart().startsWith("▶") ? l : l.split(CITATION).map((p, i) => (i % 2 ? p : rue(p))).join("")).join("\n");
+
 /** [texte conforme, nombre de phrases corrigées ou retirées] */
 export function nettoyer(texte) {
   if (!texte) return [texte, 0];
@@ -40,5 +59,5 @@ export function nettoyer(texte) {
     const nv = out.join(" ").trim();
     if (nv) lignes.push(nv);
   }
-  return [lignes.join("\n").replace(/\n{3,}/g, "\n\n"), n];
+  return [deRue(lignes.join("\n").replace(/\n{3,}/g, "\n\n")), n];
 }
