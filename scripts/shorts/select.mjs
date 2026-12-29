@@ -37,8 +37,8 @@ function audioPart() {
 
 const tr = JSON.parse(readFileSync("content/transcript.json", "utf8"));
 const COUNT = clampInt(process.env.SHORTS_COUNT, 5, 1, 15);
-let MIN = clampInt(process.env.SHORTS_MIN, 30, 5, 170);
-let MAX = clampInt(process.env.SHORTS_MAX, 90, 10, 180);
+let MIN = clampInt(process.env.SHORTS_MIN, 20, 5, 170);
+let MAX = clampInt(process.env.SHORTS_MAX, 55, 10, 180);
 if (MIN < 15) { console.log(`⚠ Durée minimale ${MIN} s trop courte pour qu'un short ait du sens : 15 s utilisées.`); MIN = 15; }
 if (MAX < MIN + 10) MAX = MIN + 10;
 const TARGET = Math.round(Math.min(MAX, Math.max(MIN, (MIN + MAX) / 2)));
@@ -178,7 +178,8 @@ function judgeSys() {
     `Tu es rédacteur en chef de vidéos courtes. Tu évalues des extraits candidats à devenir des shorts autonomes. Réponds en ${LANG_NAME} pour les textes.`,
     "Pour CHAQUE extrait (texte intégral fourni), note de 0 à 10 :",
     "- autonome : un spectateur qui n'a PAS vu la vidéo complète comprend de quoi on parle et de qui (pas de pronom ou de référence sans contexte) ;",
-    "- accroche : la première phrase donne envie de rester ;",
+    "- accroche : la première phrase donne envie de rester ; aucun bonjour ni introduction : tension, chiffre, paradoxe, question ou conclusion forte ;",
+    "- une seule idée par passage, comprise sans la vidéo longue ; il finit net sur la conclusion, jamais sur un appel à s'abonner ;",
     "- chute : l'extrait se termine sur une conclusion nette, pas au milieu d'une idée ;",
     "- interet : potentiel VIRAL — sujet fort, émotion, révélation, phrase-choc, envie de partager ou de commenter.",
     "Sois SÉVÈRE : un extrait qui commence ou finit au milieu d'un raisonnement a autonome ≤ 4 ou chute ≤ 4.",

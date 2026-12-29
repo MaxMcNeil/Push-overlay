@@ -27,7 +27,10 @@ const plan = JSON.parse(readFileSync(`${CONTENT_DIR}/plan.json`, "utf8"));
 // BEST-OF (formule « best ») : enchaînement des moments les plus intenses — pas d'écran de fin (le short BOUCLE),
 // coup de zoom + glitch + secousse à chaque nouveau moment, sons d'impact GRAVES et bas (aigus coupés)
 const BEST = String(process.env.SHORT_FORMULE || "").toLowerCase() === "best";
-if (BEST && String(process.env.SHORT_HOOK || "").trim()) plan.hook = String(process.env.SHORT_HOOK).trim().slice(0, 60);
+if (BEST && String(process.env.SHORT_HOOK || "").trim()) {
+  const h = String(process.env.SHORT_HOOK).trim().slice(0, 60), nm = (t) => String(t || "").trim().split(/\s+/).filter(Boolean).length;
+  if (nm(h) <= 6 || !(nm(plan.hook) >= 3 && nm(plan.hook) <= 6)) plan.hook = h;     // titre d'accroche : 3 à 6 mots si possible
+}
 const tr = JSON.parse(readFileSync(`${CONTENT_DIR}/transcript.json`, "utf8"));
 const videoPath = findVideo();
 if (!videoPath) throw new Error("Aucune vidéo dans input/.");
@@ -123,7 +126,7 @@ function lineGeom(line, em, cx) {
 // ---------- zones libres (visage + sous-titres incrustés protégés, interface des applis évitée) ----------
 // 23/12/2026 : textes cachés sous l'interface YouTube (nom de la chaîne, titre, boutons) sur les Shorts du 24-25/12 → zone sûre
 // remontée : rien sous 1350 px (70 % de la hauteur : nom de la chaîne, titre, son), rien dans la colonne des boutons à droite (voir tagMaxW, puces)
-const SAFE_TOP = 150, SAFE_BOT = Number(process.env.SHORT_SAFE_BOT || 1350);
+const SAFE_TOP = 290, SAFE_BOT = Number(process.env.SHORT_SAFE_BOT || 1350);
 const srcH = Math.max(H, (W * info.height) / info.width); // hauteur de la vidéo une fois "cover" plein écran
 const Zmax = 1 + ST.jump + ST.push + 0.03;   // (les coups de zoom du best-of sont brefs : non comptés)
 let SHIFT = 0; // descente de la vidéo (px) quand il n'y a pas assez de place hors visage pour les textes
@@ -178,7 +181,7 @@ const FORCED = [];
 // best-of : les SOUS-TITRES d'abord (la bande libre la plus basse), puis l'étiquette ; pas de puces (rien ne doit
 // ralentir le rythme)
 let CAP_PRE = null;
-if (BEST && subsOn) {
+if (subsOn) {   // 29/12 : toutes les formules — un Short sans sous-titres ne se comprend pas sans le son
   const g = lowest(130);
   if (g) { CAP_PRE = take(g, 130, true) + 65; RES.push({ y0: CAP_PRE - 65, y1: CAP_PRE + 65 }); }
   else {
@@ -208,7 +211,7 @@ if (!gC && !BEST) { gC = faceFree().filter((g) => room(g) >= 90).sort((a, b) => 
 const CHIPS = gC ? { y0: gC.y0, y1: Math.min(gC.y1, gC.y0 + 320) } : null;
 if (CHIPS) { RES.push(CHIPS); reserve(CHIPS.y0, CHIPS.y1); }
 // 3) sous-titres : en dernier, seulement s'il reste une place libre
-const CAP_H = BEST ? 130 : 150;
+const CAP_H = 130;
 let CAP_Y = SAFE_BOT - CAP_H / 2 - 10;
 if (subsOn && CAP_PRE !== null) CAP_Y = CAP_PRE;
 else if (subsOn) {
@@ -241,7 +244,8 @@ const HOOK_END = plan.hook ? Math.min(3.0, D * 0.3) : 0.2;
 // écran de fin (abonnement + j'aime + vidéo complète)
 const END_LEN = Math.min(5, Math.max(3.6, D * 0.1));
 // best-of : l'écran de fin passe sur la suite réelle ajoutée après le point culminant (outro_tail)
-const CTA_START = BEST && tr.outro_tail > 2 ? D - tr.outro_tail : Math.max(HOOK_END + 2, D - END_LEN);
+// 29/12 : aucun écran « abonne-toi » : le Short coupe net sur sa dernière phrase (SHORT_FIN=oui pour le remettre)
+const CTA_START = process.env.SHORT_FIN !== "oui" ? D : BEST && tr.outro_tail > 2 ? D - tr.outro_tail : Math.max(HOOK_END + 2, D - END_LEN);
 // badge « extrait » : dans la zone des puces s'il y en a une, sinon à la place de la 1re étiquette (qui attend)
 const BADGE = { t0: HOOK_END + 0.1, t1: Math.min(HOOK_END + 3.2, CTA_START - 0.3) };
 const BADGE_IN_TAG = !CHIPS || NO_TAG;
@@ -267,7 +271,8 @@ if (LEGAL_ON) {
 const inLegal = (a, b) => legalAt.some((g) => a < g.t1 + 0.15 && b > g.t0 - 0.15);
 // l'accroche ne partage jamais la zone de la mention
 // best-of : l'accroche s'affiche en GRAND à la place des sous-titres pendant les 3 premières secondes
-const HOOK_Z = BEST && subsOn ? { y0: CAP_Y - CAP_H / 2, y1: CAP_Y + CAP_H / 2 }
+// (+ la place de l'étiquette, vide pendant l'accroche, quand elle est juste au-dessus : texte plus gros)
+const HOOK_Z = BEST && subsOn ? { y0: !LEGAL_ON && TAG.y < CAP_Y && CAP_Y - CAP_H / 2 - (TAG.y + TAG.h) < 60 ? TAG.y : CAP_Y - CAP_H / 2, y1: CAP_Y + CAP_H / 2 }
   : legalAt.length && CHIPS && near && inLegal(0.12, HOOK_END) ? CHIPS : BIG;
 // le badge « extrait » attend la fin de la mention s'il devait s'afficher au même endroit
 {
@@ -360,9 +365,9 @@ if (CHIPS && !SAFE) beats.forEach((b) => {
 // 4) hook d'ouverture : gros texte, mot-clé surligné au marqueur
 if (plan.hook) {
   const zoneH = HOOK_Z.y1 - HOOK_Z.y0;
-  const { lines, em } = wrapFit(up(plan.hook), 960, 96, 3, 44);
+  const { lines, em } = wrapFit(up(plan.hook), 750, 96, 3, 44);
   let e = em, ls = lines;
-  while (ls.length * lh(e) > zoneH && e > 40) { e -= 4; ls = wrapFit(up(plan.hook), 960, e, 3, 40).lines; }
+  while (ls.length * lh(e) > zoneH && e > 40) { e -= 4; ls = wrapFit(up(plan.hook), 750, e, 3, 40).lines; }
   const key = keyWord(up(plan.hook));
   const cy0 = (HOOK_Z.y0 + HOOK_Z.y1) / 2;
   ls.forEach((ln, k) => {
@@ -427,7 +432,7 @@ if (subsOn) {
   for (const w of words) {
     const gap = cur.length ? w.t0 - cur[cur.length - 1].t1 : 0;
     const wide = lineW([...cur, w].map((x) => up(esc(x.w))).join(" "), em);
-    if (cur.length && (cur.length >= 3 || wide > 940 || gap > 0.45)) { phrases.push(cur); cur = []; }
+    if (cur.length && (cur.length >= 3 || wide > 740 || gap > 0.45)) { phrases.push(cur); cur = []; }
     cur.push(w);
     if (/[.!?؟…]$/.test(w.w) && cur.length >= 1) { phrases.push(cur); cur = []; }
   }
@@ -680,4 +685,5 @@ const j = JSON.parse(execFileSync("ffprobe", ["-v", "error", "-show_entries", "s
 const vd = Number(j.streams.find((x) => x.codec_type === "video")?.duration) || 0;
 console.log(`Vérification : vidéo ${vd.toFixed(1)} s (attendu ${D.toFixed(1)} s)`);
 if (vd < D - 1) throw new Error(`Short trop court (${vd.toFixed(1)} s au lieu de ${D.toFixed(1)} s)`);
+spawnSync("python3", ["scripts/shorts/son_short.py", out], { stdio: "inherit" });   // voix entre -14 et -12 LUFS (image intacte)
 console.log(`✔ ${out}`);

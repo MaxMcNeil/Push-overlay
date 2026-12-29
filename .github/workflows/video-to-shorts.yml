@@ -34,11 +34,11 @@ on:
       duree_min:
         description: "Durée minimale d'un short (s, formule classique)"
         required: false
-        default: "30"
+        default: "20"
       duree_max:
         description: "Durée maximale d'un short (s, formule classique ; YouTube accepte jusqu'à 180)"
         required: false
-        default: "90"
+        default: "55"
       recadrage:
         description: "Recadrage d'une vidéo horizontale (auto = 9:16 centré sur le visage)"
         type: choice
@@ -216,8 +216,8 @@ jobs:
       - name: Choisir les meilleurs passages
         env:
           SHORTS_COUNT: ${{ inputs.nombre || '5' }}
-          SHORTS_MIN: ${{ inputs.duree_min || '30' }}
-          SHORTS_MAX: ${{ inputs.duree_max || '90' }}
+          SHORTS_MIN: ${{ inputs.duree_min || '20' }}
+          SHORTS_MAX: ${{ inputs.duree_max || '55' }}
           SHORTS_FOCUS: ${{ inputs.consigne }}
           # chaîne (fond vert → Montage) et lancement à la main : best-of par défaut ; « classique » = ancien comportement
           FORMULE: ${{ inputs.formule || github.event.client_payload.formule || 'best' }}
@@ -464,6 +464,7 @@ jobs:
       - name: Scénario du short (hook, headlines, cartes)
         env:
           NO_MANUAL_HEADLINES: "1"
+          SHORT_HOOK_MOTS: "6"      # titre d'accroche à l'écran : 3 à 6 mots
         run: node scripts/plan-video.mjs
         timeout-minutes: 20
 

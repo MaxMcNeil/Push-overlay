@@ -35,8 +35,8 @@ try { const f = JSON.parse(readFileSync("content/face.json", "utf8")); if (f.fou
 // ---------- carte vidéo : vidéo entière (contain), ~85 % de la largeur ----------
 const vw = info.width || 720, vh = info.height || 1280, vert = vh > vw;
 let card;
-if (vert) { const h = Math.min(1560, Math.round(900 * vh / vw)), w = Math.round(h * vw / vh); card = { x: Math.round((W - w) / 2), y: 175, w, h }; }
-else { const w = 1000, h = Math.round(w * vh / vw); card = { x: 40, y: Math.round(700 - h / 2), w, h }; }
+if (vert) { const h = Math.min(1440, Math.round(900 * vh / vw)), w = Math.round(h * vw / vh); card = { x: Math.round((W - w) / 2), y: 385, w, h }; }
+else { const w = 1000, h = Math.round(w * vh / vw); card = { x: 40, y: Math.max(385, Math.round(700 - h / 2)), w, h }; }
 console.log(`Short arabe premium : ${D.toFixed(1)} s, source ${vw}x${vh} → carte ${card.w}x${card.h} (${Math.round(100 * card.w / W)} % de la largeur)`);
 
 // ---------- zones protégées (visage, textes déjà incrustés) → place des textes ----------
@@ -50,8 +50,9 @@ const yOf = (r) => card.y + r * card.h;
 const prot = [];
 if (face) prot.push({ y0: yOf(Math.max(0, face.y0 - 0.02)), y1: yOf(Math.min(face.y1, (face.chin || face.y1) + 0.04)) });
 for (const b of bands) if (b.y0 > 0.12) prot.push({ y0: yOf(b.y0), y1: yOf(b.y1) });    // (haut de l'image : souvent un motif, pas un texte)
-const capsOn = bands.some((b) => b.y0 > 0.3);
-const lo = vert ? card.y + 14 : card.y + card.h + 20, hi = vert ? Math.min(card.y + card.h - 14, SAFE_BOT) : SAFE_BOT;
+// de vrais sous-titres incrustés : ni tout en bas (nappe, table, motif du décor : ils privaient le Short de ses sous-titres) ni sur le visage
+const capsOn = !!caps || bands.some((b) => b.y0 > 0.3 && b.y0 < 0.82 && !(face && b.y0 < (face.chin || face.y1)));
+const lo = vert ? Math.max(card.y + 14, 290) : card.y + card.h + 20, hi = vert ? Math.min(card.y + card.h - 14, SAFE_BOT) : SAFE_BOT;
 let gaps = [{ y0: lo, y1: hi }];
 if (vert && card.y + card.h + 150 < SAFE_BOT) gaps.push({ y0: card.y + card.h + 24, y1: SAFE_BOT });   // carte courte : place sous la carte
 for (const p of prot) gaps = gaps.flatMap((g) => [{ y0: g.y0, y1: Math.min(g.y1, p.y0 - 10) }, { y0: Math.max(g.y0, p.y1 + 10), y1: g.y1 }]).filter((g) => g.y1 - g.y0 > 40);
@@ -67,7 +68,7 @@ const take = (h, prefLow = true, used = []) => {
 // sous-titres : inutiles (et illisibles) si la vidéo a déjà ses sous-titres incrustés
 const subSlot = !capsOn ? take(140, true) : null;
 const callSlot = take(190, true, subSlot ? [subSlot] : []) || take(150, false, subSlot ? [subSlot] : []);
-const hookSlot = take(230, true) || take(180, false);
+const hookSlot = take(290, true) || take(230, true) || take(180, false);
 const hookBox = !hookSlot;                                           // pas de place : l'accroche se pose sur un panneau de verre
 const chipSlot = take(80, false, [subSlot, callSlot].filter(Boolean)) || take(80, true);
 const subY = subSlot ? subSlot.y0 : -999;
@@ -136,7 +137,7 @@ for (const t of pts) {
 const CAMS = ["push", "panL", "pull", "rise", "tight", "panR"];
 const cam = []; { const edges = [0, ...pts, D]; let k = Math.floor(rnd() * CAMS.length);
   for (let i = 0; i < edges.length - 1; i++) { if (edges[i + 1] - edges[i] < 0.05) continue; cam.push({ t0: edges[i], t1: edges[i + 1], type: CAMS[k++ % CAMS.length] }); } }
-const endT0 = D > 12 ? D - 2.2 : 0;
+const endT0 = 0;   // 29/12 : pas de carte de fin : coupe nette
 
 // ---------- pays : drapeau ----------
 const allText = [plan.hook, ...(plan.beats || []).map((b) => b.headline), words.map((w) => w.w).join(" ")].join(" ");
@@ -161,7 +162,7 @@ const spec = {
   w: W, h: H, fps: FPS, duration: D, crf: 19, scenes: [],
   frames: { dir: pathToFileURL(dir).href, n, fps: FPS }, card, face: face ? { cx: face.cx, cy: face.cy } : null,
   font: font ? pathToFileURL(path.resolve(font)).href : null,
-  channel: "GULF THINK-TANK · تحليل", badge: "مقتطف · الفيديو الكامل في الرابط",
+  channel: "GULF THINK-TANK · تحليل", badge: "",
   endText: "الفيديو الكامل <b>في الرابط</b> ↓", endY: Math.min(1520, card.y + card.h - 260), endT0,
   kwT: words.filter((w) => w.t0 > hookEnd && isKw(w.w)).map((w) => +w.t0.toFixed(3)),
   hook, hookEnd, hookY, hookBox, subY, chipY, callY, callSmall, subs: subSlot ? subs : [], nums: callSlot ? nums : [], chips: chipSlot ? chips : [], fx, cam, flag,
@@ -190,5 +191,6 @@ const voice = hasA ? "[1:a]aresample=48000,aformat=channel_layouts=stereo[v]" : 
 const filt = [voice, ...fl, `[v]${ev.map((_, i) => `[s${i}]`).join("")}amix=inputs=${ev.length + 1}:normalize=0:duration=first,atrim=0:${D.toFixed(3)},alimiter=limit=0.95[a]`].join(";");
 execFileSync("ffmpeg", ["-y", "-v", "error", "-i", silent, "-i", video, ...ins, "-filter_complex", filt, "-map", "0:v:0", "-map", "[a]",
   "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", "output/final.mp4"], { stdio: ["ignore", "ignore", "inherit"] });
+spawnSync("python3", ["scripts/shorts/son_short.py", "output/final.mp4"], { stdio: "inherit" });   // voix entre -14 et -12 LUFS
 rmSync(silent, { force: true }); rmSync(dir, { recursive: true, force: true });
 console.log("✔ output/final.mp4 — short arabe premium");

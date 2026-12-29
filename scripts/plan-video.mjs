@@ -238,7 +238,7 @@ async function viaApi(chunks, lang) {
     "",
     audio ? "L'AUDIO ORIGINAL de la vidéo est joint : en cas de divergence avec la transcription, fie-toi à l'AUDIO." : "",
     `Étape 1 : comprends de quoi parle la vidéo dans son ensemble (champ "summary" : 2 phrases fidèles, en ${LANG_NAME[lang]}).`,
-    `Étape 2 : produis le scénario. Réponds UNIQUEMENT par un objet JSON : {"summary":"...","hook":"...","hook_emoji":"...","keywords":["..."],"beats":[{"headline":"...","emoji":"...","kicker":"...","title":"...","points":["...","...","..."]}]} avec EXACTEMENT ${chunks.length} beats (un par extrait, dans l'ordre), tout en ${LANG_NAME[lang]}. Le hook est une question percutante ou une affirmation choc de 4 à 7 mots. "keywords" : 12 à 25 mots-clés IMPORTANTS, recopiés EXACTEMENT comme ils apparaissent dans la transcription ci-dessus (même graphie), utilisés pour les faire apparaître à l'écran quand le locuteur les prononce.`,
+    `Étape 2 : produis le scénario. Si c'est un Short : "hook" = 3 à 6 mots qui nomment la personne, l'événement ou l'enjeu. Réponds UNIQUEMENT par un objet JSON : {"summary":"...","hook":"...","hook_emoji":"...","keywords":["..."],"beats":[{"headline":"...","emoji":"...","kicker":"...","title":"...","points":["...","...","..."]}]} avec EXACTEMENT ${chunks.length} beats (un par extrait, dans l'ordre), tout en ${LANG_NAME[lang]}. Le hook est une question percutante ou une affirmation choc de 4 à 7 mots. "keywords" : 12 à 25 mots-clés IMPORTANTS, recopiés EXACTEMENT comme ils apparaissent dans la transcription ci-dessus (même graphie), utilisés pour les faire apparaître à l'écran quand le locuteur les prononce.`,
   ].filter(Boolean).join("\n");
   for (const [name, fn] of providers) {
     try {
@@ -422,6 +422,11 @@ async function main() {
 
   if (res?.hook) res.hook = tidy(res.hook, lang);
   let hook = !degraded && res?.hook && wordCount(res.hook) >= 3 && wordCount(res.hook) <= 14 ? res.hook.trim() : "";
+  const maxMots = Number(process.env.SHORT_HOOK_MOTS || 0);
+  if (maxMots && wordCount(hook) > maxMots) {   // Short : titre d'accroche court (3 à 6 mots), une headline entière plutôt qu'une phrase coupée
+    const court = (res?.beats || []).map((b) => String(b?.headline || "").trim()).find((h) => wordCount(h) >= 3 && wordCount(h) <= maxMots);
+    if (court) hook = court;
+  }
   if (!hook && !degraded) {
     const h0 = beats.find((x) => x.headline)?.headline || "";
     hook = h0 ? h0.replace(/[.!؟?]+$/, "") + (lang === "fr" || lang === "it" ? " !" : "!") : "";
