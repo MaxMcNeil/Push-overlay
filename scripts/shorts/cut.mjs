@@ -107,12 +107,27 @@ const styles = pickShortStyles(sel.clips.length, history[`${channel}-shorts`] ||
 
 const ids = [];
 const TIGHT = Number(process.env.SHORTS_TIGHTEN ?? 0.45);
+function sansParole(file, start, dur) {
+  try {
+    return JSON.parse(execFileSync("python3", ["scripts/lib/parole.py", file, start.toFixed(3), dur.toFixed(3)],
+      { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], timeout: 900000 }).trim().split("\n").pop());
+  } catch { return []; }
+}
 // un morceau de la source (un passage, ou un moment d'un best-of) → mots relatifs + morceaux gardés (silences retirés)
 function pieceOf(start, end, tight) {
   const dur = end - start;
   const rel = tr.words.filter((w) => w.t0 >= start - 0.05 && w.t1 <= end + 0.12)
     .map((w) => ({ t0: Math.max(0, w.t0 - start), t1: Math.min(dur, Math.max(w.t0 - start + 0.05, w.t1 - start)), w: w.w }));
   let keep = [{ a: 0, b: dur }];
+  // bruits sans parole (chaise, souris, porte, moto…) : les mots étirés par-dessus sont recalés, le bruit saute
+  const vides = tight > 0 && rel.length
+    ? sansParole(src, start, dur).filter(([a, b]) => rel.filter((w) => w.t0 >= a && w.t1 <= b).length < 3) : [];
+  for (const [a, b] of vides) for (const w of rel) {
+    if (w.t1 <= a || w.t0 >= b) continue;
+    if (w.t0 >= a && w.t1 <= b) w.t0 = w.t1 = a;
+    else if (w.t0 < a) w.t1 = a;
+    else w.t0 = b;
+  }
   if (tight > 0 && rel.length) {
     const iv = [];
     for (const w of rel) {
@@ -126,6 +141,12 @@ function pieceOf(start, end, tight) {
   }
   let moved = 0;
   if (keep.length > 1) { const g = guardKeep(keep, soundActivity(src, start, dur), dur); keep = g.keep; moved = g.moved; }
+  for (const [a, b] of vides) {          // après la protection des mots : elle ne doit pas rallonger sur un bruit
+    const x = a + 0.15, y = b - 0.2;
+    if (y - x < 0.25) continue;
+    keep = keep.flatMap((k) => (y <= k.a || x >= k.b ? [k]
+      : [{ a: k.a, b: x }, { a: y, b: k.b }].filter((p) => p.b - p.a >= 0.1)));
+  }
   return { start, end, dur, rel, keep, moved };
 }
 // Recale un passage sur des PHRASES ENTIÈRES grâce aux mots horodatés : la transcription range souvent le dernier mot de la
