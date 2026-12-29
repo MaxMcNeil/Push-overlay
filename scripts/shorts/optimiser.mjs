@@ -35,7 +35,8 @@ Pour chaque vidéo, ${langue} :
   ${ar ? "60" : "70"} caractères max, aucun fait absent du contenu, aucune accusation non attribuée, jamais « nous ». Pas de titre en
   MAJUSCULES entières, pas d'emoji en début de titre.
 - "description" : 2 à 3 phrases ; la 1re reprend l'accroche (visible avant « plus ») ; termine par une question ouverte au public.
-- "hashtags" : 3 à 5, pays et sujet RÉELS de cette vidéo seulement${ar ? " ; un pays du Golfe uniquement s'il est concerné (ordre : السعودية, عمان, الكويت, الإمارات)" : ""} ; jamais de tendance hors sujet.
+- SHORT : titre en question ou en analyse (« Pourquoi… ? », « Quel impact… ? »), jamais d'appel à s'abonner.
+- "hashtags" : 4 à 6, pays et sujet RÉELS de cette vidéo seulement${ar ? " ; un pays du Golfe uniquement s'il est concerné (ordre : السعودية, عمان, الكويت, الإمارات)" : ""} ; jamais de tendance hors sujet.
 - "mots_cles" : 10 à 15 expressions de recherche (ce que le public tape sur YouTube), sans #.
 ${R.reportages.length ? `- reportages seulement : "miniature" = 2 à 4 mots CHOC pour la miniature, qui COMPLÈTENT le titre (ne le répètent pas).` : ""}
 Règles de la chaîne : ${ar ? "jamais d'attaque contre la personne des souverains, l'islam est protégé, critiques toujours attribuées (selon…)" : "jamais « nous / on » pour la France ; critiques attribuées (selon…)"}.

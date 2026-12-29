@@ -37,7 +37,7 @@ const str = (v, n) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().sli
 const ENDS = /[.!?؟…]["»”]?$/;
 const MOM_MIN = 2.5, MOM_MAX = 15;
 const MODE = /^(melange|mélangé|melange-ancien|ancien)$/i.test(String(process.env.BEST_MODE || "").trim()) ? "melange" : "sujet";
-const OUTRO_TAIL = 4.6;   // durée de l'écran de fin (abonnement, j'aime, cloche, vidéo complète)
+const OUTRO_TAIL = 0;     // 29/12 : plus d'écran de fin (ni abonnement) : coupe nette sur la conclusion   // durée de l'écran de fin (abonnement, j'aime, cloche, vidéo complète)
 export const VARIANTS = [
   { id: "01", label: "best-of", lo: 45, hi: 55, target: 50, maxMoments: 8, momentMax: 12 },
   { id: "02", label: "nerveux", lo: 30, hi: 35, target: 32, maxMoments: 5, momentMax: 8 },
@@ -111,6 +111,7 @@ function momentsSys() {
     `Un MOMENT = 1 à 3 phrases CONSÉCUTIVES, de ${MOM_MIN} à ${MOM_MAX} secondes (additionne les durées), qui frappe SEUL : on comprend de qui/de quoi on parle sans le reste (pas de « il », « ça », « cette affaire » sans antécédent ; jamais « et / mais / donc » en tête).`,
     "Préfère les moments COURTS et denses (4 à 9 s). Pas de transitions, de répétitions, de « bonjour », de remerciements, de phrases molles.",
     "Pour chaque moment : intensite (1-10, sois exigeant : 9-10 = on arrête de scroller), ouverture (1-10 : ferait-il une PREMIÈRE seconde de short irrésistible ?), type (choc, chiffre, accusation, révélation, colère, ironie, punchline, question).",
+    "Coupe nette : aucun bonjour, aucune introduction, une seule idée comprise sans la vidéo longue, démarrage sur la tension / le chiffre / la question, fin sur la conclusion (idéalement elle reboucle sur la 1re phrase), aucun appel à s'abonner. ",
     "N'invente rien. Toute accusation est celle du locuteur (le résumé dit « il accuse », « selon lui »).",
     FOCUS ? `Consigne de l'utilisateur : ${FOCUS}` : "",
     'Réponds UNIQUEMENT en JSON : {"moments":[{"start":<n° 1re phrase>,"end":<n° dernière phrase>,"intensite":0,"ouverture":0,"type":"...","resume":"8-15 mots"}]}',
@@ -192,13 +193,13 @@ export function assemble(moms, V, avoid = []) {
 }
 
 // ---------- PAR SUJET : l'IA découpe la vidéo en sujets et monte, pour chacun, un short qui se comprend seul ----------
-const SUJ = { lo: 30, target: 48, hi: 58, passMax: 20, hookMax: 10 };
+const SUJ = { lo: 20, target: 42, hi: 52, passMax: 20, hookMax: 10 };
 function sujetsSys() {
   return [
     `Tu es le meilleur monteur de YouTube Shorts / TikTok du monde, spécialiste de la RÉTENTION, et un journaliste rigoureux. Tu écris en ${LANG_NAME}.`,
     "Tu reçois la transcription d'une vidéo longue en phrases numérotées : [numéro] horaire (durée) texte. Si l'AUDIO est joint, ÉCOUTE-LE : le ton, la colère, l'ironie comptent autant que les mots.",
     "1) Découpe la vidéo en SUJETS (3 à 8) : un sujet = un thème précis traité d'un bloc (ex. « le gel du point d'indice », « la voiture de fonction du ministre »). Pour chacun : start / end = numéros de sa première et de sa dernière phrase.",
-    "2) Pour CHAQUE sujet, monte un short de 35 à 55 secondes (additionne les durées) sur CE SUJET UNIQUEMENT, qu'un spectateur qui n'a pas vu la vidéo COMPREND du début à la fin et qui le choque :",
+    "2) Pour CHAQUE sujet, monte un short de 20 à 52 secondes (additionne les durées) sur CE SUJET UNIQUEMENT, qu'un spectateur qui n'a pas vu la vidéo COMPREND du début à la fin et qui le choque :",
     "   - accroche : la phrase la plus choc DE CE SUJET (2 à 8 s), diffusée en premier pour arrêter le scroll ; elle ne figure pas dans le fil ;",
     "   - fil : 3 à 6 passages de phrases CONSÉCUTIVES, tous À L'INTÉRIEUR du sujet, dans l'ORDRE de la vidéo : le 1er pose le CONTEXTE (qui, quoi, combien : on sait de quoi on parle), puis les faits / chiffres / accusations les plus forts, le DERNIER est la chute (conclusion, punchline) ;",
     "   - à chaque raccord, la phrase suivante doit se comprendre : pas de « il », « ça », « cette affaire » sans antécédent dans ce qui précède, jamais « et / mais / donc » en tête de passage ;",
@@ -426,9 +427,9 @@ const clips = shorts.filter((s) => s.moments.length).map((s) => {
   // ÉCRAN DE FIN : la suite réelle de ta dernière phrase (≈ 4,6 s) passe dans une carte pendant l'appel à s'abonner,
   // le point culminant reste donc entier, plein écran
   const last = segments[segments.length - 1];
-  last.end = tailEnd(s.moments.at(-1).b, last.end);
-  last.outro = true;
-  return { id: s.id, label: s.label, formule: "best", loop: false, outro_tail: +(last.end - s.moments.at(-1).t1).toFixed(2), segments, start: segments[0].start, end: segments[0].end, duration,
+  // 29/12 : sans écran de fin, on coupe net sur la dernière phrase (surtout pas la phrase suivante)
+  if (OUTRO_TAIL > 0) { last.end = tailEnd(s.moments.at(-1).b, last.end); last.outro = true; }
+  return { id: s.id, label: s.label, formule: "best", loop: false, outro_tail: OUTRO_TAIL > 0 ? +(last.end - s.moments.at(-1).t1).toFixed(2) : 0, segments, start: segments[0].start, end: segments[0].end, duration,
     title: s.title || "", hook: s.hook || "", description: s.description || "", hashtags: s.hashtags || [], tags: s.tags || [],
     why: s.sujet !== undefined ? `sujet « ${s.sujet} » : accroche, contexte, ${segments.length} passages dans l'ordre, chute` : `best-of ${s.label} : ${segments.length} moments, ouverture choc puis montée`, score: Math.round(10 * s.moments[0].intensity),
     source: engine === "mesure" ? "mesure" : "ia", text: segments.map((g) => g.text).join(" … ").slice(0, 3000) };

@@ -29,7 +29,7 @@ export async function choisir(dossiers, { ia, golfe, chaine, log = () => {} }) {
   if (!ACTIF || !dossiers.length) return null;
   const liste = dossiers.map((d, i) => `DOSSIER ${i + 1} — « ${d.titre} »\n` +
     phrasesDe(d.texte).map((p, k) => `  [${k}] ${p}`).join("\n")).join("\n\n");
-  const langue = golfe ? "en ARABE standard (fusha), sans aucune lettre latine" : "en français";
+  const langue = golfe ? "en ARABE parlé très simple, comme dans un podcast (jamais littéraire), sans aucune lettre latine" : "en français";
   const sys = `Tu es le monteur d'une chaîne YouTube d'actualité (« ${chaine} ») : tu prépares les SHORTS et les REPORTAGES qui seront
 découpés dans l'enregistrement de ce live. Réponds en JSON valide.`;
   const user = `Voici le texte du live, dossier par dossier, phrase par phrase (numéros entre crochets).
@@ -37,7 +37,7 @@ ${liste}
 
 1) SHORTS : c'est le CONTENU qui décide, jamais un nombre fixe — seulement les passages VRAIMENT choc (au plus un par dossier,
    0 si rien n'est assez fort, jamais un passage moyen pour faire du nombre), chacun = phrases CONSÉCUTIVES d'un même
-   dossier, 70 à 140 mots au total (30 à 55 s). Le passage doit se comprendre SEUL (sans le reste du live), ouvrir sur le fait le
+   dossier, 60 à 130 mots au total (20 à 50 s). UNE seule idée, aucun bonjour ni introduction, jamais d'appel à s'abonner. Le passage doit se comprendre SEUL (sans le reste du live), ouvrir sur le fait le
    plus choc et finir sur une chute forte (chiffre, question, accusation attribuée). Si sa 1re phrase dépend du contexte (« il »,
    « ce pays », « cette affaire »), donne "debut_autonome" : la même phrase réécrite pour être comprise seule, SANS AUCUN fait nouveau.
 2) VIDÉOS (reportages 📼 publiés en Première) : le CONTENU décide, jamais un nombre fixe — pense à en proposer dès qu'un dossier
@@ -47,25 +47,38 @@ ${liste}
    "fin" : 1 ou 2 phrases ${langue} qui referment le sujet comme une fin de reportage (bilan + question ouverte au public), SANS fait
    nouveau, sans « likez / abonnez-vous », sans « ce live », sans « nous ».
 3) Pour chaque Short et chaque vidéo : "titre" (provocateur et original, 70 caractères max, ${langue}), "description" (2 phrases,
-   ${langue}), "hashtags" (3 à 6 : pays et sujet RÉELS DU PASSAGE seulement, jamais de tendance hors sujet${golfe ? " ; un pays du Golfe UNIQUEMENT s'il est concerné par ce passage (jamais pour un sujet européen, ukrainien…), et alors dans l'ordre Arabie saoudite, Oman, Koweït, Émirats" : ""}),
+   ${langue}), "hashtags" (4 à 6, et pour un Short le titre est une question ou une analyse : pays et sujet RÉELS DU PASSAGE seulement, jamais de tendance hors sujet${golfe ? " ; un pays du Golfe UNIQUEMENT s'il est concerné par ce passage (jamais pour un sujet européen, ukrainien…), et alors dans l'ordre Arabie saoudite, Oman, Koweït, Émirats" : ""}),
    "tags" (8 à 12 mots-clés de recherche, sans #).
 Réponds : {"shorts": [{"dossier": n, "de": k, "a": k, "debut_autonome": "" , "titre": "…", "description": "…", "hashtags": ["#…"], "tags": ["…"]}],
            "videos": [{"dossier": n, "fin": "…", "titre": "…", "description": "…", "hashtags": ["#…"], "tags": ["…"]}]}`;
   let j;
   try { j = await ia(sys, user, { maxTokens: 6000, temperature: 0.5, tours: 1 }); }   // un seul tour : jamais de longue attente
   catch (e) { log(`  découpage Shorts/vidéos : IA indisponible (${String(e.message).slice(0, 80)}) → live sans passages marqués`); return null; }
-  return valider(j, dossiers, log);
+  const refus = [];
+  let choix = valider(j, dossiers, log, refus);
+  if (refus.length) {   // passages hors cahier des charges : un seul nouvel essai, gardé seulement s'il est meilleur
+    try {
+      const j2 = await ia(sys, `${user}\n\nTA RÉPONSE PRÉCÉDENTE A DES SHORTS REFUSÉS, choisis d'autres bornes de phrases : ${refus.join(" ; ")}`, { maxTokens: 6000, temperature: 0.4, tours: 1 });
+      const c2 = valider(j2, dossiers, log);
+      if ((c2?.shorts.length || 0) > (choix?.shorts.length || 0)) choix = { shorts: c2.shorts, videos: choix?.videos?.length ? choix.videos : c2.videos };
+    } catch (e) { log(`  2e essai de découpage impossible (${String(e.message).slice(0, 60)}) → 1re réponse gardée`); }
+  }
+  return choix;
 }
 
 /** Garde seulement des choix cohérents (indices valides, longueurs raisonnables, un passage par dossier). */
-export function valider(j, dossiers, log = () => {}) {
+export function valider(j, dossiers, log = () => {}, refus = null) {
   const shorts = [], videos = [], pris = new Set();
   for (const s of Array.isArray(j?.shorts) ? j.shorts : []) {
     const d = Number(s.dossier) - 1, de = Number(s.de), a = Number(s.a);
     const ph = dossiers[d] ? phrasesDe(dossiers[d].texte) : [];
     if (!ph.length || pris.has(d) || !(de >= 0 && a >= de && a < ph.length)) continue;
     const n = mots(ph.slice(de, a + 1).join(" "));
-    if (n < 45 || n > 190) { log(`  short écarté (dossier ${d + 1}) : ${n} mots`); continue; }
+    const passage = ph.slice(de, a + 1).join(" ");
+    // cahier des charges Short : 20 à 55 s, ni salutation ni appel à s'abonner
+    if (n < 50 || n > 140) { log(`  short écarté (dossier ${d + 1}) : ${n} mots (50 à 140)`); refus?.push(`dossier ${d + 1}, phrases ${de} à ${a} : ${n} mots, il en faut 50 à 140`); continue; }
+    if (/^\W*(bonjour|bonsoir|salut|bienvenue|chers amis|مرحبا|السلام عليكم|صباح الخير|مساء الخير)/i.test(passage) || /abonne[sz]?[- ](toi|vous)|abonnez|likez|clochette|اشتركوا? (في|بال)/i.test(passage)) {
+      log(`  short écarté (dossier ${d + 1}) : salutation ou appel à s'abonner`); refus?.push(`dossier ${d + 1}, phrases ${de} à ${a} : ni salutation ni appel à s'abonner`); continue; }
     pris.add(d);
     let debut = String(s.debut_autonome || "").trim();
     if (debut && (/[\u0600-\u06FF]/.test(debut) !== /[\u0600-\u06FF]/.test(ph[de]) || mots(debut) > mots(ph[de]) * 2 + 8)) debut = "";   // autre langue / délire

@@ -35,7 +35,11 @@ function soundActivity(src, start, dur) {
     const pct = (a, p) => { const s = Array.from(a).sort((u, v) => u - v); return s[Math.floor(p * (s.length - 1))]; };
     const thr = (a, m) => { const lo = pct(a, 0.1), hi = pct(a, 0.9); return lo + Math.max(m, 0.22 * (hi - lo)); };
     const tb = thr(bb, 6), th = thr(hf, 8);
-    return Array.from(bb, (v, i) => v > tb || hf[i] > th);
+    const act = Array.from(bb, (v, i) => v > tb || hf[i] > th);
+    // pour la chasse aux pauses : un souffle 30 dB sous la voix ne s'entend pas, ce n'est pas une parole
+    const bas = pct(bb, 0.9) - 30;
+    act.entendu = act.map((x, i) => x && bb[i] > bas);
+    return act;
   } catch { return null; }
 }
 function guardKeep(keep, act, dur) {
@@ -106,12 +110,41 @@ const forced = process.env.SHORT_STYLE && SHORT_STYLES.some((p) => p.id === proc
 const styles = pickShortStyles(sel.clips.length, history[`${channel}-shorts`] || []);
 
 const ids = [];
+const HESITATION = /^(e+u+h+|h+e+u+|h+u+m+|u+m+|b+e+u+h+)[.,…!?]*$/i;
 const TIGHT = Number(process.env.SHORTS_TIGHTEN ?? 0.45);
 function sansParole(file, start, dur) {
   try {
     return JSON.parse(execFileSync("python3", ["scripts/lib/parole.py", file, start.toFixed(3), dur.toFixed(3)],
       { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], timeout: 900000 }).trim().split("\n").pop());
   } catch { return []; }
+}
+// PAUSES ≤ 0,2 s (cahier des charges Short) : mesurées sur le SON, pas sur les horaires des mots (la transcription étire les mots
+// par-dessus les pauses). Chaque pause réelle est ramenée à 0,14 s ; « euh » isolé retiré. Jamais un son de parole coupé.
+const PAUSE_MAX = Number(process.env.SHORTS_PAUSE_MAX ?? 0.2);
+function sansPauses(keep, act, rel) {
+  if (!act || !(PAUSE_MAX > 0)) return keep;
+  // déclic isolé (≤ 30 ms) au milieu d'un silence : pas une parole
+  act = [...act];
+  for (let i = 0; i < act.length;) {
+    if (!act[i]) { i++; continue; }
+    let j = i; while (j < act.length && act[j]) j++;
+    if (j - i <= 3 && i >= 8 && j + 8 <= act.length && !act.slice(i - 8, i).some(Boolean) && !act.slice(j, j + 8).some(Boolean)) for (let k = i; k < j; k++) act[k] = false;
+    i = j;
+  }
+  const trous = [];
+  for (let i = 0; i < act.length;) {
+    if (act[i]) { i++; continue; }
+    let j = i; while (j < act.length && !act[j]) j++;
+    const a = i / 100, b = j / 100;
+    // tout début et toute fin du passage : on démarre et on finit sur la voix
+    if (b - a > PAUSE_MAX) trous.push([i === 0 ? 0 : a + 0.07, j === act.length ? b + 1 : b - 0.07]);
+    i = j;
+  }
+  for (const w of rel) if (HESITATION.test(String(w.w).trim()) && w.t1 - w.t0 >= 0.12 && w.t1 - w.t0 < 1.2) trous.push([w.t0, w.t1]);
+  let out = keep;
+  for (const [x, y] of trous) out = out.flatMap((k) => (y <= k.a || x >= k.b ? [k] : [{ a: k.a, b: Math.min(k.b, x) }, { a: Math.max(k.a, y), b: k.b }].filter((p) => p.b - p.a >= 0.06)));
+  const reste = out.reduce((n, k) => n + k.b - k.a, 0), avant = keep.reduce((n, k) => n + k.b - k.a, 0);
+  return out.length && out.length <= 160 && reste >= avant * 0.55 ? out : keep;      // résultat douteux (son atypique) : coupes d'avant
 }
 // un morceau de la source (un passage, ou un moment d'un best-of) → mots relatifs + morceaux gardés (silences retirés)
 function pieceOf(start, end, tight) {
@@ -140,13 +173,15 @@ function pieceOf(start, end, tight) {
     if (removed >= 0.4 && iv.length <= 60) keep = iv;
   }
   let moved = 0;
-  if (keep.length > 1) { const g = guardKeep(keep, soundActivity(src, start, dur), dur); keep = g.keep; moved = g.moved; }
+  const act = tight > 0 && rel.length ? soundActivity(src, start, dur) : null;
+  if (keep.length > 1) { const g = guardKeep(keep, act, dur); keep = g.keep; moved = g.moved; }
   for (const [a, b] of vides) {          // après la protection des mots : elle ne doit pas rallonger sur un bruit
     const x = a + 0.15, y = b - 0.2;
     if (y - x < 0.25) continue;
     keep = keep.flatMap((k) => (y <= k.a || x >= k.b ? [k]
       : [{ a: k.a, b: x }, { a: y, b: k.b }].filter((p) => p.b - p.a >= 0.1)));
   }
+  keep = sansPauses(keep, act?.entendu, rel);
   return { start, end, dur, rel, keep, moved };
 }
 // Recale un passage sur des PHRASES ENTIÈRES grâce aux mots horodatés : la transcription range souvent le dernier mot de la
