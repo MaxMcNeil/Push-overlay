@@ -31,6 +31,11 @@ expr=$(awk -v th="$TH" -v g="$GARDE" -v D="$D0" '
   { if ($2 < th) { if (s < 0) s = $1 } else fin($1); last = $1 }
   END { fin(D); print out }' "$niv")
 rm -f "$niv"
+# BRUITS SANS PAROLE (chaise, claquements, souris, porte, moto…) : assez forts pour passer le seuil de volume ci-dessus,
+# un détecteur de voix les repère ; on garde 0,15 s après ta phrase et 0,2 s avant la reprise
+voix=$(python3 "$(dirname "$0")/parole.py" "$f" | python3 -c 'import json,sys
+print("+".join(f"between(t,{a+0.15:.3f},{b-0.2:.3f})" for a,b in json.load(sys.stdin)))' 2>/dev/null)
+if [ -n "$voix" ]; then expr="${expr:+$expr+}$voix"; fi
 tmp="${f%.*}.court.wav"
 if [ -z "$expr" ]; then echo "silences : aucune pause longue (seuil ${TH} dB)"; exit 0; fi
 script=$(mktemp); printf "aselect='not(%s)',asetpts=N/SR/TB" "$expr" > "$script"
