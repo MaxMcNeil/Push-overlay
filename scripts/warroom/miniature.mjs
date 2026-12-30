@@ -12,7 +12,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { imageIA } from "../lib/image-ia.mjs";
+import { imageIA, imageControlee } from "../lib/image-ia.mjs";
 import os from "node:os";
 import path from "node:path";
 
@@ -93,9 +93,9 @@ export async function miniature(dir, sortie = path.join(dir, "miniature.jpg")) {
   try {
     const c = contenu(dir);
     const f = path.join(tmp, "m.html"), png = path.join(tmp, "m.png");
-    const fond = await imageIA(consigneImage(c), tmp);
+    const fond = await imageControlee((plus) => imageIA(consigneImage(c) + plus, tmp), { titre: c.titre, sujet: c.sujet });
     // règle du 28/12 : miniature créée par l'IA ou rien — pas de repli « carte de texte »
-    if (!fond) { console.log("::warning::Miniature NON créée : l'image IA a échoué (clé payante ou quota). Relance plus tard."); return false; }
+    if (!fond) { console.log("::warning::Miniature NON créée : l'image IA a échoué (clé payante, quota ou image refusée au contrôle). Relance plus tard."); return false; }
     writeFileSync(f, await html({ ...c, fond }));
     execFileSync(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--hide-scrollbars",
       "--allow-file-access-from-files", "--force-device-scale-factor=1", "--window-size=1280,720", `--user-data-dir=${tmp}/u`,

@@ -8,6 +8,7 @@
 //   2. sinon une photo du plan, SEULEMENT si c'est une vraie photo (photo_ok.py refuse logos, captures, écrans animés) ;
 //   3. sinon un fond graphique au drapeau du pays — JAMAIS une image de la vidéo (texte sur texte).
 // Jamais de photo de toi (chaîne arabe). Logo : celui de la chaîne de la langue. Jamais bloquant.
+import { imageControlee } from "../lib/image-ia.mjs";
 import { existsSync, readFileSync, writeFileSync, mkdirSync, statSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
@@ -98,7 +99,7 @@ function vraiePhoto(p) {
 }
 
 // image créée pour le sujet par Gemini image. sujetCote : côté où placer la scène (l'autre moitié reste sombre pour le texte)
-async function imageIA(sujetCote, variante) {
+async function imageIA(sujetCote, variante, plus = "") {
   const key = geminiKeys()[0];
   if (!key) return null;
   if (!modePayant()) { console.log("  image IA : pas de clé payante → pas d'image créée (les clés gratuites ne font pas d'images)"); return null; }
@@ -114,7 +115,7 @@ STORY: ${desc}
 ${lieu ? `The country must be recognizable at first sight: ${lieu}. Integrate a real, recognizable visual cue of this country that fits the story (its typical landscape, its famous skyline or landmark seen in the background, local clothing such as thobe and shemagh, local architecture, local license plates without readable text).` : ""}
 ${variante ? "Use a different camera angle and moment of the story than a typical first shot (closer, more intense)." : ""}
 Composition: the main subject fills the ${sujetCote} half of the frame, sharp and well lit; the other half is darker and simpler (out-of-focus background) because large text will be added there later.
-STRICT RULES: no text, no letters, no numbers, no logos, no watermark, no flags. No real or recognizable person, no king, ruler, prince or politician: people, if any, are anonymous (seen from behind, in shadow, or faces not identifiable). No religious symbols, no mosque, no holy book. Not gory: suggest shock without blood or wounds. Strong but natural contrast, emotional, eye-catching.`;
+STRICT RULES: no text, no letters, no numbers, no logos, no watermark, no flags. No real or recognizable person, no king, ruler, prince or politician: people, if any, are anonymous (seen from behind, in shadow, or faces not identifiable). No religious symbols, no mosque, no holy book. Not gory: suggest shock without blood or wounds. Strong but natural contrast, emotional, eye-catching.${plus}`;
   let noms = [];
   try {
     const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": key }, signal: AbortSignal.timeout(20000) });
@@ -144,7 +145,7 @@ STRICT RULES: no text, no letters, no numbers, no logos, no watermark, no flags.
 
 async function image(live, side) {
   const sujetCote = side === "right" ? "left" : "right";
-  const ia = await imageIA(sujetCote, live);
+  const ia = await imageControlee((plus) => imageIA(sujetCote, live, plus), { titre: (meta.match(/^Titre:\s*(.+)$/m) || [])[1] || texte, sujet: texte, pays: pays.map((c) => NOMS[c]).filter(Boolean).join(", ") });
   if (ia) return ia;
   // photo du plan : seulement une vraie photo, jamais un logo, une capture ni une image de la vidéo
   for (const p of live ? [m.image2, m.image] : [m.image, m.image2]) if (vraiePhoto(p)) return p;

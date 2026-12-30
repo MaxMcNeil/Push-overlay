@@ -394,6 +394,8 @@ jobs:
   # ------------------------------------------------------------------ 3) assemblage, voix + effets sonores, publication
   assemble:
     needs: [plan, render]
+    outputs:
+      bloque: ${{ steps.publi.outputs.bloque }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
@@ -461,6 +463,13 @@ jobs:
         timeout-minutes: 30
         run: bash scripts/explainer/qa.sh
 
+      # 👁 l'IA regarde la vidéo TERMINÉE (une image toutes les 10 s) : mauvais pays, page d'erreur, écran vide → pas de publication
+      - name: 👁 Contrôle final (l'IA regarde la vidéo avant publication)
+        if: vars.CONTROLE_FINAL != 'non'
+        continue-on-error: true
+        timeout-minutes: 40
+        run: python3 scripts/lib/controle_final.py && cat output/controle.md >> "$GITHUB_STEP_SUMMARY"
+
       - name: Garder le plan (Artifacts)
         if: always()
         uses: actions/upload-artifact@v6
@@ -499,11 +508,11 @@ jobs:
           fi
           EXTRA=(); [ -s "output/research/download search pour montages.txt" ] && EXTRA=("output/research/download search pour montages.txt#download search pour montages.txt")
           for x in "${FILES[@]}"; do [ "$(stat -c %s "$x")" -lt 2000000000 ] || { echo "::error::$(basename "$x") dépasse 2 Go (limite des releases)."; exit 1; }; done
-          { echo "Vidéo générée à partir de la voix « ${SRC_TAG:-lien} » — run [#${{ github.run_number }}](https://github.com/$REPO/actions/runs/${{ github.run_id }})"; echo; head -n 300 output/EXPLAINER.md; } > /tmp/notes.md
+          { echo "Vidéo générée à partir de la voix « ${SRC_TAG:-lien} » — run [#${{ github.run_number }}](https://github.com/$REPO/actions/runs/${{ github.run_id }})"; echo; cat output/controle.md 2>/dev/null || true; echo; head -n 300 output/EXPLAINER.md; } > /tmp/notes.md
           gh release delete out-explainer --repo "$REPO" -y --cleanup-tag >/dev/null 2>&1 || true
-          ok=0
+          ok=0; TITRE="🎙️ RÉSULTAT — Faceless live arabic"; [ -s output/bloque.flag ] && TITRE="🛑 PUBLICATION BLOQUÉE — Faceless live arabic"
           for i in 1 2 3; do
-            gh release create out-explainer --repo "$REPO" --title "🎙️ RÉSULTAT — Faceless live arabic" --notes-file /tmp/notes.md --prerelease --target "${{ github.sha }}" "${FILES[@]}" "${EXTRA[@]}" && ok=1 && break
+            gh release create out-explainer --repo "$REPO" --title "$TITRE" --notes-file /tmp/notes.md --prerelease --target "${{ github.sha }}" "${FILES[@]}" "${EXTRA[@]}" && ok=1 && break
             sleep $((i * 15)); gh release delete out-explainer --repo "$REPO" -y --cleanup-tag >/dev/null 2>&1 || true
           done
           [ "$ok" = 1 ] || { echo "::error::Publication impossible après 3 essais."; exit 1; }
@@ -511,12 +520,19 @@ jobs:
           if [ -s output/post-communaute-moutons.mp4 ]; then PUBLI_TOKEN="${{ secrets.PUBLI_TOKEN }}" DEPOT_PUBLICATION="${{ vars.DEPOT_PUBLICATION || 'MaxMcNeil/liveYOUTUBE-AUTO' }}" bash scripts/communaute/programmer-post.sh out-explainer output ar; fi
           bash scripts/release-status.sh "$SRC_TAG" ok "Vidéo prête : [🎙️ RÉSULTAT — Faceless live arabic](https://github.com/$REPO/releases/tag/out-explainer)" || true
       - name: Publication automatique (liveYOUTUBE-AUTO) — direct vertical immédiat + Première horizontale ≤ 48 h
+        id: publi
         continue-on-error: true
         env:
           PUBLI_TOKEN: ${{ secrets.PUBLI_TOKEN }}
           REPO: ${{ github.repository }}
         run: |
           ls output/explainer-*.mp4 >/dev/null 2>&1 || { echo "Aucune vidéo : rien à publier."; exit 0; }
+          if [ -s output/bloque.flag ]; then
+            echo "bloque=1" >> "$GITHUB_OUTPUT"
+            { echo "La vidéo est prête dans la release « out-explainer ». Si tu l'as regardée et qu'elle est bonne, publie-la quand même avec cette ligne Termux :"; echo '```'
+              echo "gh api repos/${{ github.repository_owner }}/liveYOUTUBE-AUTO/dispatches -f event_type=video-programmee -f 'client_payload[source]=Faceless' -f 'client_payload[depot]=$REPO' -f 'client_payload[tag]=out-explainer' && echo Publication lancée"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           [ -n "$PUBLI_TOKEN" ] || { echo "::warning::Secret PUBLI_TOKEN absent : rien n'est publié automatiquement (lance « Publication automatique » dans liveYOUTUBE-AUTO)."; exit 0; }
           curl -fsS -X POST -H "Authorization: Bearer $PUBLI_TOKEN" -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${{ github.repository_owner }}/liveYOUTUBE-AUTO/dispatches" \
@@ -531,6 +547,17 @@ jobs:
           path: /tmp/cout-ia.json
           if-no-files-found: ignore
           retention-days: 90
+
+  controle-final:
+    name: 🛑 Contrôle final — publication bloquée
+    needs: assemble
+    if: needs.assemble.outputs.bloque == '1'      # ce job passe au rouge pour que GitHub te prévienne ; la vidéo, elle, est gardée
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "::error::Le contrôle final a trouvé un défaut dans la vidéo : elle n'est PAS partie sur YouTube. Détail et ligne Termux pour publier quand même : résumé de ce run."
+          exit 1
 
   # ------------------------------------------------------------------ état « ❌ ÉCHEC » sur la release déposée
   signal-failure:
