@@ -28,7 +28,7 @@ const videos = [];
 for (const r of R.reportages) {
   if (!r.fichier || !existsSync(`out-reportages/${r.fichier}`)) continue;
   if (r.via_montage) continue;   // part en Montage horizontal (fond vert) puis en Première : jamais publié tel quel
-  videos.push({ type: "reportage", fichier: r.fichier, miniature: r.miniature_fichier || "", titre: r.titre,
+  videos.push({ type: "reportage", fichier: r.fichier, miniature: r.miniature_fichier || "", prompt_miniature: r.prompt_miniature || "", titre: r.titre,
     description: desc(r.description, r.hashtags, r.tags, ar ? "البث المباشر الكامل" : "Le direct complet"), tags_yt: tagsPropres(r.tags) });
 }
 // 🐑 Short « moutons » (carte du post d'après-live + bêlements) : premier Short programmé, lien du replay dans la description

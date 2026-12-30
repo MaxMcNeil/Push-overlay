@@ -482,10 +482,12 @@ jobs:
           if-no-files-found: ignore
           retention-days: 5
 
-      - name: Miniatures YouTube 16:9 (une pour la première, une pour le direct vertical)
+      - name: 🖼 Prompt de miniature à coller dans Gemini (aucune image créée ici)
         continue-on-error: true
         timeout-minutes: 10
-        run: node scripts/explainer/miniatures.mjs
+        run: |
+          node scripts/explainer/miniatures.mjs
+          { echo "### 🖼 Miniature à faire : copie ce prompt dans Gemini"; echo '```'; cat output/prompt-miniature.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publier le résultat (remplace le précédent)
         env:
@@ -499,6 +501,7 @@ jobs:
           [ "${#FILES[@]}" -ge 1 ] || { echo "::error::Aucune vidéo à publier."; exit 1; }
           # miniatures 16:9 : « premiere » (vidéo horizontale) + « direct » (direct vertical) — le workflow du live pose « direct » tout seul
           for f in premiere direct; do [ -s "output/miniature-$f.jpg" ] && { mv "output/miniature-$f.jpg" "output/miniature-$f-$STAMP.jpg"; FILES+=("output/miniature-$f-$STAMP.jpg"); }; done
+          [ -s output/prompt-miniature.txt ] && FILES+=("output/prompt-miniature.txt")
           # fiche YouTube (titre, description, tags, hashtags) : jointe au résultat — le workflow du live la reprend telle quelle
           [ -s output/youtube-metadata.txt ] && FILES+=("output/youtube-metadata.txt") || echo "::warning::Fiche YouTube absente : le live gardera son titre habituel."
           # 📣 post Communauté à publier ~1 h avant le direct (YouTube Studio → Créer → Post) : texte + image carrée
