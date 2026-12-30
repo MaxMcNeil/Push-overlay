@@ -180,7 +180,7 @@ jobs:
           TAG_SRC: ${{ steps.src.outputs.tag }}
           FICHE: https://github.com/${{ github.repository }}/releases/download/${{ steps.rel.outputs.tag }}/podcast-fiche.json
           V: ${{ steps.chap.outputs.vitesse }}
-          FOND: ${{ vars.REPORTAGES_FOND || 'day' }}
+          FOND: auto      # rotation day / bibliotheque (décidée par vdo-BACKGROUND-replace-GREEN-)
           YEUX: ${{ vars.REPORTAGES_YEUX || '75' }}
         run: |
           if [ "$GENRE" = video ] && [ "${{ inputs.video }}" = auto ]; then

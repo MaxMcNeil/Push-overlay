@@ -10,7 +10,7 @@ set -uo pipefail
 D="$1"
 V="$D/video.mp4"
 VIT="${SHORTS_VITESSE:-1.1}"
-FOND="${SHORTS_FOND:-day}"
+FOND="${SHORTS_FOND:-auto}"
 OWNER="${OWNER:-MaxMcNeil}"
 test -s "$V" || { echo "plateau-short : $V introuvable"; exit 0; }
 
@@ -63,8 +63,13 @@ SRC="$V" GITHUB_OUTPUT="$T/plan.txt" "$T/venv/bin/python" "$T/vdo/scripts/beauty
 get() { grep "^$1=" "$T/plan.txt" | tail -1 | cut -d= -f2-; }
 KEY=$(get key); FPS=$(get fps); OW=$(get out_w); OH=$(get out_h)
 [ -n "$KEY" ] && [ -n "$OW" ] || garde "fond vert non mesuré"
+# décor : rotation day / bibliotheque, le MÊME pour tous les Shorts et Premières de ce live (choisi ici, donc seulement s'il y a du vert)
+if [ "$FOND" = auto ]; then
+  FOND=$(python3 "$(dirname "${BASH_SOURCE[0]}")/rotation_fond.py" "${FOND_CLE:-run:${GITHUB_RUN_ID:-0}}") || FOND=day
+fi
+echo "Décor du Short : $FOND"
 BG="$T/vdo/input/background-vertical.jpg"
-[ "$FOND" = night ] && [ -s "$T/vdo/input/background-night-vertical.jpg" ] && BG="$T/vdo/input/background-night-vertical.jpg"
+[ "$FOND" = bibliotheque ] && [ -s "$T/vdo/input/background-bibliotheque-vertical.jpg" ] && BG="$T/vdo/input/background-bibliotheque-vertical.jpg"
 [ "$OW" -gt "$OH" ] && BG="${BG/-vertical/}"
 
 # 4) fond vert + yeux bleu clair + peau trop orange adoucie (option passée seulement si l'outil la connaît : jamais de casse)

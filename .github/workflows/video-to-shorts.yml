@@ -398,7 +398,7 @@ jobs:
       # ---------- Short d'un live sur FOND VERT : décor vertical, yeux bleu clair 45 %, vitesse 1,1 ----------
       # Même outil que ta chaîne fond vert (vdo-BACKGROUND-replace-GREEN-). Passage sans fond vert : rien ne change.
       # En cas de souci : Short rendu avec le passage d'origine + avertissement (jamais de Short cassé).
-      # Réglages (facultatifs) : variables SHORTS_FOND (day / night), SHORTS_VITESSE (1.1), SHORTS_YEUX (75 : en vidéo l'iris est petit,
+      # Réglages (facultatifs) : décor = rotation automatique day / bibliotheque (chaîne FR) ; variables SHORTS_VITESSE (1.1), SHORTS_YEUX (75 : en vidéo l'iris est petit,
       # 45 ne se voit pas ; 45 reste le réglage des miniatures), SHORTS_PEAU (garde = ta peau jamais retouchée, défaut / douce).
       - name: Fond vert, yeux et vitesse du passage ${{ matrix.id }} (live sur fond vert)
         if: vars.SHORTS_PLATEAU != 'non'
@@ -406,7 +406,9 @@ jobs:
         continue-on-error: true
         env:
           OWNER: ${{ github.repository_owner }}
-          SHORTS_FOND: ${{ vars.SHORTS_FOND || vars.REPORTAGES_FOND || 'day' }}
+          GH_TOKEN: ${{ github.token }}
+          SHORTS_FOND: ${{ needs.select.outputs.lang == 'ar' && 'day' || 'auto' }}      # rotation : chaîne française
+          FOND_CLE: ${{ github.event.client_payload.chaine_id && format('live:{0}', github.event.client_payload.chaine_id) || github.event.release.tag_name && format('release:{0}', github.event.release.tag_name) || format('run:{0}', github.run_id) }}
           SHORTS_VITESSE: ${{ vars.SHORTS_VITESSE || '1.1' }}
           SHORTS_YEUX: ${{ vars.SHORTS_YEUX || '75' }}
         run: |
@@ -608,7 +610,9 @@ jobs:
           REPO: ${{ github.repository }}
           CHAINE_ID: ${{ github.event.client_payload.chaine_id }}
           PUBLI_TOKEN: ${{ secrets.PUBLI_TOKEN }}
-          FOND: ${{ vars.REPORTAGES_FOND || 'day' }}
+          OWNER: ${{ github.repository_owner }}
+          LANG_CH: ${{ needs.select.outputs.lang }}
+          FOND_CLE: ${{ github.event.client_payload.chaine_id && format('live:{0}', github.event.client_payload.chaine_id) || github.event.release.tag_name && format('release:{0}', github.event.release.tag_name) || format('run:{0}', github.run_id) }}
           VITESSE: ${{ vars.REPORTAGES_VITESSE || '1.1' }}
           YEUX: ${{ vars.REPORTAGES_YEUX || '75' }}
         run: |
@@ -618,6 +622,9 @@ jobs:
           [ ${#F[@]} -gt 0 ] || { echo "Aucun reportage à monter en horizontal."; exit 0; }
           [ -n "$PUBLI_TOKEN" ] || { echo "::warning::Secret PUBLI_TOKEN absent : reportages NON envoyés au fond vert (ils sont dans la release $TAG)."; exit 0; }
           echo "### 🎬 Premières des reportages" >> "$GITHUB_STEP_SUMMARY"
+          # même décor que les Shorts de ce live (rotation day / bibliotheque ; chaîne arabe : day)
+          FOND=day
+          [ "$LANG_CH" = ar ] || FOND=$(python3 scripts/shorts/rotation_fond.py "$FOND_CLE") || FOND=day
           for f in "${F[@]}"; do
             n=$(basename "$f")
             gh release view "$TAG" --repo "$REPO" --json assets -q '.assets[].name' | grep -qxF "$n" \

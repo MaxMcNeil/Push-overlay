@@ -47,7 +47,7 @@ Tu fais ton live (vertical, OBS, fond vert visible derrière toi). **Tu n'as plu
 | Variable | Défaut | Effet |
 |---|---|---|
 | `SHORTS_PLATEAU` | (oui) | `non` = Shorts du live sans décor / yeux / vitesse |
-| `SHORTS_FOND` | `day` | décor des Shorts : `day` (bibliothèque) ou `night` (salon du soir) |
+| décor des Shorts | automatique | rotation `day` / `bibliotheque` : un live = un décor (Shorts et Premières), la vidéo suivante prend l'autre (chaîne arabe : `day`) |
 | `SHORTS_VITESSE` | `1.1` | vitesse de ta voix dans les Shorts (0,8 à 1,5) |
 | `SHORTS_YEUX` | `45` | intensité du bleu des yeux (%) |
 | `REPORTAGES_VIA_MONTAGE` | (oui) | `non` = ancien comportement (reportage vertical sur fond flou) |
