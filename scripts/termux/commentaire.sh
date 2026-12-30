@@ -133,12 +133,20 @@ if [ "$moy" -lt 25 ] && [ -z "$COURT" ]; then
     v=$(jq -r '.video // empty' "$W/passages.json"); [ -n "$v" ] || continue
     if rclone copyto "$REMOTE:$JOINTS/$v" "$W/source.${v##*.}" -q --retries 3; then vid="$v"; notif "Vidéo commentée : $v"; break; fi
   done
+  # ▶ LA VIDÉO CONTINUE SOUS TA VOIX (30/12/2026) : les secondes qui SUIVENT chaque extrait, sans le son (suite-00 = après
+  # l'ouverture choc, suite-NN = après l'extrait NN). Extrait tout à la fin de la vidéo : les secondes d'avant. Jamais bloquant.
+  suite_de() {   # numéro, début, fin, durée voulue
+    local D s; D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$W/source.${vid##*.}" 2>/dev/null)
+    s=$(awk -v D="${D:-0}" -v a="$2" -v b="$3" -v d="$4" 'BEGIN{ if (D-b>=2.5) printf "%.2f", b; else if (a>=2.5) printf "%.2f", (a>d ? a-d : 0) }')
+    [ -n "$s" ] || return 0
+    ffmpeg -nostdin -loglevel error -y -ss "$s" -t "$4" -i "$W/source.${vid##*.}" -an -c:v libx264 -preset veryfast -crf 22 -pix_fmt yuv420p "$W/suite-$1.mp4" || rm -f "$W/suite-$1.mp4"
+  }
   if [ -n "$vid" ]; then
     if true; then
       while IFS=$'\t' read -r -u 3 k a b t; do
         [ -n "$a" ] || continue
         nom=$(printf '%02d-extrait' "$k")     # numéro seul : l'ordre du script ; le montage reconnaît chaque extrait à ce qu'on y entend
-        ffmpeg -nostdin -loglevel error -y -ss "$a" -to "$b" -i "$W/source.${vid##*.}" -c:v libx264 -preset veryfast -crf 21 -c:a aac -b:a 160k "$W/$nom.mp4" && n=$((n+1))
+        ffmpeg -nostdin -loglevel error -y -ss "$a" -to "$b" -i "$W/source.${vid##*.}" -c:v libx264 -preset veryfast -crf 21 -c:a aac -b:a 160k "$W/$nom.mp4" && n=$((n+1)) && suite_de "$(printf '%02d' "$k")" "$a" "$b" 5
       done 3< <(jq -r '.passages[] | [.n, .start, .end, .titre] | @tsv' "$W/passages.json")
       # 1 à 3 ouvertures choc (du plus fort au moins fort) → UN fichier joué en entier au tout début du montage
       : > "$W/ouv.txt"; k=0
@@ -147,6 +155,7 @@ if [ "$moy" -lt 25 ] && [ -z "$COURT" ]; then
         ffmpeg -nostdin -loglevel error -y -ss "$a" -to "$b" -i "$W/source.${vid##*.}" -vf "scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,fps=30,format=yuv420p" \
           -c:v libx264 -preset veryfast -crf 21 -c:a aac -ar 48000 -ac 2 -b:a 160k "$W/ouv$k.mp4" && echo "file '$W/ouv$k.mp4'" >> "$W/ouv.txt" && k=$((k+1))
       done 3< <(jq -r '(.ouvertures // [.ouverture])[] | select(. != null) | [.start, .end] | @tsv' "$W/passages.json")
+      IFS=$'\t' read -r a b < <(jq -r '((.ouvertures // [.ouverture]) | map(select(. != null)) | last) // empty | [.start, .end] | @tsv' "$W/passages.json") && [ -n "$a" ] && suite_de 00 "$a" "$b" 8
       [ "$k" -gt 0 ] && ffmpeg -nostdin -loglevel error -y -f concat -safe 0 -i "$W/ouv.txt" -c copy "$W/ouverture-choc.mp4" && notif "$k ouverture(s) choc prête(s)"
     fi
   fi
@@ -155,7 +164,7 @@ if [ "$moy" -lt 25 ] && [ -z "$COURT" ]; then
   TAG="voix-commentaire-$(date +%Y%m%d-%H%M)"
   gh release create "$TAG" -R MaxMcNeil/Push-overlay -t "🕶 Commentaire sans visage — $(date "+%d/%m %H:%M")" \
      -n "Voix du commentaire + extraits de la vidéo commentée (dans l'ordre du script). Faceless live arabic s'en charge." \
-     "$W"/voix-commentaire.m4a $(ls "$W"/ouverture-choc.mp4 2>/dev/null) $(ls "$W"/[0-9][0-9]-*.mp4 2>/dev/null) >/dev/null \
+     "$W"/voix-commentaire.m4a $(ls "$W"/ouverture-choc.mp4 2>/dev/null) $(ls "$W"/[0-9][0-9]-*.mp4 2>/dev/null) $(ls "$W"/suite-[0-9][0-9].mp4 2>/dev/null) >/dev/null \
     || { notif "✗ Dépôt sur GitHub impossible (réseau ?) : relance bash ~/.commentaire.sh $DEBUT"; exit 1; }
   for i in 1 2 3; do
     if gh workflow run faceless-live-arabic.yml -R MaxMcNeil/Push-overlay -f source="$TAG" -f extraits=tout -f format="les deux"; then
