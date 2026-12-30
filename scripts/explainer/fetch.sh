@@ -79,6 +79,9 @@ if [ -f input/raw/commentaire-document.json ]; then
   [ -f input/raw/document-pages.zip ] && unzip -q -o input/raw/document-pages.zip -d input/document/pages && rm -f input/raw/document-pages.zip
   echo "📄 Commentaire d'un document : $(ls input/document/pages | wc -l) page(s) — affichées quand tu les cites"
 fi
+# ▶ « suite-NN.mp4 » (commentaire d'une vidéo) : la vidéo commentée qui continue SANS SON sous ta voix — ni une voix, ni un extrait
+rm -rf input/suites; mkdir -p input/suites
+find input/raw -maxdepth 1 -type f -name 'suite-[0-9][0-9].mp4' -exec mv {} input/suites/ \;
 mapfile -t CAND < <(find input/raw -maxdepth 1 -type f ! -iregex ".*\.\(jpe?g\|jfif\|png\|webp\|avif\|heic\|heif\|gif\|bmp\|tiff?\|txt\|md\|json\|pdf\|zip\)$" | sort)
 [ "${#CAND[@]}" -gt 0 ] || die "Aucun fichier audio ou vidéo dans la release : dépose ta voix (mp3, m4a, wav, ou une vidéo)."
 PICK=$(node scripts/explainer/pick-voice.mjs "${CAND[@]}") || die "Détection de la voix impossible (fichiers illisibles ?)."

@@ -812,6 +812,41 @@ export function insertClips(scenes, inserts, lang) {
   }
   return { cuts, shift };
 }
+/** ▶ LA VIDÉO COMMENTÉE CONTINUE SOUS TA VOIX (30/12/2026) : juste après l'ouverture choc (7 s) puis après chaque extrait
+ *  (4 s), elle tourne encore SANS SON dans un cadre avec ton titre (jamais plein écran), puis les cartes et articles reprennent.
+ *  Tes horaires ne bougent pas : seul l'habillage des premières secondes change. `suite(scene, durée)` rend le média ou null.
+ *  Garde-fou : après l'ouverture, plus rien n'est ajouté dès que la vidéo d'autrui occupe 40 % du montage. */
+export const SUITE = { OPEN: 7, NEXT: 4, MIN: 2, PART: 0.4 };
+export function continuer(scenes, suite, total) {
+  let vu = scenes.reduce((n, s) => n + (s.big ? s.t1 - s.t0 : 0), 0), nb = 0, sec = 0;
+  const out = [];
+  for (let i = 0; i < scenes.length; i++) {
+    const c = scenes[i]; out.push(c);
+    if (!c.big || !scenes[i + 1] || scenes[i + 1].big || scenes[i + 1].type === "outro") continue;
+    const want = c.opener ? SUITE.OPEN : SUITE.NEXT;
+    if (!c.opener && (vu + want) / total > SUITE.PART) continue;
+    const m = suite(c, want); if (!m || m.dur < SUITE.MIN) continue;
+    let left = Math.min(want, m.dur), pos = 0;
+    while (left > 0.05 && scenes[i + 1]) {
+      const s = scenes[i + 1], len = s.t1 - s.t0;
+      if (s.big || s.type === "outro" || (["shot", "photo"].includes(s.type) && (pos > 0 || !c.opener))) break;    // un article déjà placé garde sa place
+      if (pos > 0 && left < SUITE.MIN) break;                               // jamais un titre qui passe en un éclair
+      let d = Math.min(left, len);
+      if (len - d < SUITE.MIN) d = len;                                    // pas de miette de carte derrière
+      if (d > m.dur - pos + 0.05) { d = m.dur - pos; if (len - d < 0.8) d = Math.max(0, len - 0.8); }
+      if (d < 0.8) break;
+      const x = s.data || {}, title = x.title || x.label || x.quote || [x.a, x.b].filter(Boolean).join(" · ");
+      const off = pos;
+      out.push({ ...s, type: "shot", t1: s.t0 + d, offset: 0, span: undefined, suite: true, transition: "cut",
+        data: { kicker: x.kicker, title: cutWords(title, 12), highlight: x.highlight, source: c.data?.source || "", media: [{ ...m, off }] } });
+      pos += d; left -= d; nb += off ? 0 : 1; sec += d; vu += d;
+      if (len - d < 0.05) i++;
+      else { scenes[i + 1] = { ...s, t0: s.t0 + d, offset: 0, span: undefined, transition: undefined }; break; }
+    }
+  }
+  scenes.splice(0, scenes.length, ...out);
+  return { nb, sec, part: vu / total };
+}
 const hasAlpha = (f) => { try { return /a|pal8/.test(execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=pix_fmt", "-of", "csv=p=0", f]).toString().trim().replace(/^gray$|^rgb24$|^yuv.*$/, "")); } catch { return false; } };
 const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) % 100000 + 1; };
 
@@ -989,6 +1024,19 @@ async function main() {
   for (const v of speech) if (!shown.has(v.file)) notes.push(`ℹ ${path.basename(v.orig || v.file)} : aucune pause disponible pour la jouer avec son son (non montrée muette)`);
   const broll2 = [...broll, ...rest];
   const { cuts, shift } = insertClips(scenes, inserts, lang);
+  // ▶ la vidéo commentée continue sous ta voix (fichiers « suite-NN » du téléphone ; sinon la suite du même fichier)
+  if (process.env.EXPLAINER_SUITE !== "non" && inserts.length) try {
+    const cache = new Map();
+    const media = (f, ss, want) => { const p = cache.get(f) || probe(f); cache.set(f, p); if (!p || p.dur - ss < SUITE.MIN) return null; return { ...clipInfo({ file: f, p }, 0, want + 1, side, ss), kind: "vid", iw: p.w, ih: p.h }; };
+    const r = continuer(scenes, (c, want) => {
+      const cut = cuts.find((x) => Math.abs(x.at - c.t0) < 0.01); if (!cut) return null;
+      const nn = cut.opener && forcedOpen ? "00" : (String(cut.name).match(/(\d{2})-extrait/) || [])[1];
+      const f = nn && path.join("input/suites", `suite-${nn}.mp4`);
+      if (f && existsSync(f)) return media(f, 0, want);
+      return /\.audio\.mp4$/.test(cut.file) || (cut.opener && forcedOpen) ? null : media(cut.file, cut.ss + cut.dur, want);
+    }, duration + shift);
+    if (r.nb) notes.push(`▶ la vidéo commentée continue sous ta voix (sans son, dans un cadre) : ${r.nb} fois, ${r.sec.toFixed(0)} s · vidéo d'autrui à l'écran : ${Math.round(r.part * 100)} % du montage`);
+  } catch (e) { console.log(`  suite de la vidéo commentée impossible (${e.message}) : habillage normal`); }
   // style des extraits décidé ICI (et non dans le gabarit) : identique dans toutes les tranches de rendu et les deux formats.
   // Un extrait à paroles sur deux (hors ouverture) = « médaillon » doré ; les autres = plein écran sur fond flouté.
   // ARABE (Gulf Think-Tank) : TOUS les extraits à paroles (jamais l'ouverture choc, qui garde son grand format) passent en
