@@ -280,19 +280,7 @@ jobs:
 
       # Miniatures : tes moments « posé bouche fermée » MESURÉS (MediaPipe dans SON environnement : il apporte sa propre
       # version d'OpenCV). Jamais bloquant : sans lui, choix par les silences de la transcription.
-      - name: Mesure de ta pose pour les miniatures (MediaPipe) — jamais bloquant
-        if: inputs.formule == 'depuis le script' || github.event.client_payload.formule == 'depuis le script'
-        continue-on-error: true
-        run: |
-          ( for i in 1 2 3; do timeout 180 sudo apt-get update -qq; timeout 300 sudo apt-get install -y -qq --no-install-recommends libgl1 libegl1 libgles2 libglib2.0-0 && exit 0; sleep 10; done; exit 1 ) >/dev/null 2>&1 || true   # MediaPipe a besoin de libEGL (absent des runners → 0 % de visages détectés)
-          python3 -m venv "$RUNNER_TEMP/mpenv" \
-            && for i in 1 2 3; do timeout 300 "$RUNNER_TEMP/mpenv/bin/pip" install -q "mediapipe==1.1.1" && break; timeout 300 "$RUNNER_TEMP/mpenv/bin/pip" install -q mediapipe && break; sleep 10; done \
-            && "$RUNNER_TEMP/mpenv/bin/python" -c "import mediapipe; from mediapipe.tasks.python.core import mediapipe_c_bindings as b; b.load_raw_library()" \
-            && echo "MP_PYTHON=$RUNNER_TEMP/mpenv/bin/python" >> "$GITHUB_ENV" \
-            && echo "Mesure de la pose : prête" \
-            || echo "::notice::MediaPipe indisponible : miniatures choisies par les silences de la transcription"
-
-      # 📼 reportages (formule « depuis le script ») : coupés ici, dans le format d'origine, + miniature sans photo + texte prêt à coller
+      # 📼 reportages (formule « depuis le script ») : coupés ici, dans le format d'origine, + texte prêt à coller (avec le prompt de miniature)
       - name: Reportages 📼 (début → fin écrits dans le script)
         if: inputs.formule == 'depuis le script' || github.event.client_payload.formule == 'depuis le script'
         continue-on-error: true
@@ -594,7 +582,7 @@ jobs:
             if [ "$mb" -ge 1900 ]; then echo "::warning::$f trop lourd pour une release ($mb Mo) : il reste dans les Artifacts du run (3 jours)."; continue; fi
             for i in 1 2 3; do gh release upload "$TAG" "$f" --repo "$REPO" --clobber && break; sleep 5; done
           done
-          echo "### 📼 Reportages : release « $TAG » (vidéo + miniature + texte à coller)" >> "$GITHUB_STEP_SUMMARY"
+          echo "### 📼 Reportages : release « $TAG » (vidéo + texte à coller + prompt de miniature)" >> "$GITHUB_STEP_SUMMARY"
           for t in out-reportages/*.txt; do echo; echo '```'; cat "$t"; echo '```'; done >> "$GITHUB_STEP_SUMMARY"
           # liens Shorts ↔ reportage (pour ajouter le lien de la vidéo complète dans la description des Shorts)
           [ -s out-reportages/reportages.json ] && gh release upload "$TAG" out-reportages/reportages.json --repo "$REPO" --clobber || true
