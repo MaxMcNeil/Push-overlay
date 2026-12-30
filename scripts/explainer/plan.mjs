@@ -6,6 +6,7 @@
 //    aucune scène trop courte pour être lue (public 50 ans et plus), aucun trou, aucun chevauchement.
 // SANS IA (pas de clé, quota épuisé, réponse inutilisable) : le montage sort quand même — les phrases prononcées
 // s'affichent mot pour mot en grandes cartes animées. Le workflow ne tombe jamais en panne à cause de l'IA.
+import { trouverAnnonces, choisirAnnonces, dansLOrdre, estExtraitScript } from "./annonces.mjs";
 import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, copyFileSync } from "fs";
 import { execFileSync } from "child_process";
 import path from "path";
@@ -55,7 +56,7 @@ export function sentencesOf(words, maxWords = 24) {
     const gap = nx ? nx.t0 - w.t1 : 9;
     const end = /[.!?؟…。]["»”)]*$/.test(w.w);
     const soft = /[,،;؛:]$/.test(w.w);
-    if (end || gap > 0.7 || (cur.length >= softAt && (soft || gap > 0.3)) || (cur.length >= maxWords && !nearEnd(i)) || cur.length >= maxWords + 3) flush();
+    if (w.brk || end || gap > 0.7 || (cur.length >= softAt && (soft || gap > 0.3)) || (cur.length >= maxWords && !nearEnd(i)) || cur.length >= maxWords + 3) flush();
   }
   flush();
   return out.map((s, i) => ({ ...s, i }));
@@ -588,20 +589,18 @@ export async function fillSlots(slots, clips, words, used, lang, list) {
 }
 const thumb = (file, at = 0) => execFileSync("ffmpeg", ["-v", "error", ...(at ? ["-ss", at.toFixed(2)] : []), "-i", file, "-vf", "scale='min(640,iw)':'min(640,ih)':force_original_aspect_ratio=decrease", "-frames:v", "1", "-q:v", "7", "-f", "mjpeg", "-"], { maxBuffer: 1 << 24 });
 
-// Mots déclencheurs : « écoutez », « خلينا نسمع »… → la vidéo suivante est jouée AVEC SON SON, la voix attend puis reprend.
-const TRIGGERS = [/(?:^| )[وف]?(?:خلينا|خلونا|دعونا|لنستمع|لنسمع) ?(?:نسمع|نستمع)?(?= |$)/u, /(?:^| )[وف]?(?:اسمع|اسمعوا|استمع|استمعوا)(?: (?:جيدا|معي))?(?= |$)/u,
-  /(?:^| )(?:écoutez|écoute|écoutons|ecoutez|ecoute|ecoutons)(?= |$)/u, /(?:^| )(?:listen|let s listen|lets listen)(?= |$)/u, /(?:^| )(?:ascolta|ascoltate|ascoltiamo|sentite|sentiamo)(?= |$)/u];
 const normTrig = (s) => " " + String(s).toLowerCase().replace(/[ً-ٰٟـ]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/[^\p{L}\p{N}]+/gu, " ").trim() + " ";
-export const triggerSentences = (sents) => sents.filter((s) => TRIGGERS.some((re) => re.test(normTrig(s.text)))).map((s) => s.i);
 
 /** UN SEUL appel Gemini pour tous les médias (miniatures) : phrase illustrée, zone utile (recadrage), légende. Sert aux deux
  *  formats. Sans Gemini ou en cas d'échec : médias posés dans l'ordre, répartis sur la durée, sans recadrage intelligent. */
+/** média trouvé par la recherche automatique (jamais déposé par toi) : lui seul peut être écarté */
+const auto = (x) => /^recherche-/.test(path.basename(x.orig || x.file));
 async function analyseMedia(items, sents, lang) {
   for (const x of items) { x.sentence = null; x.crop = null; x.caption = ""; x.photo = false; x.credit = x.credit || creditFromName(x.file); x.vbox = null; }
   const gem = providers().find(([n]) => n === "gemini");
   if (!items.length) return;
   const sys = `Tu es monteur. On te donne des captures d'écran, photos et vidéos (une image extraite, souvent un enregistrement d'écran de téléphone) et la voix off découpée en phrases numérotées. Réponds UNIQUEMENT en JSON : {"medias":[{"media":n,"sentence":n,"box":[ymin,xmin,ymax,xmax],"caption":"...","credit":"...","photo":true|false,"ecran":true|false}]}.
-- "sentence" : numéro de la phrase où ce média illustre le mieux ce qui est DIT (titre d'article, nom, chiffre, lieu, personne citée). Chaque média DOIT recevoir une phrase : s'il n'y a pas de lien évident, choisis la phrase la plus proche par le thème. Évite de mettre plusieurs médias sur la même phrase.
+- "sentence" : numéro de la phrase où ce média illustre le mieux ce qui est DIT (titre d'article, nom, chiffre, lieu, personne citée). Un média du présentateur DOIT recevoir une phrase : s'il n'y a pas de lien évident, choisis la phrase la plus proche par le thème. Un média marqué « TROUVÉ AUTOMATIQUEMENT » doit montrer EXACTEMENT ce que dit la phrase : même pays, mêmes personnes ou même institution, même sujet ; lis les textes, logos et drapeaux visibles ; autre pays, autres responsables, autre affaire ou simple doute → "sentence": null (il sera retiré). Évite de mettre plusieurs médias sur la même phrase.
 - "box" : zone utile en millièmes (0 à 1000). Capture d'écran : retire barre d'état du téléphone, barre de navigation, menus, boutons, publicités, marges vides ; garde titre, texte clé, illustration. VIDÉO enregistrée depuis un téléphone : la zone EXACTE du lecteur vidéo (l'image de la vidéo seule, sans titre, commentaires, boutons, barres du téléphone). Photo ou vidéo plein cadre : [0,0,1000,1000].
 - "caption" : 2 à 6 mots en ${pick(L.langName, lang)} disant ce que montre le média (sujet VISIBLE). N'invente rien. Aucun emoji.
 - "credit" : la SOURCE à créditer, telle qu'elle est VISIBLE (nom du média, du site, de l'agence, de la chaîne YouTube, du compte, logo, URL) ou dans le nom du fichier ; écrite comme le média s'écrit lui-même (ex. « Al Jazeera », « Reuters », « العربية »). Vide si aucune source n'est lisible : n'invente jamais.
@@ -619,7 +618,7 @@ async function analyseMedia(items, sents, lang) {
       if (left < 40000) { console.log("  médias : budget IA épuisé → repli lecture du texte pour le reste"); break; }
       const parts = [];
       sub.forEach((x, i) => { try { const src = x.kind === "vid" ? (x.orig || x.file) : x.file, at = x.kind === "vid" ? Math.min((x.origDur || x.p.dur) / 2, 4) : 0;
-        parts.push({ text: `Média ${i} (${x.kind === "vid" ? "vidéo (enregistrement d'écran possible), image extraite" : "image"}) — fichier « ${path.basename(x.orig || x.file)} » :` }, { inlineData: { mimeType: "image/jpeg", data: thumb(src, at).toString("base64") } }); } catch { /* miniature impossible */ } });
+        parts.push({ text: `Média ${i} (${x.kind === "vid" ? "vidéo (enregistrement d'écran possible), image extraite" : "image"})${auto(x) ? " — TROUVÉ AUTOMATIQUEMENT" : ""} — fichier « ${path.basename(x.orig || x.file)} » :` }, { inlineData: { mimeType: "image/jpeg", data: thumb(src, at).toString("base64") } }); } catch { /* miniature impossible */ } });
       try {
         const j = parseJson(await gem[1](sys, `Phrases :\n${sents.map((s) => `${s.i} | ${s.text}`).join("\n")}`, { parts, temperature: 0.2, maxTokens: 6000, deadline: Date.now() + Math.min(150000, left), timeoutMs: 80000 }));
         applyMedia(sub, j, sents);
@@ -630,12 +629,13 @@ async function analyseMedia(items, sents, lang) {
     }
     console.log(`  médias analysés par Gemini : ${items.filter((x) => x.sentence !== null).length}/${items.length} reliés à une phrase, ${items.filter((x) => x.crop).length} recadrés, ${items.filter((x) => x.credit).length} source(s) à créditer`);
   } else console.log("  médias : pas de clé Gemini → repli lecture du texte (OCR)");
-  ocrFallback(items.filter((x) => x.sentence === null && x.kind === "img"), sents);
+  ocrFallback(items.filter((x) => x.sentence === null && x.kind === "img" && !x.horsSujet), sents);
 }
 function applyMedia(sub, j, sents) {
   for (const r of Array.isArray(j?.medias) ? j.medias : []) {
     const x = sub[Math.round(Number(r?.media))]; if (!x) continue;
-    const sn = Math.round(Number(r.sentence)); if (isFinite(sn) && sn >= 0 && sn < sents.length) x.sentence = sn;
+    if (r.sentence === null && auto(x)) { x.horsSujet = true; continue; }
+    const sn = r.sentence === null ? NaN : Math.round(Number(r.sentence)); if (isFinite(sn) && sn >= 0 && sn < sents.length) x.sentence = sn;
     const b = (Array.isArray(r.box) ? r.box : []).map(Number);
     if (b.length === 4 && b.every((v) => isFinite(v))) {
       const [y0, x0, y1, x1] = b.map((v) => Math.max(0, Math.min(1000, v)) / 1000);
@@ -756,6 +756,15 @@ export function placeMedia(scenes, items, lang = LANG_OF_PLAN) {
 const toks = (s) => new Set(normTrig(s).split(" ").filter((w) => w.length > 2));
 export async function matchTriggers(trig, vids, sents, { llm = providers(), asr = transcribeStart } = {}) {
   if (!trig.length || !vids.length) return [];
+  // commentaire d'une vidéo : « 01-extrait, 02-extrait… » sont DANS L'ORDRE du script → jamais mélangés
+  const script = vids.every((v) => estExtraitScript(v.orig || v.file));
+  if (script && trig.length === vids.length) return trig.map((t, k) => ({ trig: t, vid: k, how: "ordre du script" }));
+  const res = await associer(trig, vids, sents, { llm, asr });
+  if (!script) return res;
+  const vu = new Map(res.filter((r) => /contenu/.test(r.how)).map((r) => [trig.indexOf(r.trig), r.vid]));
+  return dansLOrdre(trig.length, vids.length, (t, v) => (vu.get(t) === v ? 30 : 0)).map(([t, v]) => ({ trig: trig[t], vid: v, how: "ordre du script + contenu" }));
+}
+async function associer(trig, vids, sents, { llm, asr }) {
   const n = Math.min(trig.length, vids.length);
   const order = trig.slice(0, n).map((t, k) => ({ trig: t, vid: k, how: "ordre des fichiers" }));
   if (vids.length === 1 && trig.length === 1) return [{ ...order[0], how: "seule vidéo" }];
@@ -897,6 +906,10 @@ async function main() {
   const words = sane(tr.words, duration);
   if (!words.length) throw new Error("aucune parole détectée dans le fichier voix.");
   await fixSpelling(words, String(tr.lang).slice(0, 2)).catch((e) => console.log(`  orthographe : relecture impossible (${String(e.message).slice(0, 100)})`));
+  // « écoutez ça / اسمعوا هذا » : repérés au MOT près, sur le son ; la phrase s'arrête là (l'extrait part juste après l'annonce)
+  const venv = voiceEnvelope(process.env.EXPLAINER_VOICE_FILE || "input/voice.wav");
+  const annonces = process.env.EXPLAINER_TRIGGERS === "non" ? [] : trouverAnnonces(words, venv);
+  for (const a of annonces) words[a.w1].brk = true;
   let sents = sentencesOf(words);
   const full = sents.map((s) => s.text).join(" ");
   const th = detectTheme(full, process.env.EXPLAINER_PAYS === "auto" ? "" : process.env.EXPLAINER_PAYS);
@@ -967,11 +980,14 @@ async function main() {
     return { dur: m.dur, ss: a, media: m, file: rel(c.file), name: path.basename(c.orig || c.file), audio: true, credit: c.credit || "", label: cutWords(path.basename(c.orig || c.file).replace(/\.[^.]+$/, "").replace(/^\d+[-_ ]*/, "").replace(/[_-]+/g, " "), 6), ...extra };
   };
   // 3) respirations de la voix : seuls endroits où un extrait peut couper ta parole (jamais au milieu d'un mot)
-  const venv = voiceEnvelope(process.env.EXPLAINER_VOICE_FILE || "input/voice.wav");
   const pts = pausePoints(words, duration, venv);
-  const at = (k) => { const sn = sents[k], nx = sents[k + 1]; return nearestPoint(pts, sn.t1) || { t: nx ? Number(((sn.t1 + nx.t0) / 2).toFixed(3)) : duration, fo: 0.03, fi: 0.03, strong: true }; };
+  const retenues = choisirAnnonces(annonces, okVids.length);
+  const instant = new Map();                                    // numéro de la phrase d'annonce → instant exact de l'extrait
+  for (const a of retenues) { const e = words[a.w1].t1, k = sents.findIndex((x) => Math.abs(x.t1 - e) < 0.002); if (k >= 0) instant.set(k, a); }
+  const at = (k) => instant.get(k).point;
+  for (const a of annonces) if (!retenues.includes(a)) notes.push(`ℹ « ${clean(a.texte, 40)} » à ${mmss(a.point.t)} : tu continues à parler → pas d'extrait ici`);
   // 4) mots déclencheurs (« écoutez », « خلينا نسمع »…) : la vidéo annoncée choisie d'après son CONTENU, jouée en entier
-  const trig = process.env.EXPLAINER_TRIGGERS === "non" ? [] : triggerSentences(sents);
+  const trig = [...instant.keys()].sort((a, b) => a - b);
   const assign = !list.length ? (trig.length ? okVids.slice(0, trig.length).map((_, k) => ({ trig: trig[k], vid: k, how: "ordre des fichiers" })) : [])
     : await matchTriggers(trig, okVids, sents).catch((e) => { console.log(`  association des vidéos impossible (${e.message}) : ordre des fichiers`); return okVids.slice(0, trig.length).map((_, k) => ({ trig: trig[k], vid: k, how: "ordre des fichiers" })); });
   const heardVid = new Map(assign.map((a) => [a.vid, a])), reserved = new Set();
@@ -1001,7 +1017,11 @@ async function main() {
   else if (!speech.length) notes.push("⚡ pas d'ouverture choc : les vidéos jointes n'ont pas de paroles");
   // 6) captures, photos et vidéos sans paroles : posées là où tu en parles — aucune n'est écartée
   for (const v of okVids) if (!v.ss.length && !reserved.has(v.file)) { v.frames = clipInfo(v, 0, 20, side); broll.push(v); }
-  const items = [...imgs, ...broll];
+  // …sauf une image TROUVÉE PAR LA RECHERCHE qui ne colle à aucune phrase (30/12/2026 : des responsables indiens posés sur Oman)
+  const retires = imgs.filter((x) => auto(x) && (x.horsSujet || x.sentence === null));
+  for (const x of retires) notes.push(`🚫 ${path.basename(x.file)} : hors sujet → retiré du montage`);
+  if (retires.length) console.log(`  ${retires.length} image(s) de la recherche retirée(s) : hors sujet ou sans phrase correspondante`);
+  const items = [...imgs.filter((x) => !retires.includes(x)), ...broll];
   const placed = placeMedia(scenes, items, lang);
   // 7) rythme (comme Montage LV) : un élément au moins toutes les 60 s puis toutes les 2 min ; passages des vidéos à
   //    paroles NON annoncées (une vidéo annoncée est jouée en entier : on ne la découpe pas) ; annonces sans vidéo

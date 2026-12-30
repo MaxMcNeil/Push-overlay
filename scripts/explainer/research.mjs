@@ -12,6 +12,7 @@ import path from "path";
 import { pathToFileURL } from "url";
 import { callGroq, callClaude, callGemini, geminiKeys, groqKeys, keysOf, parseJson, modePayant } from "../lib/llm.mjs";
 import { sentencesOf } from "./plan.mjs";
+import { paysDe, paysOk, paysSujet, nomPays } from "../lib/pertinence-presse.mjs";
 
 const OUT = process.env.RESEARCH_OUT || "output/research";
 const FILE = "download search pour montages.txt";
@@ -49,6 +50,7 @@ export async function moments(sents, lang) {
 - "presse" : 2 requêtes de presse courtes (une en arabe si le sujet concerne le monde arabe, une en anglais) ;
 - "photo" : 1 ou 2 recherches de PHOTO DE PRESSE (jamais Wikipédia) qui montrent exactement ce qui est dit : le nom complet de la personne ; deux personnes citées ensemble : « Nom1 و Nom2 » (photo d'eux ensemble) ; un fait, une décision, un événement : les mots de l'actualité (ex. « مجلس الشورى يصوت على الضريبة » ou « Saudi cabinet approves tax ») — jamais un simple bâtiment ou un logo ;
 - "mots" : 6 à 12 mots-clés (noms propres, chiffres, mots rares) en arabe, en anglais ET en français, pour retrouver le passage exact dans la transcription d'une vidéo.
+RÈGLE ABSOLUE pour youtube, presse et photo : chaque requête est PRÉCISE et contient le nom du PAYS ou de l'INSTITUTION dont on parle (voix sur Oman, « déclarations des responsables » → « تصريحات مسؤولين عمانيين وزارة العمل سلطنة عمان », jamais « déclarations officielles » tout court : on obtiendrait les responsables d'un autre pays). Sujet trop vague pour une image exacte : "photo": [].
 Réponds UNIQUEMENT en JSON : {"moments":[{"phrase":n,"sujet":"…","youtube":["…"],"presse":["…"],"photo":["…"],"mots":["…"]}]}`;
   const out = [];
   for (const b of bl) {
@@ -62,7 +64,7 @@ Réponds UNIQUEMENT en JSON : {"moments":[{"phrase":n,"sujet":"…","youtube":["
   }
   if (!out.length) {          // sans IA : les mots les plus porteurs de la voix (noms propres, mots longs répétés)
     const freq = new Map();
-    for (const s of sents) for (const w of s.text.split(/\s+/)) { const k = w.replace(/[^\p{L}\p{N}]/gu, ""); if (k.length > 4) freq.set(k, (freq.get(k) || 0) + 1); }
+    for (const s of sents) for (const w of s.text.split(/\s+/)) { const k = w.replace(/[^\p{L}\p{N}]/gu, ""); if (k.length > 4 && !/^(?:[وف]?[اأ]?ستمع|[وف]?[اأ]سمع|شوف|écout|ecout|listen|ascolt)/iu.test(k)) freq.set(k, (freq.get(k) || 0) + 1); }
     const top = [...freq.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([w]) => w);
     if (top.length) out.push({ t: 0, phrase: clean(sents[0]?.text, 160), sujet: top.join(" "), youtube: [top.slice(0, 3).join(" ")], presse: [top.slice(0, 3).join(" ")], photo: [], mots: top, sansIA: true });
   }
@@ -195,7 +197,7 @@ async function telecharge(u) {
 // L'AVEUGLE (on ne lui souffle pas le nom) et c'est bien elle, certitude ≥ 70 ; lieu/fait : aucun visage qui domine.
 // Sans IA (quota épuisé, clé absente, erreur) : AUCUNE photo — le montage ne garde que cartes, chiffres, citations, animations.
 const plat = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-async function photoSure(buf, ext, q, personne) {
+async function photoSure(buf, ext, q, personne, ctx = {}) {
   if (process.env.ZERO_RISQUE === "oui" || !geminiKeys().length) return false;
   const parts = [{ inlineData: { mimeType: ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg", data: buf.toString("base64") } }];
   try {
@@ -207,9 +209,16 @@ async function photoSure(buf, ext, q, personne) {
       const vu = plat(j.nom);
       return attendus.length > 0 && attendus.filter((w) => vu.includes(w)).length >= Math.min(2, attendus.length);
     }
-    const j = parseJson(await callGemini("Tu contrôles des photos de presse. Réponds en JSON valide.",
-      'Un ou plusieurs VISAGES de personnes sont-ils bien visibles et reconnaissables sur cette image (portrait, personne au premier plan) ? Une silhouette lointaine, de dos ou floue ne compte pas. JSON : {"visage":true|false}', { parts, deadline: Date.now() + 60000 }));
-    return !!j && j.visage === false;
+    // lieu / fait : aucun visage inconnu qui domine ET l'image montre bien CE sujet (30/12/2026 : des responsables indiens
+    // étaient passés sur une vidéo d'Oman, parce que seul le visage était contrôlé)
+    const j = parseJson(await callGemini("Tu contrôles des photos de presse avant leur diffusion. Tu es sévère : au moindre doute, tu refuses. Réponds en JSON valide.",
+      `La voix off dit : « ${ctx.phrase || ""} ». Sujet du moment : « ${ctx.sujet || q} ». Pays du sujet : ${ctx.pays || "voir la voix off"}. Recherche faite : « ${q} ». Titre de la page d'où vient l'image : « ${ctx.titre || "inconnu"} ».
+1) "visage" : un ou plusieurs VISAGES de personnes sont-ils bien visibles et reconnaissables (portrait, conférence de presse, personne au premier plan) ? Une silhouette lointaine, de dos ou floue ne compte pas.
+2) "lu" : les textes, logos, bandeaux et drapeaux visibles dans l'image (recopie-les, "" si aucun).
+3) "meme_sujet" : l'image montre-t-elle EXACTEMENT ce sujet, dans CE pays ? false si le texte, le logo, le drapeau ou le titre de la page parle d'un autre pays, d'autres responsables ou d'une autre affaire, même si le pays du sujet y est cité en passant.
+4) "habillage" : est-ce une capture de télévision, un bandeau de chaîne, un logo, une affiche ou un écran de texte plutôt qu'une vraie photo ?
+JSON : {"visage":true|false,"lu":"","meme_sujet":true|false,"habillage":true|false}`, { parts, deadline: Date.now() + 60000 }));
+    return !!j && j.visage === false && j.meme_sujet === true && j.habillage !== true;
   } catch { return false; }
 }
 
@@ -218,7 +227,7 @@ export async function photos(m, idx, dir, budget) {
   for (const q of m.photo) {
     if (out.length >= 2 || budget.n <= 0) break;
     const personne = /^(?:\p{Lu}[\p{L}'’-]+\s+){1,3}\p{Lu}[\p{L}'’-]+(?:\s+(?:et|and|و)\s+.+)?$/u.test(q.trim()) || /\s+و\s+/.test(q);
-    const essais = async (f) => { for (const c of await f()) { if (out.length >= 2) return; for (const u of c.img ? [c.img] : [await ogImage(c.page)]) { const im = await telecharge(u); if (!im) continue; if (!(await photoSure(im.buf, im.ext, q, personne))) { console.log(`    photo écartée (non vérifiée) : ${hote(c.page) || hote(u)}`); continue; } const name = `${String(idx).padStart(2, "0")}-${(hote(c.page) || hote(u)).replace(/[^\w.-]/g, "")}-${m.sujet.normalize("NFD").replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-").slice(0, 40) || "photo"}-${out.length + 1}.${im.ext}`; writeFileSync(path.join(dir, name), im.buf); out.push({ fichier: name, auteur: hote(c.page) || hote(u), licence: "photo de presse", page: c.page }); budget.n--; return; } } };
+    const essais = async (f) => { for (const c of await f()) { if (out.length >= 2) return; if (!personne && !paysOk(c.titre, m)) { console.log(`    photo écartée (autre pays) : ${String(c.titre).slice(0, 80)}`); continue; } for (const u of c.img ? [c.img] : [await ogImage(c.page)]) { const im = await telecharge(u); if (!im) continue; if (!(await photoSure(im.buf, im.ext, q, personne, { phrase: m.phrase, sujet: m.sujet, pays: m.pays, titre: c.titre }))) { console.log(`    photo écartée (non vérifiée) : ${hote(c.page) || hote(u)}`); continue; } const name = `${String(idx).padStart(2, "0")}-${(hote(c.page) || hote(u)).replace(/[^\w.-]/g, "")}-${m.sujet.normalize("NFD").replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-").slice(0, 40) || "photo"}-${out.length + 1}.${im.ext}`; writeFileSync(path.join(dir, name), im.buf); out.push({ fichier: name, auteur: hote(c.page) || hote(u), licence: "photo de presse", page: c.page }); budget.n--; return; } } };
     try {
       for (const f of personne ? [() => bingImages(q), () => bingNews(q)] : [() => bingNews(q), () => bingImages(q)]) { if (out.length >= 2 || budget.n <= 0) break; const n0 = out.length; await essais(f); if (out.length > n0) break; }
     } catch { /* jamais bloquant */ }
@@ -267,6 +276,7 @@ async function main() {
   const T0 = Date.now(), LIMIT = Number(process.env.RESEARCH_BUDGET_S || 600) * 1000;
   const list = await moments(sents, lang);
   console.log(`Recherche : ${list.length} moment(s) fort(s) — ${list.map((m) => m.sujet).join(" | ")}`);
+  const pays = paysSujet(list); for (const m of list) m.pays = [...new Set([...pays, ...paysDe([m.sujet, m.phrase].join(" "))])].map(nomPays).join(", ");
   const budget = { n: Number(process.env.RESEARCH_MAX_PHOTOS || 16) };
   for (const [k, m] of list.entries()) {
     if (Date.now() - T0 > LIMIT) { m.note = "temps écoulé"; continue; }
