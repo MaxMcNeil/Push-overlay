@@ -1131,7 +1131,7 @@ if (hasPunch) {
   f.push(`[${last}][pv]overlay=x='${winNormal.x}+(${shake})':y='${winNormal.y}+(${shake})*0.6':enable='${enableFor("punch")}'[o3]`); last = "o3";
 }
 if (logoFile) {
-  f.push(`[${iLogo}:v]format=rgba,scale=${L.logo.w}:${L.logo.h}:force_original_aspect_ratio=decrease,pad=${L.logo.w}:${L.logo.h}:(ow-iw)/2:(oh-ih)/2:color=black@0,format=yuva420p[lg0]`);
+  f.push(`[${iLogo}:v]format=rgba,scale=${L.logo.w}:${L.logo.h}:force_original_aspect_ratio=decrease,format=rgba,pad=${L.logo.w}:${L.logo.h}:(ow-iw)/2:(oh-ih)/2:color=black@0,format=yuva420p[lg0]`);
   f.push(`[${iML}:v]format=gray[ml]`);
   f.push(`[lg0][ml]alphamerge[lg]`);
   f.push(`[${last}][lg]overlay=${logoR.x}:${logoR.y}${OUTRO_D ? `:enable='lt(t,${D.toFixed(3)})'` : ""}[o4]`); last = "o4";
@@ -1151,7 +1151,7 @@ usableEmoji.forEach((e, k) => {
 });
 if (OUTRO_LOGO) {
   const o = OUTRO_LOGO;
-  f.push(`[${iOL}:v]format=rgba,scale=${o.s}:${o.s}:force_original_aspect_ratio=decrease,pad=${o.s}:${o.s}:(ow-iw)/2:(oh-ih)/2:color=black@0,format=yuva420p[olg0]`);
+  f.push(`[${iOL}:v]format=rgba,scale=${o.s}:${o.s}:force_original_aspect_ratio=decrease,format=rgba,pad=${o.s}:${o.s}:(ow-iw)/2:(oh-ih)/2:color=black@0,format=yuva420p[olg0]`);
   f.push(`[${iOM}:v]format=gray[olm]`);
   f.push(`[olg0][olm]alphamerge,fade=in:st=0.25:d=0.7:alpha=1,setpts=PTS-STARTPTS+${o.t0.toFixed(3)}/TB[olg]`);
   f.push(`[${last}][olg]overlay=${o.x}:${o.y}:eof_action=pass:enable='gte(t,${o.t0.toFixed(3)})'[oout]`); last = "oout";

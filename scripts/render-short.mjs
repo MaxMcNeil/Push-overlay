@@ -306,7 +306,7 @@ const logoFile = CH.logo;
 const tagLogo = !!logoFile && !(BURNED && BURNED.orient === "v" && info.height > info.width);
 console.log(`Logo : ${CH.why}${logoFile && !tagLogo ? " — petit logo déjà incrusté par le montage : pas de doublon" : ""}`);
 if (CH.why.startsWith("⚠")) console.log(`::warning::${CH.why}`);
-const LOGO = Math.round(Math.min(96, TAG.h - 12));
+const LOGO = 2 * Math.floor(Math.min(96, TAG.h - 12) / 2);      // toujours pair (31/12 : étiquette de 103 px → logo de 91 px → rendu refusé)
 const tagX0 = tagLogo ? 40 + LOGO + 16 : 50;
 const tagMaxW = W - tagX0 - 200;   // colonne des boutons YouTube (J'aime, commentaires…) à droite : jamais de texte dessous
 function tagShape(w, h) {
@@ -636,7 +636,7 @@ f.push(`[base2]ass=${CONTENT_DIR}/short.ass:fontsdir=fonts[oa]`); last = "oa";
 if (logoFile) {
   const lx = rtl ? W - 40 - LOGO : 40, ly = Math.round(TAG.y + (TAG.h - LOGO) / 2);
   // logo jamais déformé : ramené dans un carré (bandes transparentes) avant le masque rond
-  f.push(`[${iLogo}:v]format=rgba,scale=${LOGO}:${LOGO}:force_original_aspect_ratio=decrease,pad=${LOGO}:${LOGO}:(ow-iw)/2:(oh-ih)/2:color=black@0,format=yuva420p[lg0]`, `[${iLM}:v]format=gray[lm]`, `[lg0][lm]alphamerge[lg]`);
+  f.push(`[${iLogo}:v]format=rgba,scale=${LOGO}:${LOGO}:force_original_aspect_ratio=decrease,format=rgba,pad=${LOGO}:${LOGO}:(ow-iw)/2:(oh-ih)/2:color=black@0,format=yuva420p[lg0]`, `[${iLM}:v]format=gray[lm]`, `[lg0][lm]alphamerge[lg]`);
   f.push(`[lg]split=2[lg1][lg2]`);
   if (tagLogo) { f.push(`[${last}][lg1]overlay=${lx}:${ly}:enable='between(t,${HOOK_END.toFixed(2)},${CTA_START.toFixed(2)})${legalAt.length ? `*not(${legalAt.map((g) => `between(t,${(g.t0 - 0.1).toFixed(2)},${(g.t1 + 0.1).toFixed(2)})`).join("+")})` : ""}'[ol]`); last = "ol"; }
   else f.push(`[lg1]nullsink`);
