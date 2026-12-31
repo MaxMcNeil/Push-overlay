@@ -19,6 +19,7 @@ import { choisir as choisirDecoupe, marquer as marquerDecoupe, lignesPrompteur, 
 import { preparerSondages, ligneSondage } from "./sondages.mjs";
 import { nettoyer as conforme } from "../lib/conformite.mjs";
 import { feuilleDeRoute, verifier as controleCharte } from "../lib/charte.mjs";
+import { REGLE as REGLE_90S, defauts as defauts90s, sansInstallation } from "../lib/ouverture.mjs";
 import { nomLisible, sourceCredible, plafonnerFaitsDivers, assemblerDossier, reparerSignature } from "./qualite.mjs";
 import { titreCourt, titreValide, sansMiseEnForme, accrocheDepuisTitre, accrochePerdue, affairePerimee, finitionOrale, mmss } from "./hygiene.mjs";
 
@@ -1431,13 +1432,14 @@ async function habiller(dossiers) {
     hab = await ia(`Tu écris pour un live YouTube d'actualité choc (« ${ED.chaine} »). Réponds en JSON valide.`,
       `Voici les dossiers du live, dans l'ordre. Écris :
 TON : du feu, comme la chaîne — on pose les questions que personne ne pose ; jamais tiède, jamais de formule toute faite.
-- "ouverture" (90 à 150 mots) : la 1re phrase est une CITATION INDIGNÉE — reprise MOT POUR MOT, entre « », d'une des CITATIONS
+${REGLE_90S}
+- "ouverture" (90 à 140 mots) : la 1re phrase est une CITATION INDIGNÉE — reprise MOT POUR MOT, entre « », d'une des CITATIONS
   DISPONIBLES ci-dessous, avec son auteur (« « … », a lancé le père de la victime. ») — puis le FAIT le plus choquant du dossier 1,
   concret (un chiffre, un nom, un lieu) ; s'il n'y a aucune citation disponible, ouvre sur une CITATION CÉLÈBRE AUTHENTIQUE (auteur connu, phrase
   très connue, mot pour mot — seulement si tu en es CERTAIN) en rapport avec la colère du dossier 1, puis ce fait — jamais un slogan,
-  une généralité ou « voilà ce qu'on vous raconte » ; puis le hook construit sur ce dossier 1, teaser du dossier 2 (la bombe de la soirée, « dans quelques
-  minutes ») sans la dévoiler,
-  puis la phrase d'accueil exacte « ${ED.accueil} », puis une question ouverte au public ;
+  une généralité ou « voilà ce qu'on vous raconte » ; puis le teaser du dossier 2 (la bombe de la soirée, « dans quelques
+  minutes ») par un détail précis, sans la dévoiler, puis le hook construit sur le dossier 1 : un fait de plus par phrase ; AUCUN accueil, AUCUN
+  sommaire (ajoutés plus loin automatiquement) ;
 - "transitions" : pour chaque dossier à partir du 2e, UNE phrase (10 à 25 mots) qui annonce le dossier suivant par SON fait le plus
   choquant (jamais par du contexte ou une explication ; jamais « pour ceux qui arrivent » : le bandeau à l'écran dit déjà le sujet),
   chaque fois formulée autrement, en le RELIANT si possible au dossier précédent (même mécanisme, mêmes perdants, même silence) ;
@@ -1478,7 +1480,6 @@ ${ordre.flatMap((d) => phrases(d.texte).filter((p) => /«[^»]{12,160}»/.test(p
   if (st?.retirees) log(`  habillage : ${st.retirees} phrase(s) d'accroche ou de transition retirée(s) (fait non prouvé)`);
   const recoller = (ps) => ps.filter(Boolean).join(" ").trim();
   let ouverture = recoller(parts[0]);
-  if (!ACCUEIL.test(ouverture) && !ouverture.includes(ED.accueil.split(/[,.]/)[0])) ouverture = `${ouverture} ${ED.accueil}`.trim();
   return {
     ordre,
     // 2e VAGUE et RÉSERVE : rendus avec l'ordre (23/12/2026 : calculés ici mais lus dans main() où ils n'existaient pas →
@@ -1488,7 +1489,7 @@ ${ordre.flatMap((d) => phrases(d.texte).filter((p) => /«[^»]{12,160}»/.test(p
     reserve: iReserve >= 0 ? ordre[iReserve] : null,
     // ouverture amputée par la vérification : reconstruite sur les titres vérifiés (le 1er dossier, puis l'annonce de la fin)
     ouverture: ouverture.split(/\s+/).length >= 40 ? ouverture
-      : `Au programme ce soir : ${[...new Set(ordre.map((d) => d.titre.replace(/[.…]+$/, "")))].slice(0, 4).join(" ; ")}. Et un dernier dossier, gardé pour la fin. ${ouverture}`.replace(/\s{2,}/g, " ").trim(),
+      : `Ce soir : ${[...new Set(ordre.map((d) => d.titre.replace(/[.…]+$/, "")))].slice(0, 4).join(" ; ")}. Et un dernier dossier, gardé pour la fin. ${ouverture}`.replace(/\s{2,}/g, " ").trim(),
     transitions: ordre.map((_, i) => (i ? recoller(parts[1 + i]) : "")),
     cloture: recoller(parts[parts.length - 1]) || "Voilà pour ce tour de la War Room. Et vous, quel dossier vous inquiète le plus ce soir ?",
   };
@@ -1943,9 +1944,14 @@ async function main() {
   hab.cloture = reparerSignature(hab.cloture || "", [ED.signature]).texte;
   { let vu = false; hab.cloture = phrases(hab.cloture || "").filter((p) => { if (!SIGN.test(p)) return true; if (vu) return false; vu = true; return true; }).join(" "); }
   // la relecture peut avoir vidé ou raccourci l'ouverture / la clôture : jamais de partie vide au prompteur
-  if (!hab.ouverture.includes(ED.accueil.split(/[,.]/)[0])) hab.ouverture = `${hab.ouverture} ${ED.accueil}`.trim();
+  // ⏱ LES 90 PREMIÈRES SECONDES (01/01/2027) : l'accueil et la feuille de route passent APRÈS le dossier 1 (avant : ils tombaient vers
+  // 0:40, là où les deux tiers du public partent). Un seul dossier : accueil à la fin de l'ouverture, comme avant.
+  hab.ouverture = sansInstallation(hab.ouverture);
+  hab.accueilApres = hab.ordre.length >= 2;
+  if (!hab.accueilApres) hab.ouverture = `${hab.ouverture} ${ED.accueil}`.trim();
+  else hab.transitions[hab.ordre.length] = ED.accueil;      // case en plus : traduite comme le reste (Golfe), posée avant le dossier 2 plus bas
   hab.ouverture = await citationOuverture(hab.ouverture, dossiers[0]);
-  if (hab.ouverture.split(/\s+/).length < 40) hab.ouverture = `Au programme ce soir : ${[...new Set(hab.ordre.map((d) => d.titre.replace(/[.…]+$/, "")))].slice(0, 4).join(" ; ")}. Et un dernier dossier, gardé pour la fin. ${hab.ouverture}`.replace(/\s{2,}/g, " ").trim();
+  if (hab.ouverture.split(/\s+/).length < 40) hab.ouverture = `Ce soir : ${[...new Set(hab.ordre.map((d) => d.titre.replace(/[.…]+$/, "")))].slice(0, 4).join(" ; ")}. Et un dernier dossier, gardé pour la fin. ${hab.ouverture}`.replace(/\s{2,}/g, " ").trim();
   if (String(hab.cloture || "").split(/\s+/).filter(Boolean).length < 12) hab.cloture = `${hab.cloture || ""} Voilà pour ce tour de la War Room. Les faits sont sourcés, les avis sont assumés : à vous de juger. Et vous, quel dossier de ce soir vous a le plus révolté ? À très vite pour le prochain live.`.replace(/\s{2,}/g, " ").trim();
   // la vérification (IA surchargée) peut avoir retiré la phrase signature : jamais de clôture sans elle
   if (!phrases(hab.cloture || "").some((p) => SIGN.test(p))) {
@@ -1982,7 +1988,13 @@ async function main() {
       hab.ouverture = R[q++]; hab.cloture = R[q++]; hab.transitions = hab.transitions.map(() => R[q++]);
       for (const d of hab.ordre) { d.texte = R[q++]; d.titre = R[q++]; const l = R[q++]; if (d.lieu) d.lieu = l; const c = R[q++]; if (d.chiffre) d.chiffre = { ...d.chiffre, libelle: c }; d.faits = (d.faits || []).map(() => R[q++]); } }
   }
-  if (!GOLFE && !SUJETS) hab.ouverture = feuilleDeRoute(hab.ouverture, hab.ordre.filter((d) => d !== hab.reserve).map((d) => d.titre));
+  if (!GOLFE && !SUJETS) {
+    const T = hab.ordre.filter((d) => d !== hab.reserve).map((d) => d.titre);
+    if (!hab.accueilApres) hab.ouverture = feuilleDeRoute(hab.ouverture, T);
+    else hab.transitions[hab.ordre.length] = feuilleDeRoute(hab.transitions[hab.ordre.length] || ED.accueil, T.slice(1));   // route des dossiers QUI RESTENT
+  }
+  { const ko = defauts90s(`${hab.ouverture} ${hab.ordre[0]?.texte || ""}`, GOLFE ? "ar" : "fr", WPM);
+    log(`  ⏱ 90 premières secondes : ${ko.length ? ko.join(" · ") : "conformes ✅"}`); }
   const { ordre, ouverture, transitions, cloture, vague: dVague = null, reserve: dReserve = null } = hab;
   if (ordre.length < Math.min(5, MAX_DOSSIERS)) alerte(`seulement ${ordre.length} dossier(s)`);
   // minutage (débit de lecture) + prompteur avec repères
@@ -2002,7 +2014,8 @@ async function main() {
   const transIntro = ordre.map((d, i) => {
     const base = assemblerDossier("", d.texte), full = assemblerDossier(transitions[i], d.texte);
     d.texte = base;
-    return full.endsWith(base) ? full.slice(0, full.length - base.length).trim() : "";
+    const tr = full.endsWith(base) ? full.slice(0, full.length - base.length).trim() : "";
+    return i === 1 && hab.accueilApres ? `${transitions[ordre.length] || ""} ${tr}`.trim() : tr;    // accueil + route après le dossier 1
   });
   // LE LIVE PENSÉ POUR ÊTRE RECOUPÉ : passages 🎬 SHORT et 📼 VIDÉO marqués au prompteur (à lire mot pour mot) + decoupe.json
   let DECOUPE = { shorts: [], videos: [] };
