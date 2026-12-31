@@ -6,6 +6,7 @@
 //      seule, et monte l'émission : jingle, toi, sonnerie + décroché, l'auditeur « au téléphone », tes relances… → MP3.
 // Entrées : input/radio/clips/NN-nom.ext (ordre = ordre de dépôt), input/radio/voix.* (étape 2), input/radio/plan.json (étape 2).
 // Tous les sons d'habillage sont SYNTHÉTISÉS ici (aucun fichier, aucun droit), volume bas, jamais d'aigus.
+import { REGLE as REGLE_90S } from "../lib/ouverture.mjs";
 import { execFileSync, spawnSync } from "child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, rmSync } from "fs";
 import path from "path";
@@ -410,7 +411,7 @@ async function ecrireBloc(b, ctx, profondeur = 0) {
   const mots = Math.round(Math.max(60, Math.min(900, total / 60 * 55)));
   const listing = b.map((c, k) => `EXTRAIT ${k + 1} — ${c.duree.toFixed(0)} s :\n` + c.phrases.map((p, i) => `  [${i}] ${p.texte}`).join("\n")).join("\n\n");
   const place = [
-    premier ? `CE BLOC OUVRE L'ÉMISSION : commence par une ouverture qui accroche dès la première phrase (sujets du jour, standard ouvert)${ouverture ? `, juste après l'ouverture enregistrée qu'on vient d'entendre : « ${ouverture} »` : ""}.`
+    premier ? `CE BLOC OUVRE L'ÉMISSION : commence par la phrase la plus choc d'un auditeur (tirée des extraits, mot pour mot) ou le fait le plus dur, jamais par une présentation de l'émission (le « standard ouvert » se dit après 1 min 30). ${REGLE_90S}${ouverture ? `\nTon texte vient juste après l'ouverture enregistrée qu'on vient d'entendre : « ${ouverture} ».` : ""}`
       : `CE BLOC CONTINUE L'ÉMISSION (pas de nouvelle ouverture). Juste avant, l'animateur disait : « ${avant || "…"} ». Commence par une transition vers le premier appel de ce bloc.`,
     dernier ? "CE BLOC TERMINE L'ÉMISSION : après le dernier appel, conclus (synthèse percutante, question ouverte au public), sans formule de salutation ni appel à liker ou partager."
       : "Ne conclus PAS l'émission : termine par ta réaction au dernier appel du bloc (un teaser « restez à l'écoute » est possible).",

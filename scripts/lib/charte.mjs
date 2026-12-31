@@ -1,6 +1,7 @@
 // CONTRÔLE CHARTE (28/12/2026) — même contrôle que OSINT-teleprompter- src/charte.py, sans IA : répare la feuille de route,
 // signale le reste en gros dans le run et dans controle-charte.md. Jamais bloquant. Ne juge pas le ton.
 import { writeFileSync, appendFileSync } from "node:fs";
+import { defauts as defauts90s } from "./ouverture.mjs";
 const CIT = /«[^»]*»|“[^”]*”|"[^"\n]*"/g;
 export const ROUTE = /(voilà la route|feuille de route|au programme|voilà le programme|voilà ce qui vous attend)/i;
 const b = (re) => new RegExp(`(?<![\\p{L}])(?:${re})(?![\\p{L}])`, "giu");
@@ -30,7 +31,9 @@ export function verifier(prompteur, dossier = "") {
   const jt = [...new Set((hors.match(JT) || []).map((x) => x.toLowerCase()))];
   if (jt.length) ko.push(`phrases de journal télé : ${jt.join(", ")}`);
   if (!new RegExp(CIT.source).test(lu.slice(0, 600))) ko.push("pas de citation choc à l'ouverture");
-  if (!ROUTE.test(lu.slice(0, 4000))) ko.push("feuille de route pas annoncée");
+  ko.push(...defauts90s(lu).map((x) => `90 premières secondes : ${x}`));
+  if (!ROUTE.test(lu.slice(0, 12000)))      // la route vient après le dossier 1 (règle des 90 premières secondes)
+    ko.push("feuille de route pas annoncée");
   const s = corps.split("▶ 📊").length - 1;
   if (s !== 1) ko.push(`${s} sondage(s) au lieu d'un seul`);
   if (!corps.includes("▶ 🎬")) ko.push("aucun passage 🎬 Short marqué");
