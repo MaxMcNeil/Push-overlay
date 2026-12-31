@@ -203,11 +203,19 @@ async function photoSure(buf, ext, q, personne, ctx = {}) {
   try {
     if (personne) {
       const j = parseJson(await callGemini("Tu identifies des personnalités publiques sur des photos de presse. Réponds en JSON valide.",
-        'Qui est la personne PRINCIPALE de cette photo (au premier plan) ? Si tu ne la reconnais pas avec certitude, nom = "". Une autre personnalité domine-t-elle aussi ? Est-ce une vraie photo (pas un dessin, montage, mème) ? JSON : {"nom":"","certitude":0-100,"autre_personnalite":true|false,"vraie_photo":true|false}', { parts, deadline: Date.now() + 60000 }));
+        'Qui est la personne PRINCIPALE de cette photo (au premier plan) ? Si tu ne la reconnais pas avec certitude, nom = "". "fiche" : son sexe, son métier et son pays. Une autre personnalité domine-t-elle aussi ? Est-ce une vraie photo (pas un dessin, montage, mème) ? JSON : {"nom":"","fiche":"","certitude":0-100,"autre_personnalite":true|false,"vraie_photo":true|false}', { parts, deadline: Date.now() + 60000 }));
       if (!j || !j.nom || Number(j.certitude) < 70 || j.autre_personnalite || j.vraie_photo === false) return false;
       const attendus = plat(q).split(/\s+(?:et|and|و)\s+/)[0].split(/\s+/).filter((w) => w.length > 2);
       const vu = plat(j.nom);
-      return attendus.length > 0 && attendus.filter((w) => vu.includes(w)).length >= Math.min(2, attendus.length);
+      if (!(attendus.length > 0 && attendus.filter((w) => vu.includes(w)).length >= Math.min(2, attendus.length))) return false;
+      // HOMONYMES (31/12/2026 : « Alex Jones » l'animateur américain illustré par la présentatrice britannique du même nom) : le nom ne suffit pas
+      const h = parseJson(await callGemini("Tu vérifies des photos de presse avant diffusion. Au moindre doute, tu refuses. Réponds en JSON valide.",
+        `La voix off dit : « ${ctx.phrase || ""} ». Sujet : « ${ctx.sujet || q} ». Pays : ${ctx.pays || "voir la voix off"}. Elle parle de « ${q} ». La photo montre « ${j.nom} » (${j.fiche || "sans précision"}) ; page d'origine : « ${ctx.titre || "inconnue"} ».
+Plusieurs personnes connues portent souvent le même nom. Est-ce LA MÊME personne ? Compare métier, pays, sexe, époque et affaire : une contradiction ou un doute = false.
+JSON : {"de_qui_parle_la_voix":"","qui_est_sur_la_photo":"","meme_personne":true|false,"certitude":0-100}`, { deadline: Date.now() + 60000 }));
+      if (h?.meme_personne === true && Number(h.certitude) >= 80) return true;
+      console.log(`    photo refusée : homonyme ou doute (voix : ${h?.de_qui_parle_la_voix || q} ; photo : ${h?.qui_est_sur_la_photo || j.nom})`);
+      return false;
     }
     // lieu / fait : aucun visage inconnu qui domine ET l'image montre bien CE sujet (30/12/2026 : des responsables indiens
     // étaient passés sur une vidéo d'Oman, parce que seul le visage était contrôlé)
