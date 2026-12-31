@@ -48,6 +48,8 @@ const padSec = Math.max(0, D - decV);
 const lang = plan.lang || "fr";
 const rtl = lang === "ar";
 const SAFE = !!process.env.SAFE_MODE;
+// dernier recours (31/12) : les deux premiers rendus ont échoué → vidéo + textes + voix seulement (ni logo, ni bruitages, ni émojis)
+const MINI = !!process.env.RENDU_MINI;
 const ST = shortStyle(process.env.SHORT_STYLE);
 const P = ST.pal;
 const W = 1080, H = 1920, FPS = info.fps;
@@ -302,7 +304,7 @@ const emojiOverlays = [];
 // avec son petit logo déjà incrusté → pas de 2e petit logo (le grand logo de fin reste)
 const CH = channelFor(lang);
 const BURNED = burnedLogo(videoPath);
-const logoFile = CH.logo;
+const logoFile = MINI ? null : CH.logo;
 const tagLogo = !!logoFile && !(BURNED && BURNED.orient === "v" && info.height > info.width);
 console.log(`Logo : ${CH.why}${logoFile && !tagLogo ? " — petit logo déjà incrusté par le montage : pas de doublon" : ""}`);
 if (CH.why.startsWith("⚠")) console.log(`::warning::${CH.why}`);
@@ -663,12 +665,12 @@ f.push(`[${last}]format=yuv420p[vout]`);
 const byType = {};
 sfxEvents.forEach((e, n) => (byType[e.type] ||= []).push({ ...e, n }));
 const sl = [];
-for (const [type, evs] of Object.entries(byType)) {
+for (const [type, evs] of Object.entries(MINI ? {} : byType)) {
   const labels = evs.map((e) => `[x${e.n}]`);
   f.push(evs.length === 1 ? `[${sfxIdx[type]}:a]anull${labels[0]}` : `[${sfxIdx[type]}:a]asplit=${evs.length}${labels.join("")}`);
   evs.forEach((e) => { const ms = Math.max(0, Math.round(e.t * 1000)); f.push(`[x${e.n}]adelay=${ms}|${ms},volume=${e.v}[y${e.n}]`); sl.push(`[y${e.n}]`); });
 }
-f.push(`${sl.join("")}amix=inputs=${sl.length}:normalize=0:duration=longest,aresample=48000,aformat=channel_layouts=stereo${BEST ? ",lowpass=f=3500,volume=0.8" : ""}[sfx]`);
+f.push(`${sl.length ? `${sl.join("")}amix=inputs=${sl.length}:normalize=0:duration=longest` : `anullsrc=r=48000:cl=stereo,atrim=duration=${D.toFixed(3)}`},aresample=48000,aformat=channel_layouts=stereo${BEST ? ",lowpass=f=3500,volume=0.8" : ""}[sfx]`);
 if (info.hasAudio) {
   f.push(`[${iSrc}:a]asetpts=PTS-STARTPTS,aresample=48000:async=1:first_pts=0,aformat=channel_layouts=stereo[voice]`);
   f.push(`[voice][sfx]amix=inputs=2:normalize=0:duration=first,apad=whole_dur=${D.toFixed(3)},afade=t=out:st=${Math.max(0, D - 0.25).toFixed(3)}:d=0.25,alimiter=limit=0.96[aout]`);

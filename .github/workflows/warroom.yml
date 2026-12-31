@@ -77,6 +77,8 @@ jobs:
       matrice: ${{ steps.p.outputs.matrice }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.run_attempt > 1 && github.event.repository.default_branch || '' }}   # « Re-run » : reprend le code à jour, jamais l'ancien
       - uses: actions/setup-node@v5
         with: { node-version: "22" }
       - id: p
@@ -102,6 +104,8 @@ jobs:
       COUT_IA_JSON: /tmp/cout-ia.json
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.run_attempt > 1 && github.event.repository.default_branch || '' }}   # « Re-run » : reprend le code à jour, jamais l'ancien
       - uses: actions/download-artifact@v5
         with: { name: ecoute-plan, path: output/warroom/ecoute }
       - uses: actions/cache@v4
@@ -136,6 +140,8 @@ jobs:
       COUT_IA_JSON: /tmp/cout-ia.json
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.run_attempt > 1 && github.event.repository.default_branch || '' }}   # « Re-run » : reprend le code à jour, jamais l'ancien
 
       - uses: actions/setup-node@v5
         with:

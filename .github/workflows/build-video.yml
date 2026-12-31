@@ -81,6 +81,8 @@ jobs:
       format: ${{ steps.l.outputs.format }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.run_attempt > 1 && github.event.repository.default_branch || '' }}   # « Re-run » : reprend le code à jour, jamais l'ancien
       - name: Vidéos de la release
         id: l
         env:
@@ -156,6 +158,8 @@ jobs:
       LEGAL_GUARD: ${{ inputs.protection_juridique || 'non' }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.run_attempt > 1 && github.event.repository.default_branch || '' }}   # « Re-run » : reprend le code à jour, jamais l'ancien
 
       - uses: actions/setup-node@v5
         with:
@@ -378,6 +382,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.run_attempt > 1 && github.event.repository.default_branch || '' }}   # « Re-run » : reprend le code à jour, jamais l'ancien
       - uses: actions/download-artifact@v5
         continue-on-error: true
         with:
