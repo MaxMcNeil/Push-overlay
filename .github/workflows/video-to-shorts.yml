@@ -107,6 +107,8 @@ jobs:
       COUT_IA_JSON: /tmp/cout-ia.json
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.run_attempt > 1 && github.event.repository.default_branch || '' }}   # « Re-run » : reprend le code à jour, jamais l'ancien
 
       - uses: actions/setup-node@v5
         with:
@@ -352,6 +354,8 @@ jobs:
       COUT_IA_JSON: /tmp/cout-ia.json
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.run_attempt > 1 && github.event.repository.default_branch || '' }}   # « Re-run » : reprend le code à jour, jamais l'ancien
 
       - uses: actions/setup-node@v5
         with:
@@ -482,6 +486,12 @@ jobs:
           if node scripts/render-short.mjs 2>&1 | tee render.log; then exit 0; fi
           echo "::warning title=Short $ID::1er rendu échoué : $(grep -v '^\s*$' render.log | tail -3 | tr '\n' ' ' | cut -c1-400)"
           if SAFE_MODE=1 node scripts/render-short.mjs 2>&1 | tee render-safe.log; then exit 0; fi
+          # 3e essai : ni logo, ni bruitages, ni émojis — un short un peu plus simple vaut mieux que pas de short
+          if SAFE_MODE=1 RENDU_MINI=1 node scripts/render-short.mjs 2>&1 | tee render-mini.log; then
+            echo "::warning title=Short $ID::rendu simplifié (sans logo ni bruitages) : les deux premiers essais ont échoué."
+            { echo "### ⚠️ Short $ID — rendu simplifié"; echo "Sans logo ni bruitages : $(grep -E 'Padded|Error|Invalid|failed' render-safe.log | head -2 | tr '\n' ' ' | cut -c1-300)"; } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           { echo "1er essai :"; tail -25 render.log; echo; echo "Mode sûr :"; tail -25 render-safe.log; } > "out/short-$ID.error.txt"
           echo "::error title=Short $ID — rendu impossible::$(grep -v '^\s*$' render-safe.log | tail -4 | tr '\n' ' ' | cut -c1-600)"
           exit 1
@@ -524,6 +534,8 @@ jobs:
       COUT_IA_JSON: /tmp/cout-ia.json
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.run_attempt > 1 && github.event.repository.default_branch || '' }}   # « Re-run » : reprend le code à jour, jamais l'ancien
 
       - uses: actions/download-artifact@v7
         continue-on-error: true   # aucun short rendu : publish.sh le signale clairement
@@ -701,6 +713,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.run_attempt > 1 && github.event.repository.default_branch || '' }}   # « Re-run » : reprend le code à jour, jamais l'ancien
       - name: Signaler l'échec sur la release déposée
         env:
           GH_TOKEN: ${{ github.token }}
