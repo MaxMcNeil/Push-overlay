@@ -10,13 +10,21 @@ import { appendFileSync, writeFileSync, existsSync, readFileSync } from "fs";
 export const TARIFS = {
   "gemini-3.5-flash": [1.5, 9], "gemini-3-flash": [0.5, 3], "gemini-3.1-flash-lite": [0.25, 1.5],
   // tarifs Google (API Gemini) relevés le 23/12/2026 : 3.6 / 3.7 / 3.8 Flash 0,75 $ / 3,75 $ (prix d'introduction jusqu'au
-  // 31/12/2026, ensuite standard annoncé 1,50 $ / 7,50 $ — à mettre à jour)
+  // 31/12/2026, ensuite HAUSSES ci-dessous)
   "gemini-3.6-flash": [0.75, 3.75], "gemini-3.7-flash": [0.75, 3.75], "gemini-3.8-flash": [0.75, 3.75],
+  "gemini-3.5-flash-lite": [0.3, 2.5], "gemini-3.8-flash-tts": [0.5, 9], "gemini-3.8-flash-lite-tts": [0.5, 6],
   "gemini-2.5-flash-lite": [0.1, 0.4], "gemini-2.5-flash": [0.3, 2.5],
   // images (miniatures) : ~1 300 jetons de sortie par image → ~0,04 $ (Flash image), ~0,13 $ (3 Pro image)
   "gemini-2.5-flash-image": [0.3, 30], "gemini-3-pro-image": [2, 120], "gemini-3.1-flash-image": [0.5, 60],
 };
-const tarif = (m) => { const k = Object.keys(TARIFS).sort((a, b) => b.length - a.length).find((k) => String(m).startsWith(k)); return k ? TARIFS[k] : TARIFS["gemini-3.5-flash"]; };
+// Fin des prix de lancement (page des prix Google, relevée le 31/12/2026) : ces modèles DOUBLENT le 1er janvier 2027, tout seuls ici aussi.
+// Un run garde le prix du jour où il a tourné (le tableau de bord additionne les coûts enregistrés : décembre n'est pas recalculé).
+export const HAUSSES = [["2027-01-01", { "gemini-3.6-flash": [1.5, 7.5], "gemini-3.7-flash": [1.5, 7.5], "gemini-3.8-flash": [1.5, 7.5],
+  "gemini-3.8-flash-tts": [1, 18], "gemini-3.8-flash-lite-tts": [1, 12] }]];
+// jour de facturation de Google : heure du Pacifique
+export const tarifs = (jour = new Date(Date.now() - 8 * 3600e3).toISOString().slice(0, 10)) =>
+  Object.assign({}, TARIFS, ...HAUSSES.filter(([d]) => jour >= d).map(([, p]) => p));
+export const tarif = (m, jour) => { const t = tarifs(jour); const k = Object.keys(t).sort((a, b) => b.length - a.length).find((k) => String(m).startsWith(k)); return k ? t[k] : t["gemini-3.5-flash"]; };
 const HOTES = [["generativelanguage.googleapis.com", "Gemini"], ["api.groq.com", "Groq"], ["api.cerebras.ai", "Cerebras"],
   ["integrate.api.nvidia.com", "NVIDIA"], ["api.cohere.ai", "Cohere"], ["kepler.ai.cloud.ovh.net", "OVHcloud"], ["api.cloudflare.com", "Cloudflare"],
   ["openrouter.ai", "OpenRouter"], ["api.anthropic.com", "Claude"], ["api.mistral.ai", "Mistral"], ["ollama.com", "Ollama"]];
