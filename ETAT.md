@@ -5,9 +5,9 @@ Ce qui bloque, pourquoi, quand ça se débloque et quoi faire.
 <!-- workflows:start -->
 ## Workflows
 
-_Vérifié le 01/01/2027 à 11:49 (heure italienne), automatiquement à la fin de chacun de tes lancements (aucune exécution planifiée)._
+_Vérifié le 01/01/2027 à 11:59 (heure italienne), automatiquement à la fin de chacun de tes lancements (aucune exécution planifiée)._
 
-- ℹ️ **Build Video** : dernier lancement annulé (31/12 à 17:23) — à la main ou remplacé par un plus récent ; dernier succès le 23/12 à 16:06 · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/52998117087)
+- ✅ **Build Video** : dernier lancement réussi (01/01 à 11:59) · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/53128503854)
 - ✅ **Debug Beauté (temporaire)** : dernier lancement réussi (20/12 à 00:17) · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/50552606246)
 - ✅ **Émission radio** : dernier lancement réussi (23/12 à 00:37) · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/51190468105)
 - ✅ **Faceless live arabic** : dernier lancement réussi (25/12 à 14:52) · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/51792178771)
