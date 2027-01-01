@@ -464,6 +464,22 @@ jobs:
           (cd /tmp/mlv && python3 -m montage.document --json "$GITHUB_WORKSPACE/input/document/commentaire-document.json" \
              --pages "$GITHUB_WORKSPACE/input/document/pages" $(grep -q -- '"--suite"' montage/document.py && echo --suite 6,4) --work /tmp/doc-work "${V[@]}")
 
+      # 💥 après les extraits choc : quelques secondes de TES paroles les plus dures, en collage (même code que Montage LV final).
+      #    Jamais pour un Short ; jamais bloquant : rien d'assez fort → la vidéo reste telle quelle. Variable COLLAGE_CHOC = non pour l'arrêter.
+      - name: 💥 Collage choc de tes paroles les plus dures (début de la vidéo)
+        if: vars.COLLAGE_CHOC != 'non'
+        continue-on-error: true
+        timeout-minutes: 60
+        run: |
+          [ -d /tmp/mlv ] || git clone -q --depth 1 https://github.com/MaxMcNeil/Montage-LV-final /tmp/mlv
+          [ -f /tmp/mlv/montage/collage_choc.py ] || { echo "Collage choc pas encore dans Montage-LV-final : vidéo gardée telle quelle"; exit 0; }
+          pip install -q -r /tmp/mlv/requirements.txt || pip install -q numpy pillow opencv-python-headless requests arabic-reshaper python-bidi fonttools
+          fc-list | grep -qi "NotoSansArabic" || { sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core; } || true
+          V=(); for f in horizontal vertical; do [ -f "output/explainer-$f.mp4" ] && V+=("$PWD/output/explainer-$f.mp4"); done
+          (cd /tmp/mlv && python3 -m montage.collage_choc --mots "$GITHUB_WORKSPACE/content/transcript.json" --spec "$GITHUB_WORKSPACE/content/explainer-{nom}.json" \
+             --document "$GITHUB_WORKSPACE/input/document/commentaire-document.json" --work /tmp/collage \
+             --fiches "$GITHUB_WORKSPACE/output/youtube-metadata.txt" "$GITHUB_WORKSPACE/output/youtube.json" -- "${V[@]}")
+
       - name: Contrôle qualité (durée, volume, silences, noirs, figés)
         continue-on-error: true
         timeout-minutes: 30

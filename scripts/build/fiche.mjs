@@ -23,6 +23,9 @@ try {
 } catch {}
 const short = vertical && duree <= 180;
 const texte = (tr.words || []).map((x) => x.w).join(" ").slice(0, 12000);
+// 💥 collage choc ajouté au tout début : les cartes du montage commencent d'autant plus tard
+const avance = existsSync("content/collage-duree.txt") ? Number(readFileSync("content/collage-duree.txt", "utf8")) || 0 : 0;
+for (const b of plan.beats || []) if (Number.isFinite(b.t0) && b.t0 > 0.5) b.t0 += avance;
 const beats = (plan.beats || []).filter((b) => Number.isFinite(b.t0) && (b.headline || b.title));
 const mmss = (s) => (s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor(s % 3600 / 60)).padStart(2, "0")}` : String(Math.floor(s / 60)).padStart(2, "0"))
   + `:${String(Math.floor(s % 60)).padStart(2, "0")}`;

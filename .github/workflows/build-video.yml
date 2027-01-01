@@ -304,6 +304,22 @@ jobs:
         run: node scripts/render-video.mjs
         timeout-minutes: 60
 
+      # 💥 quelques secondes de TES paroles les plus dures, en collage, au tout début (vidéos longues seulement, jamais un Short)
+      - name: 💥 Collage choc de tes paroles les plus dures (début de la vidéo)
+        if: vars.COLLAGE_CHOC != 'non'
+        continue-on-error: true
+        timeout-minutes: 45
+        run: |
+          AV=$(ffprobe -v error -show_entries format=duration -of csv=p=0 output/final.mp4)
+          [ -d /tmp/mlv ] || git clone -q --depth 1 https://github.com/MaxMcNeil/Montage-LV-final /tmp/mlv
+          [ -f /tmp/mlv/montage/collage_choc.py ] || { echo "Collage choc pas encore dans Montage-LV-final : vidéo gardée telle quelle"; exit 0; }
+          pip install -q -r /tmp/mlv/requirements.txt || pip install -q numpy pillow opencv-python-headless requests arabic-reshaper python-bidi fonttools
+          fc-list | grep -qi "NotoSansArabic" || { sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core; } || true
+          IMG=$(ls "$PWD"/input/video.* 2>/dev/null | head -1)
+          (cd /tmp/mlv && python3 -m montage.collage_choc --mots "$GITHUB_WORKSPACE/content/transcript.json" --images "$IMG" --work /tmp/collage -- "$GITHUB_WORKSPACE/output/final.mp4")
+          AP=$(ffprobe -v error -show_entries format=duration -of csv=p=0 output/final.mp4)
+          python3 -c "print(max(0, round($AP - $AV, 2)))" > content/collage-duree.txt      # chapitres de la fiche YouTube décalés d'autant
+
       - name: Garder le scénario avec la vidéo
         run: |
           cp content/plan.json output/plan.json
