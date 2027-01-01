@@ -39,7 +39,7 @@ Pour chaque vidéo, ${langue} :
 - "hashtags" : 4 à 6, pays et sujet RÉELS de cette vidéo seulement${ar ? " ; un pays du Golfe uniquement s'il est concerné (ordre : السعودية, عمان, الكويت, الإمارات)" : ""} ; jamais de tendance hors sujet.
 - "mots_cles" : 10 à 15 expressions de recherche (ce que le public tape sur YouTube), sans #.
 ${R.reportages.length ? `- reportages seulement : "miniature" = 2 à 4 mots CHOC pour la miniature, qui COMPLÈTENT le titre (ne le répètent pas).` : ""}
-Règles de la chaîne : ${ar ? "jamais d'attaque contre la personne des souverains, l'islam est protégé, critiques toujours attribuées (selon…)" : "jamais « nous / on » pour la France ; critiques attribuées (selon…)"}.
+Règles de la chaîne : ${ar ? "aucun sujet ni aucun dirigeant épargné ; une info pas confirmée est attribuée (selon…)" : "jamais « nous / on » pour la France ; critiques attribuées (selon…)"}.
 Réponds : {"videos": [{"id": "…", "titre": "…", "description": "…", "hashtags": ["#…"], "mots_cles": ["…"], "miniature": "…"}]}`;
 
 const LAT = /[A-Za-z]{3,}/;

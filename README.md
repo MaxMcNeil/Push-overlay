@@ -85,8 +85,8 @@ cité que s'il est vrai, vérifié et sourcé. Dans OBS, les sources doivent s'a
 ## 📝 Sujets du jour Golfe (`sujets-golfe.yml`, lancement manuel)
 
 Écrit 3 textes **arabes** à lire (4 à 7 min), sans aucune lettre latine (noms de sites et de médias écrits en arabe),
-priorité Arabie saoudite > Oman > Koweït > Émirats, uniquement des nouvelles négatives, attribuées (« بحسب… »), jamais
-contre la personne des souverains, islam protégé. Résultat : release **sujets-golfe** (`sujet-N.txt` : texte à lire en
+priorité Arabie saoudite > Oman > Koweït > Émirats, uniquement des nouvelles négatives, attribuées (« بحسب… »), sans
+sujet interdit ni dirigeant épargné (01/01/2027 : `scripts/lib/sans-tabou.mjs`). Résultat : release **sujets-golfe** (`sujet-N.txt` : texte à lire en
 haut, résumé français et sources sous « NE PAS LIRE »). Tu lis, tu enregistres ta voix, tu la déposes dans **Faceless
 live arabic**. Si les IA gratuites sont saturées (quota Gemini du jour), relance le lendemain.
 
