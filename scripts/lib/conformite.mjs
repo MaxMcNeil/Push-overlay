@@ -11,7 +11,8 @@ const INVITE = new RegExp(
   "اشتركوا|اشترك\\s+في\\s+القناة|فعّ?لوا\\s+الجرس|اكتبوا\\s+في\\s+التعليقات|ضعوا\\s+(?:لايك|إعجاب)|علّ?قوا)", "u");
 const INVITE_I = new RegExp(INVITE.source.replaceAll(MAJ, "(?!)"), "iu");      // insensible à la casse (sauf les mots en MAJUSCULES)
 const ARRIVE = /(pour\s+ceux\s+qui\s+(viennent\s+d['’]arriver|arrivent|nous\s+rejoignent|vous\s+rejoignent)|vous\s+arrivez\s*\?|vous\s+venez\s+d['’]arriver|je\s+le\s+redis\s+pour\s+ceux|لمن\s+(وصل|انضم)\s+(للتو|الآن))/iu;
-const PHRASES = /[^.!?…؟]+(?:[.!?…؟]+[»”"]?|$)/gsu;
+// un point DANS un nombre (49.3), un site (lemonde.fr) ou un sigle (U.S.A) ne finit pas une phrase (01/01/2027 : « 49. 3 » au prompteur)
+const PHRASES = /(?:[^.!?…؟]|(?<=\d)\.(?=\d)|(?<=[\p{L}\p{N}])\.(?=\p{Ll})|(?<=(?<!\p{L})\p{Lu})\.(?=\p{Lu}))+(?:[.!?…؟]+[»”"]?|$)/gsu;
 const trouve = (p) => { const a = INVITE.exec(p), b = INVITE_I.exec(p); if (!a) return b; if (!b) return a; return a.index <= b.index ? a : b; };
 
 function phrase(p) {
