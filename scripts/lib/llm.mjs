@@ -10,6 +10,7 @@
 // ou refusée (400/403, et confirmée invalide par une vérification chez Google) est mise de côté et on passe à la suivante, sans longues pauses inutiles.
 // Les clés n'apparaissent jamais dans les logs (seulement « clé 2/5 »).
 
+import { SANS_TABOU, SANS_FILTRE } from "./sans-tabou.mjs";
 import { appendFileSync } from "fs";
 import { installerCompteur } from "./cout-ia.mjs";
 installerCompteur();     // jetons et coût de chaque run, dans le résumé (rien ne change au fonctionnement)
@@ -203,6 +204,7 @@ async function callGemini0(sys, user, ctx = {}) {
             headers: { "content-type": "application/json", "x-goog-api-key": keys[ki] },
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: sys }] },
+              safetySettings: SANS_FILTRE,
               contents: [{ role: "user", parts: [...(ctx.audio ? [ctx.audio] : []), ...(Array.isArray(ctx.parts) ? ctx.parts : []), { text: user }] }],
               generationConfig: { temperature: ctx.temperature ?? 0.7, responseMimeType: ctx.json === false ? "text/plain" : "application/json", maxOutputTokens: bigOut ? 65536 : Math.max(ctx.maxTokens || 8192, Number(process.env.GEMINI_MIN_OUT || 32768)),
                 ...(thinking !== undefined ? { thinkingConfig: { thinkingBudget: thinking } } : {}) },
@@ -271,7 +273,7 @@ async function callGemini0(sys, user, ctx = {}) {
               console.log(`  ${tag} : réponse coupée → demande de la suite seulement (${n}/${MAX_SUITES})`);
               const r2 = await fetch(`${GEMINI_BASE}/v1beta/models/${m}:generateContent`, {
                 method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": keys[ki] },
-                body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] },
+                body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, safetySettings: SANS_FILTRE,
                   contents: [{ role: "user", parts: [...(ctx.audio ? [ctx.audio] : []), ...(Array.isArray(ctx.parts) ? ctx.parts : []), { text: user }] }, { role: "model", parts: [{ text: acc }] }, { role: "user", parts: [{ text: SUITE }] }],
                   generationConfig: { temperature: ctx.temperature ?? 0.7, responseMimeType: "text/plain", maxOutputTokens: 65536,
                     ...(thinking !== undefined ? { thinkingConfig: { thinkingBudget: thinking } } : {}) } }),
@@ -711,7 +713,11 @@ export const callCohere = callCompat("cohere");
 export const callOvh = callCompat("ovh");
 
 /** Liste des fournisseurs configurés, dans l'ordre d'essai. */
+// toute écriture passe par ici : la consigne « zéro tabou » part avec chaque demande, chez tous les fournisseurs
 export function providers() {
+  return fournisseurs().map(([nom, fn]) => [nom, (sys, user, ctx = {}) => fn(`${sys}\n\n${SANS_TABOU}`, user, ctx)]);
+}
+function fournisseurs() {
   if (modePayant()) {
     // une seule « voie » : la clé payante ; si Google la refuse pendant l'appel, les fournisseurs gratuits prennent le relais
     return [["gemini", async (sys, user, ctx = {}) => {
@@ -719,7 +725,7 @@ export function providers() {
       catch (e) {
         if (!payanteMorte) throw e;
         let last = e;
-        for (const [, fn] of providers()) { try { return await fn(sys, user, ctx); } catch (e2) { last = e2; } }
+        for (const [, fn] of fournisseurs()) { try { return await fn(sys, user, ctx); } catch (e2) { last = e2; } }
         throw last;
       }
     }]];

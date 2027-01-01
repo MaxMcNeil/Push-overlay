@@ -84,7 +84,7 @@ const ytRules = (lang) => `RÈGLES DE LA FICHE YOUTUBE (langue : ${pick(L.langNa
 - "hashtags" : 5 à 8 hashtags sans espace, du plus précis au plus général : seulement les pays et le sujet RÉELS (public du Golfe : Arabie
   saoudite, Oman, Koweït, Émirats en premier s'ils sont concernés), jamais de hashtag de tendance sans rapport (TikTok, duo, « explore », défis).
 - "choc" : pour le POST COMMUNAUTÉ publié 1 h avant le direct (même langue que le titre) : UNE question choc qui dérange (8 à 16 mots),
-  fidèle à ce qui est DIT ; jamais d'attaque contre la personne d'un souverain ni contre l'islam ; jamais « likez / partagez ».
+  fidèle à ce qui est DIT, sans rien adoucir ; jamais « likez / partagez ».
 - "teaser" : UN fait marquant et peu connu tiré de ce qui est DIT (1 phrase, 25 mots max, avec un chiffre ou une date s'il y en a un) :
   la valeur ajoutée qui donne envie de venir.`;
 const cleanMulti = (s, max) => String(s ?? "").replace(EMOJI, "").replace(/<[^>\n]{0,40}>/g, "").replace(/[<>`]/g, "").replace(/\r/g, "").split("\n").map((l) => l.replace(/[\u0000-\u001F\u007F]/g, " ").replace(/[ \t]+/g, " ").trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, max);

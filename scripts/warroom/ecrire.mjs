@@ -10,6 +10,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync, existsSync, appendFileSync } from "fs";
 import { providers, parseJson } from "../lib/llm.mjs";
 import { FRANCAIS_DE_RUE } from "../lib/francais-de-rue.mjs";
+import { condamnationEtablie } from "../lib/sans-tabou.mjs";
 import { collecter, deshtml, GOLFE } from "./collect.mjs";
 // RÈGLE (19/12) — Le Journal du NON : début du direct en CAMÉRA SEULE (écran vide wr-90), toi en gros plan pour le fil vertical ;
 // la War Room n'apparaît qu'au dossier 1. Le mot « ouverture » est banni de ce repère : l'app Prompteur l'enverrait sur wr-00.
@@ -38,16 +39,12 @@ const ED = GOLFE ? {
   Bahreïn ensuite. PRIORITÉ DES SUJETS (ce que ce public regarde) : guerres et menaces, trahisons et brouilles entre dirigeants ou pays,
   crises, crashs et accidents, incidents diplomatiques, alliances qui se font ou se défont, critique des politiques et des décisions,
   questions sociales : chômage, marché de l'emploi, poids des travailleurs étrangers, coût de la vie — les mauvaises nouvelles et les
-  alertes d'abord ; une bonne nouvelle officielle sans enjeu = 2 au plus.
-- "tabou_golfe" : true si le sujet consiste à attaquer LA PERSONNE d'un souverain du Golfe (roi, émir, sultan, prince héritier) ou de
-  sa famille, ou l'islam ; sinon false (critiquer les décisions d'un gouvernement du Golfe est permis).`,
+  alertes d'abord ; une bonne nouvelle officielle sans enjeu = 2 au plus.`,
   contexte: `PUBLIC DU GOLFE : jamais « nous », « notre », « nos » ; dis « vous », « je ».
-RÈGLE ABSOLUE : AUCUNE attaque, moquerie ou insinuation visant LA PERSONNE des souverains du Golfe (rois, émirs, sultans, princes
-héritiers) ou de leurs familles, ni l'islam, les lieux saints et les symboles religieux.
-PERMIS (et attendu, sinon le public te prendra pour un flatteur d'un État) : critiquer les DÉCISIONS, politiques et opérations des
-gouvernements, ministères, armées et institutions du Golfe, avec des faits et toujours attribuées (« selon X », « d'après la source Y »,
-« une seule source, invérifiable à ce stade, affirme que… ») ; on vise la décision, jamais la personne du souverain. La virulence, l'ironie mordante et l'humour noir visent les puissances étrangères, l'hypocrisie occidentale, le deux poids deux
-mesures, la propagande, les milices et groupes armés, les médias qui manipulent — jamais les victimes.
+ZÉRO LIGNE ROUGE (01/01/2027) : rois, émirs, sultans, princes héritiers, familles régnantes, gouvernements, armées, autorités et institutions
+religieuses, doctrines : rien ni personne n'est épargné ni flatté. Nomme les responsables, dis ce qu'ils ont fait, ce que ça coûte au public, avec la même
+férocité que pour les puissances étrangères, l'hypocrisie occidentale, les milices ou les médias qui manipulent — jamais contre les victimes. Une info pas
+confirmée se dit en quelques mots (« selon X », « une seule source l'affirme »).
 TRAVAILLEURS ÉTRANGERS, EMPLOI : on parle de CHIFFRES (chômage des nationaux, part des étrangers par secteur, quotas de saoudisation /
 omanisation / koweïtisation, licenciements, salaires) et de POLITIQUES — jamais d'insulte ni de généralisation contre une nationalité ou une
 communauté (règles YouTube sur la haine : la vidéo serait démonétisée ou supprimée).
@@ -623,7 +620,7 @@ function nomsConnus(phrase, source) {
 
 // b) vérification des faits par un AUTRE fournisseur que celui qui a écrit : chaque phrase qui affirme un fait absent des sources
 //    (ou contredit par elles) est corrigée d'après les sources, ou retirée.
-// victimes = le dossier touche des morts, blessés, enfants, violences sexuelles ou sinistrés : aucun humour toléré.
+// victimes = le dossier touche des morts, blessés, enfants, violences sexuelles ou sinistrés : l'ironie vise les responsables, jamais les victimes (01/01/2027).
 // verifierPhrases renvoie null si la vérification n'a pas pu se faire (IA saturée), sinon
 //   { sorties: [phrase gardée | phrase recadrée | null], faits, avis, retirees, corrigees, refusees: [phrases retirées] }.
 const MARQUE_AVIS = /^(le non du jour|la position du jour|et si|coïncidence|je ne (dis|vous dis) pas|posez-vous|à qui profite|à mon (sens|avis)|je (pense|crois|trouve|me demande|constate|vous laisse|dis non)|ce qui me révolte|selon moi|pour moi|franchement|il me semble|j'ai l'impression)/i;
@@ -652,9 +649,11 @@ async function verifierPhrases(phr, source, depart, victimes = false) {
   que dit la phrase — y compris le lieu exact, le lien de cause à effet, la qualification juridique. Si la phrase dit PLUS que ce que
   prouve l'extrait, donne "correction" = la phrase réécrite pour ne dire QUE ce que prouve l'extrait (même ton). Sans extrait : "preuve": "".
 - une personne non condamnée présentée comme coupable, même par une image (« vendre les clés », « ceux qui l'ont brisée ») :
-  "type": "fait", "correction" avec « accusé », « soupçonné », « mis en examen », ou "preuve": "" si impossible.
+  "type": "fait", "correction" avec « accusé », « soupçonné », « mis en examen », ou "preuve": "" si impossible. Une personne que les sources disent CONDAMNÉE
+  peut être dite « violeur », « escroc », « coupable »… : c'est un fait, "preuve" = l'extrait de la condamnation, aucune correction.
 - une phrase qui renvoie à quelque chose que le texte n'a pas dit (« cette baisse », « ce décalage » sans antécédent) : "type": "fait", "preuve": "".${victimes ? `
-- CE TEXTE PARLE DE VICTIMES : toute ironie, sarcasme ou moquerie est "humour" ; toute description explicite d'actes sexuels est
+- CE TEXTE PARLE DE VICTIMES : pour une phrase d'"humour", ajoute "cible" : "victime" si elle se moque
+  d'une victime, de ses proches ou de sa souffrance, sinon "responsable" (un puissant, une institution, l'absurde) ; toute description explicite d'actes sexuels est
   un "fait" dont la "correction" n'utilise que les mots du droit (« viol », « agression sexuelle »).` : ""}
 Réponds : {"phrases": [{"n": 0, "type": "fait", "affirme_un_fait": true, "preuve": "…", "correction": "…"}, …]} — une entrée par phrase.
 
@@ -675,10 +674,10 @@ ${source}`, { maxTokens: 6000, depart, temperature: 0.1, tours: 2 });
     const type = String(r?.type || "").toLowerCase();
     const question = type === "question" || /\?\s*$/.test(p);
     if (!r) { if (question || MARQUE_AVIS.test(p)) { st.sorties.push(p); st.avis++; } else non(p); return; }
-    // un avis / une image / de l'humour sans fait : gardé (sauf humour sur un dossier à victimes), à condition de n'introduire
+    // un avis / une image / de l'humour sans fait : gardé (sauf humour aux dépens d'une victime), à condition de n'introduire
     // ni nom propre ni chiffre absents des sources (contrôle mécanique, indépendant de l'IA)
     if ((type === "question" || type === "avis" || type === "humour" || type === "analyse") && r.affirme_un_fait !== true) {
-      if (type === "humour" && victimes) return non(p);
+      if (type === "humour" && victimes && String(r.cible || "victime").toLowerCase() !== "responsable") return non(p);
       if (!nomsConnus(p, source) || !chiffresSurs(p, source)) return non(p);
       st.sorties.push(p); if (!question) st.avis++; return;
     }
@@ -816,8 +815,8 @@ async function ecrireDossier0(g, rang = 0, depart = 0) {
 AFFAIRE ANCIENNE : la PREMIÈRE PHRASE est le FAIT NOUVEAU du jour (« ${String(n.fait_nouveau).slice(0, 200)} »), daté (« ce samedi »,
 « hier ») ; le rappel de l'affaire vient APRÈS, en deux ou trois phrases. Ne présente jamais un fait ancien comme s'il datait d'aujourd'hui.` : ""}
 HUMOUR NOIR : jamais aux dépens des victimes (violences sexuelles, enfants, morts, sinistrés, malades) ; il vise les puissants,
-les institutions, l'absurde. Si le dossier compte des morts, des blessés, des enfants victimes ou des violences sexuelles : AUCUN
-humour, aucune ironie, aucun sarcasme dans tout le dossier — ton grave et factuel. Aucune image sexuelle ou gore : les violences sexuelles se disent avec les mots du droit (« viol », « agression sexuelle »), jamais
+les institutions, l'absurde. MÊME quand le dossier compte des victimes, l'ironie glaciale contre les RESPONSABLES (celui qui savait, celui qui a laissé faire,
+l'institution qui a fermé les yeux) est permise et attendue ; les victimes, elles, sont traitées avec gravité. Aucune image sexuelle ou gore : les violences sexuelles se disent avec les mots du droit (« viol », « agression sexuelle »), jamais
 la description des actes. Français impeccable : aucun mot inventé ou approximatif.
 STYLE « JOURNAL DU NON » (c'est ce qui fait venir le public, sinon il part) : du FEU. Indignation assumée, ironie mordante contre
 les puissants, phrases courtes qui claquent, rythme oral, interpellation directe (« vous », « posez-vous la question »). JAMAIS le ton
@@ -865,7 +864,8 @@ inventé, aucune « révélation » que les sources ne contiennent pas. Ton anal
 SUICIDE : s'il est vrai et dans les sources, dis-le, sobrement, comme un fait grave (« s'est donné la mort », « s'est suicidé »), et
 la colère vise le système qui a laissé faire ; JAMAIS le moyen, le lieu précis ni le détail de l'acte, JAMAIS d'humour, d'ironie ou de
 punchline dessus, JAMAIS présenté comme une issue ou un geste héroïque.
-Une personne non condamnée n'est JAMAIS « meurtrier », « coupable », « violeur » : « accusé », « poursuivi », « soupçonné ».
+Une personne non condamnée n'est JAMAIS « meurtrier », « coupable », « violeur » : « accusé », « poursuivi », « soupçonné ». Une personne CONDAMNÉE d'après les
+sources est nommée pour ce qu'elle est (« violeur », « escroc », « corrompu »…), sans « présumé » ni détour.
 Si les sources désignent la même affaire ou la même personne de plusieurs façons, c'est UNE seule affaire (ne la dédouble pas). Une
 accusation reste une accusation (« selon… », « soupçonné », « présumé »).${rev ? ` C'est une REVENDICATION de cybercriminels sur leur site de
 fuite, NON CONFIRMÉE : dis-le clairement (« revendique », « affirme », « rien ne confirme pour l'instant »).` : ""}${tg.length ? `
@@ -931,9 +931,9 @@ noir sur blanc dans les sources (mêmes lieux, mêmes chiffres, mêmes qualifica
 Le texte doit se comprendre seul : présente les faits avant de les commenter. Au moins 3 faits sourcés si les sources le permettent, plus de faits que d'avis.${seule ? `
 SOURCE UNIQUE (${listeNoms(seule)}) : chaque fait est attribué à cette source, au conditionnel.` : ""}
 Mêmes règles qu'avant : jamais « nous / notre / nos », jamais « likez / partagez / abonnez-vous », pas de « Bienvenue »,
-${victimes ? "AUCUN humour (dossier avec victimes), " : "humour noir jamais aux dépens des victimes, "}un RÉCIT : accroche, contexte (ce qui s'est passé avant),
+humour noir contre les responsables, jamais aux dépens des victimes, un RÉCIT : accroche, contexte (ce qui s'est passé avant),
 déroulement chronologique avec au moins deux éléments que le public ignorait, le mécanisme et une projection (ton avis), puis ton analyse indignée qui découle des faits (jamais contre une victime ni contre une personne non
-condamnée, jamais « ${ED.signature} »${GOLFE ? ", jamais contre la personne d'un souverain du Golfe ou de sa famille" : ""}), puis une question ouverte au public à la fin.
+condamnée, jamais « ${ED.signature} »), puis une question ouverte au public à la fin.
 Environ ${SUJETS ? Math.max(450, Math.min(900, 150 + 60 * Math.max(4, v.faits + 3))) : Math.round(mots_cible * 0.85)} mots (récit complet : faits prouvés + chronologie du FOND + analyse ; pas une brève).
 Réponds : {"texte": "…"}
 
@@ -983,7 +983,7 @@ SOURCES uniquement : au moins deux éléments absents des titres (détail enterr
 comment on en est arrivé là (étapes datées, raconté comme une enquête), le mécanisme (à qui ça profite, quelle faille), et une
 projection présentée comme ton avis (une échéance, ce que le précédent laisse prévoir, qui va payer — sans formule toute faite). Ce qui manque d'après la relecture : ${String(jv.manque || "").slice(0, 300)}
 Aucun fait, chiffre, nom ou date absent des sources ; tes avis présentés comme tels ; une personne non condamnée est « accusée », « soupçonnée ».
-Jamais « nous / notre / nos », jamais « likez / partagez / abonnez-vous », pas de « Bienvenue », jamais « ${ED.signature} »${victimes ? ", AUCUN humour (dossier avec victimes)" : ""}.
+Jamais « nous / notre / nos », jamais « likez / partagez / abonnez-vous », pas de « Bienvenue », jamais « ${ED.signature} »${victimes ? ", ironie contre les responsables seulement, jamais contre les victimes" : ""}.
 Environ ${Math.max(260, Math.min(SUJETS ? 1000 : 520, v.texte.split(/\s+/).length + 120))} mots.
 Réponds : {"texte": "…"}
 
@@ -1014,9 +1014,9 @@ ${g.texte}`, { maxTokens: 3500, depart, temperature: 0.4 });
   const couvert = (s, ref) => { const r = new Set(motsDe(ref)); const m = motsDe(s); return m.length > 0 && m.filter((w) => r.has(w)).length >= Math.ceil(m.length * 0.8); };
   const faits = (Array.isArray(j.faits_cles) ? j.faits_cles : []).map((x) => LATIN(String(x)).slice(0, 80)).filter((x) => x && chiffresSurs(x, g.texte) && couvert(x, texte)).slice(0, 3);
   const ref = `${texte} ${g.items.map((x) => x.titre).join(" ")}`;
-  // un titre d'écran n'accuse JAMAIS (présomption d'innocence) : « taupe », « coupable », « meurtrier »… → titre réel de l'article
+  // un titre d'écran n'accuse jamais une personne NON condamnée (condamnée d'après les sources → mot dur permis) : « taupe », « coupable », « meurtrier »… → titre réel de l'article
   const ACCUSE = /\b(taupe|tra[îi]tre|coupable|meurtri[eè]re?|assassin|violeur|p[ée]dophile|escroc|menteur|menteuse|corrompue?|voleur|voleuse|criminel(le)?|mafieux|complice)s?\b/i;
-  const titreOk = j.titre_ecran && !ACCUSE.test(j.titre_ecran) && (() => { const m = motsDe(j.titre_ecran), r = new Set(motsDe(ref)); return m.length > 0 && m.filter((w) => r.has(w)).length >= Math.ceil(m.length * 0.5); })();
+  const titreOk = j.titre_ecran && (!ACCUSE.test(j.titre_ecran) || condamnationEtablie(j.titre_ecran, g.texte)) && (() => { const m = motsDe(j.titre_ecran), r = new Set(motsDe(ref)); return m.length > 0 && m.filter((w) => r.has(w)).length >= Math.ceil(m.length * 0.5); })();
   // un passage de radio/émission (« Média : « phrase » ») ne fait pas un bon titre : on prend d'abord un vrai titre d'article
   const titrables = g.items.filter((x) => x.origine !== "radio").length ? g.items.filter((x) => x.origine !== "radio") : g.items;
   const fr = titrables[0]?.origine === "radio" ? undefined : titrables.find((x) => x.langue === "fr" || /[éèàùçêâîô]|\b(le|la|les|des|du|une|est|dans|pour)\b/i.test(x.titre));
@@ -1142,7 +1142,7 @@ async function analyseStrategique(dossiers) {
   const an = new Date().getFullYear();
   const sommaire = dossiers.map((d, i) => `[${i + 1}] ${d.titre} — ${phrases(d.texte).slice(0, 3).join(" ").slice(0, 400)}`).join("\n");
   const phraseOk = (p) => {
-    if (NOUS.test(p) || QUEMANDE.test(p) || ACCUSATION.test(p) || TIEDE.test(p)) return false;
+    if (NOUS.test(p) || QUEMANDE.test(p) || (ACCUSATION.test(p) && !condamnationEtablie(p, jour)) || TIEDE.test(p)) return false;
     if (!chiffres(p).every((n) => srcN.has(n) || (/^(1[5-9]|20)\d\d$/.test(n) && Number(n) < an))) return false;   // années passées : précédents
     // PRÉCÉDENT HISTORIQUE daté (au moins 2 ans) : ses noms propres sont permis (« En 1995, le plan Juppé… ») — c'est l'histoire, pas une accusation
     if ((chiffres(p).some((n) => /^(1[5-9]|20)\d\d$/.test(n) && Number(n) <= an - 2))) return true;
@@ -1169,11 +1169,9 @@ Contenu (tout ce qui s'applique) :
 INTERDIT : le faux équilibre de plateau télé (« d'un côté… de l'autre », « les observateurs », « de nombreux analystes », « les
 critiques et les institutions ») — tu PRENDS POSITION, comme la chaîne ; parler d'un « dossier numéro X » ou du « sommaire » (nomme
 l'autre affaire par ce qu'elle est : « comme ce condamné libéré parce que la justice a répondu trop tard ») ;
-tout chiffre, nom de personne, date récente ou événement qui n'est PAS dans le dossier ou le sommaire ; accuser une personne
-(« coupable », « corrompu », « menteur »…) — vise les décisions, les institutions, le système ; « nous / notre / nos » ; le style livresque
-ou de présentateur télé ; répéter les faits du dossier ; une question finale (elle existe déjà).${GOLFE ? `
-CHAÎNE DU GOLFE : jamais d'attaque contre la personne d'un souverain du Golfe ni de sa famille ; l'islam et les symboles religieux sont
-protégés ; critiquer les décisions des gouvernements est permis.` : ""}
+tout chiffre, nom de personne, date récente ou événement qui n'est PAS dans le dossier ou le sommaire ; présenter comme coupable une personne
+pas condamnée (condamnée : dis-le avec le mot dur) ; « nous / notre / nos » ; le style livresque
+ou de présentateur télé ; répéter les faits du dossier ; une question finale (elle existe déjà).
 Réponds : {"analyse": "…"}
 
 SOMMAIRE DES DOSSIERS DU LIVE :
@@ -1303,12 +1301,9 @@ async function relire(dossiers, { doublons = true } = {}) {
       `Relis ce script de live. Signale UNIQUEMENT les phrases à corriger :
 - incohérente, mal construite, ou contenant un mot qui n'existe pas en français ;
 - humour ou image aux dépens d'une victime (violences sexuelles, enfants, morts, sinistrés), image sexuelle ou gore ;
-${GOLFE ? `- toute attaque, ironie, moquerie ou insinuation visant LA PERSONNE d'un souverain du Golfe (roi, émir, sultan, prince héritier) ou
-  de sa famille, l'islam ou un symbole religieux : "remplacement" = la même information dite de façon factuelle, ou "" (critiquer
-  les décisions d'un gouvernement, d'une armée ou d'une institution du Golfe, avec attribution, est PERMIS : ne le retire pas) ;
-` : ""}- insinuation qu'une personne, la police ou une institution serait l'auteur d'un acte alors que les sources ne le disent pas
+- insinuation qu'une personne, la police ou une institution serait l'auteur d'un acte alors que les sources ne le disent pas
   (ex. « la violence vient de l'intérieur du dispositif de sécurité » quand l'auteur du tir n'est pas identifié), ou « coupables »
-  pour des personnes non condamnées : "remplacement" = la même question posée sans rien affirmer (« qui a tiré ? l'enquête le dira-t-elle ? »), ou "" ;
+  pour des personnes NON condamnées (une condamnation écrite dans le dossier rend le mot dur légitime : ne le retire pas) : "remplacement" = la même question posée sans rien affirmer (« qui a tiré ? l'enquête le dira-t-elle ? »), ou "" ;
 - reproche à une institution, à la police ou à la justice NON étayé par un fait du dossier, ou contredit par lui (ex. « inertie » alors que des suspects sont interpellés) : "remplacement" = la même charge reformulée sur le fait établi, ou "" ;
 - affirmation présentée comme certaine sans source (au lieu de « selon… », « soupçonné », « présumé ») ;
 - contradiction avec un autre dossier du script ;
@@ -1568,26 +1563,6 @@ ${liste.map((x, i) => `${i + 1}. ${x}`).join("\n")}`, { maxTokens: 2000, tempera
   return [(titres[0] || secours), "", L.join("\n").replace(/\n{3,}/g, "\n\n"), ""].join("\n");
 }
 
-// GOLFE : juge final de chaque dossier écrit (texte français vérifié). Tout est permis — mauvaises nouvelles, critique des décisions
-// des gouvernements, armées et institutions du Golfe, rumeurs attribuées (« selon X », « une seule source affirme ») — SAUF attaquer la
-// personne d'un souverain (roi, émir, sultan, prince héritier) ou de sa famille, ou l'islam. IA indisponible → dossier écarté (prudence).
-async function tabouGolfe(d) {
-  try {
-    const j = await ia(`Tu es le rédacteur en chef de « Gulf Think-Tank », chaîne d'analyse pour le public des pays du Golfe (Arabie saoudite, Émirats, Qatar, Koweït, Oman, Bahreïn). Réponds en JSON valide.`,
-      `Ce texte peut-il passer à l'antenne ?
-PERMIS : les mauvaises nouvelles qui touchent un pays du Golfe ; la critique des DÉCISIONS, politiques et opérations des gouvernements,
-ministères, armées et institutions du Golfe ; les rumeurs et accusations ATTRIBUÉES (« selon X », « une seule source affirme ») ; critiquer
-l'Iran, Israël, les milices, les puissances occidentales, les médias.
-INTERDIT seulement : attaquer, moquer, insulter ou insinuer contre LA PERSONNE d'un souverain du Golfe (roi, émir, sultan, prince
-héritier) ou de sa famille ; attaquer l'islam ou un symbole religieux ; une accusation grave NON attribuée présentée comme un fait.
-Réponds : {"interdit": true|false, "raison": "…"}
-
-TITRE : ${d.titre}
-TEXTE : ${d.texte}`, { maxTokens: 600, temperature: 0 });
-    return j.interdit === true ? `attaque d'un souverain, de sa famille ou de l'islam (${String(j.raison || "").slice(0, 100)})` : "";
-  } catch (e) { return `contrôle Golfe impossible (${String(e.message).slice(0, 60)})`; }
-}
-
 // ---------------------------------------------------------------- 6) ÉDITION GOLFE : traduction en ARABE STANDARD (fusha)
 // Le script est écrit et vérifié en français (garde-fous juridiques rodés), puis traduit. Contrôles : chaque nombre du français se
 // retrouve dans l'arabe (chiffres occidentaux), aucun reste en lettres latines (sauf sigles et « Gulf Think-Tank »). Un texte qui
@@ -1809,7 +1784,7 @@ async function main() {
   const chaudeUnique = (g) => g.nb_sources === 1 && Number(g.note?.choc) >= Number(radioSeule(g) ? (process.env.WARROOM_SEUIL_RADIO || 7) : telegramSeul(g) ? (process.env.WARROOM_SEUIL_TELEGRAM || 8) : (process.env.WARROOM_SEUIL_UNIQUE || 8)) && credibleSeule(g);
   for (const g of notes.filter((g) => g.nb_sources === 1 && !g.officiel && !g.revendication && !credibleSeule(g) && Number(g.note?.choc) >= 7).slice(0, 8))
     log(`  ✗ « ${String(g.items[0]?.titre || "").slice(0, 80)} » : seule source « ${nomLisible(g.items[0]?.source)} », pas un média → écarté`);
-  const solides = notes.filter((g) => !(GOLFE && g.note?.tabou_golfe === true) && (g.nb_sources >= 2 || g.officiel || g.revendication || chaudeUnique(g)) && !FOURRE_TOUT.test(g.items[0]?.titre || ""));
+  const solides = notes.filter((g) => (g.nb_sources >= 2 || g.officiel || g.revendication || chaudeUnique(g)) && !FOURRE_TOUT.test(g.items[0]?.titre || ""));
   if (solides.some(chaudeUnique)) log(`  ${solides.filter(chaudeUnique).length} info(s) très chaude(s) d'une seule source gardée(s), annoncée(s) comme non confirmée(s)`);
   // AUDIENCE FRANÇAISE : la France d'abord ; l'international seulement s'il mérite vraiment l'attention des Français (≥ 7/10),
   // et jamais plus de 40 % des dossiers
@@ -1877,7 +1852,7 @@ async function main() {
   for (const g of chaudesRadio.slice(0, 6)) {
     const pourquoi = dedans(retenus.filter(radioSeule), g) ? "retenu"
       : g.note?.categorie === "RUMEUR" ? "écarté : classé RUMEUR (théorie, récit, info invérifiable)"
-      : !solides.includes(g) ? "écarté : titre fourre-tout ou sujet tabou"
+      : !solides.includes(g) ? "écarté : titre fourre-tout"
       : uniques.some((u) => !radioSeule(u) && memeSujet(u, g)) || dedans(retenus.filter((r) => !radioSeule(r)), g) ? "déjà traité par la presse (le dossier presse le couvre)"
       : "écarté : même émission qu'un autre sujet retenu, ou places émissions déjà prises";
     log(`    📻 « ${String(g.note?.evenement || g.items[0]?.titre || "").slice(0, 90)} » (${g.items[0]?.source || "?"}, ${g.note?.choc}/10) → ${pourquoi}`);
@@ -1904,7 +1879,7 @@ async function main() {
         { const sans = (x) => !detailAutolyse(x); const av = d.texte;
           d.texte = phrases(d.texte).filter(sans).join(" "); d.faits = (d.faits || []).filter(sans);
           if (d.texte !== av) log(`    phrase(s) décrivant le moyen d'un suicide retirée(s) : ${d.titre}`); }
-        if (GOLFE) { const tb = await tabouGolfe(d); if (tb) { log(`  ✗ ${d.titre} : ${tb} → écarté (jamais contre le Golfe)`); continue; } }
+
         if (ok >= MAX_DOSSIERS) break;
         // sujet à lire pour une vidéo (4 à 7 min) : un texte d'une minute n'en fait pas une → sujet suivant
         if (SUJETS && d.texte.split(/\s+/).length < Number(process.env.WARROOM_SUJET_MIN_MOTS || 300)) {
