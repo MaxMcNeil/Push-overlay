@@ -15,7 +15,7 @@ import { collecter, deshtml, GOLFE } from "./collect.mjs";
 // la War Room n'apparaît qu'au dossier 1. Le mot « ouverture » est banni de ce repère : l'app Prompteur l'enverrait sur wr-00.
 const MARQUE_DEBUT_CAMERA = "▶ DOSSIER 90 · caméra seule au début : toi en gros plan, la War Room arrive au dossier 1";
 import { blocDossier } from "./ecrans-dossier.mjs";
-import { choisir as choisirDecoupe, marquer as marquerDecoupe, lignesPrompteur, sansMarques } from "./decoupe.mjs";
+import { renforcer as renforcerPassages, choisir as choisirDecoupe, marquer as marquerDecoupe, lignesPrompteur, sansMarques } from "./decoupe.mjs";
 import { preparerSondages, ligneSondage } from "./sondages.mjs";
 import { nettoyer as conforme } from "../lib/conformite.mjs";
 import { feuilleDeRoute, verifier as controleCharte } from "../lib/charte.mjs";
@@ -2019,9 +2019,18 @@ async function main() {
   });
   // LE LIVE PENSÉ POUR ÊTRE RECOUPÉ : passages 🎬 SHORT et 📼 VIDÉO marqués au prompteur (à lire mot pour mot) + decoupe.json
   let DECOUPE = { shorts: [], videos: [] };
+  // 🔥 Shorts, débuts de vidéos et ouvertures de dossiers : notés, réécrits s'ils sont mous, jugés fidèles ; échec → textes d'avant remis
+  const passagesForts = async (choixD) => {
+    const sauve = ordre.map((d) => d.texte), c0 = JSON.stringify(choixD);
+    try { await renforcerPassages(ordre, choixD, { ia, golfe: GOLFE, sujets: SUJETS, log }); }
+    catch (e) { log(`  passages forts ignorés (${String(e.message).slice(0, 80)})`); ordre.forEach((d, i) => { d.texte = sauve[i]; }); if (choixD) Object.assign(choixD, JSON.parse(c0)); }
+  };
+  if (SUJETS && reste() > 4 * 60e3) await passagesForts(null);
   if (!SUJETS) try {
     // une info d'une SEULE source n'est jamais découpée (un Short qui dit « personne ne le confirme » ne marche pas, et circule seul)
-    DECOUPE = marquerDecoupe(ordre, await choisirDecoupe(ordre.map((d) => ({ titre: d.titre, texte: d.unique ? "" : d.texte })), { ia, golfe: GOLFE, chaine: ED.chaine, log }));
+    const choixD = await choisirDecoupe(ordre.map((d) => ({ titre: d.titre, texte: d.unique ? "" : d.texte })), { ia, golfe: GOLFE, chaine: ED.chaine, log });
+    if (reste() > 4 * 60e3) await passagesForts(choixD);
+    DECOUPE = marquerDecoupe(ordre, choixD);
     log(`Découpage préparé : ${DECOUPE.shorts.length} short(s), ${DECOUPE.videos.length} vidéo(s) marqués au prompteur`);
   } catch (e) { log(`  découpage Shorts/vidéos impossible (${String(e.message).slice(0, 80)}) → live sans passages marqués`); }
   // 📊 SONDAGES (26/12/2026) : une ligne « ▶ 📊 » au début de chaque dossier → l'appli Prompteur publie le vrai sondage YouTube

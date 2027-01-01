@@ -12,6 +12,7 @@
 // Robustesse : IA indisponible / réponse invalide / passage introuvable → rien n'est marqué (le live reste exactement le même).
 // WARROOM_DECOUPE=0 : désactivé.
 
+import { ameliorer, actif as passagesActifs, REGLE as REGLE_PASSAGES } from "../lib/passages.mjs";
 export const ACTIF = String(process.env.WARROOM_DECOUPE ?? "1").trim() !== "0";
 const SEP = /(?<=[.!?…؟])\s+/;
 const mots = (t) => String(t || "").split(/\s+/).filter(Boolean).length;
@@ -46,7 +47,8 @@ ${liste}
    de plus de 5 minutes (≈ 700 mots), et jamais deux vidéos dans des dossiers voisins.
    "fin" : 1 ou 2 phrases ${langue} qui referment le sujet comme une fin de reportage (bilan + question ouverte au public), SANS fait
    nouveau, sans « likez / abonnez-vous », sans « ce live », sans « nous ».
-3) Pour chaque Short et chaque vidéo : "titre" (provocateur et original, 70 caractères max, ${langue}), "description" (2 phrases,
+${REGLE_PASSAGES}
+3) Pour chaque Short et chaque vidéo : "titre" (strictement vrai d'après le script : « imposable en totalité » n'est pas « taxé à 100 % » ; provocateur et original, 70 caractères max, ${langue}), "description" (2 phrases,
    ${langue}), "hashtags" (4 à 6, et pour un Short le titre est une question ou une analyse : pays et sujet RÉELS DU PASSAGE seulement, jamais de tendance hors sujet${golfe ? " ; un pays du Golfe UNIQUEMENT s'il est concerné par ce passage (jamais pour un sujet européen, ukrainien…), et alors dans l'ordre Arabie saoudite, Oman, Koweït, Émirats" : ""}),
    "tags" (8 à 12 mots-clés de recherche, sans #).
 Réponds : {"shorts": [{"dossier": n, "de": k, "a": k, "debut_autonome": "" , "titre": "…", "description": "…", "hashtags": ["#…"], "tags": ["…"]}],
@@ -108,6 +110,59 @@ const meta = (x, d) => ({
     .filter((h) => pertinent(h, d)).filter((h) => !/^#(تيك_?توك|دويتو|اكسبلور|explore|ترند|trend|fyp|foryou|viral|tiktok|ال?شعب_?الصيني_?ماله_?حل)$/i.test(h)).slice(0, 6),
   tags: (Array.isArray(x.tags) ? x.tags : []).map((t) => String(t).replace(/^#/, "").trim()).filter(Boolean).slice(0, 12),
 });
+
+/** PASSAGES FORTS : Shorts, débuts de vidéos et ouvertures de dossiers notés, réécrits s'ils sont mous, jugés fidèles (voir lib/passages.mjs).
+ *  Modifie ordre[d].texte et choix sur place ; rien ne change si l'IA manque ou si la réécriture n'est pas fidèle ET meilleure. */
+export async function renforcer(ordre, choix, { ia, golfe, sujets = false, log = () => {} }) {
+  if (!passagesActifs()) return 0;
+  const source = ordre.map((d) => `« ${d.titre} »\n${d.texte}`).join("\n\n");
+  const S = new Map((choix?.shorts || []).map((x) => [x.d, x])), V = new Map((choix?.videos || []).map((x) => [x.d, x]));
+  const P = new Map(), plan = new Map(), items = [];
+  const tete = (ph, m, k0, stop) => { let n = 0, k = 0; while (k < stop && (n < m || k < k0)) n += mots(ph[k++]); return k; };
+  const j = (ph, a, b) => ph.slice(a, b).join(" ").trim();
+  ordre.forEach((dos, d) => {
+    if (dos.unique) return;                                   // info d'une seule source : sa formule de prudence ouvre le dossier, on n'y touche pas
+    const ph = phrasesDe(dos.texte), s = S.get(d), v = V.get(d);
+    if (ph.length < 3) return;
+    P.set(d, ph);
+    let stop = ph.length;
+    if (s) {
+      if (s.debut) { ph[s.de] = s.debut; s.debut = ""; }
+      stop = s.de;
+      items.push({ id: `SHORT-${d + 1}`, type: "short", texte: j(ph, s.de, s.a + 1), titre: s.meta.titre, avant: j(ph, 0, s.de), apres: j(ph, s.a + 1, ph.length), lieu: dos.titre });
+    }
+    const long = v || sujets;                                 // « sujets à lire » : chaque sujet est une vidéo à lui seul
+    const k = long ? tete(ph, 200, 3, Math.min(stop, ph.length - 3)) : tete(ph, 35, 2, Math.min(stop, ph.length - 2));
+    if (k < (long ? 2 : 1) || (!v && s && k < 2)) return;
+    plan.set(d, k);
+    items.push({ id: `${v ? "VIDEO" : "DOSSIER"}-${d + 1}`, type: long ? "video" : "dossier", texte: j(ph, 0, k), apres: j(ph, k, ph.length), lieu: dos.titre,
+      ...(v ? { titre: v.meta.titre, fin: v.fin, phrases: ph.map((p, q) => [q, p]).filter(([q]) => q >= k && !(s && q >= s.de && q <= s.a)) } : { avant: !sujets && d ? ordre[d - 1].texte : "" }) });
+  });
+  const R = await ameliorer(items, golfe ? "en ARABE parlé très simple, sans lettre latine" : "en français parlé", source,
+    (sys, user) => ia(sys, user, { maxTokens: 14000, temperature: 0.5, tours: 1 }), log);
+  const unpeu = (t) => String(t).replace(/\s+/g, " ").trim();
+  for (const [d, ph0] of P) {
+    let ph = ph0; const s = S.get(d), v = V.get(d);
+    const xs = R.get(`SHORT-${d + 1}`), xo = R.get(`VIDEO-${d + 1}`) || R.get(`DOSSIER-${d + 1}`);
+    if (xo) for (const [k, t] of Object.entries(xo.retouches || {})) ph[k] = t;
+    if (s && xs) {
+      const n = mots(xs.texte);
+      if (n >= 50 && n <= 140) {
+        const neuf = phrasesDe(unpeu(xs.texte));
+        ph = [...ph.slice(0, s.de), ...neuf, ...ph.slice(s.a + 1)]; s.a = s.de + neuf.length - 1;
+        s.meta.titre = (xs.titre || s.meta.titre).slice(0, 100);
+      }
+    }
+    if (xo) {
+      const k = plan.get(d), neuf = phrasesDe(unpeu(xo.texte));
+      ph = [...neuf, ...ph.slice(k)];
+      if (s) { s.de += neuf.length - k; s.a += neuf.length - k; }
+      if (v) { v.fin = xo.fin || v.fin; v.meta.titre = (xo.titre || v.meta.titre).slice(0, 100); }
+    }
+    ordre[d].texte = ph.join(" ");
+  }
+  return R.size;
+}
 
 /** Pose les sentinelles dans les textes des dossiers (avant le découpage en écrans). Renvoie la liste à écrire dans decoupe.json. */
 export function marquer(ordre, choix) {
