@@ -309,6 +309,35 @@ function heuristicSujet() {
   return buildSujet({ titre: "", start: best.a, end: best.b, force: 7, fil, accroche: null });
 }
 
+// VIDÉO DÉJÀ COURTE (01/01/2027 : 35 s montées dans YouCut → « aucun sujet exploitable », échec). Elle est déjà un Short : on la garde
+// ENTIÈRE, dans l'ordre, sans chercher d'accroche ni de passages à recoller. Un vrai blanc au début ou à la fin est retiré.
+const PAROLE = S.at(-1).t1 - S[0].t0;
+const COURTE = Math.max(DUR, PAROLE) <= SUJ.hi + 8;
+function entiere() {
+  const m = mk(0, S.length - 1, "vidéo entière", 8);
+  if (S[0].t0 <= 1.5) m.debut = 0;
+  if (DUR - S.at(-1).t1 <= 2) m.fin = DUR;
+  m.entier = true;
+  return { titre: "", resume: "", force: 8, s0: 0, e0: S.length - 1, moments: [m], total: m.d };
+}
+// DERNIER RECOURS, toutes durées : une suite de phrases d'un seul tenant (donc compréhensible), la plus forte, dans le meilleur sujet vu par l'IA
+// s'il y en a un. Une vidéo avec de la parole donne TOUJOURS un Short.
+function dUnSeulTenant(a0 = 0, b0 = S.length - 1, infos = {}) {
+  let best = null;
+  for (let a = a0; a <= b0; a++) {
+    if (a > a0 && BAD_START.test(S[a].text)) continue;
+    for (let b = a; b <= b0 && S[b].t1 - S[a].t0 <= SUJ.hi; b++) {
+      const d = S[b].t1 - S[a].t0;
+      const sc = (d >= SUJ.lo ? 100 : d) + heurScore(a, b) + (ENDS.test(S[b].text) ? 1 : 0) + Math.min(d, SUJ.target) / SUJ.target;
+      if (!best || sc > best.sc) best = { a, b, sc };
+    }
+  }
+  if (!best) best = { a: a0, b: a0 };                       // une seule phrase interminable : coupée à la durée d'un Short
+  const m = mk(best.a, best.b, "passage entier", Number(infos.force) || 7);
+  if (m.d > SUJ.hi + 6) { m.t1 = m.t0 + SUJ.hi; m.d = SUJ.hi; }
+  return { titre: str(infos.titre, 80), resume: str(infos.resume, 160), force: Number(infos.force) || 7, s0: a0, e0: b0, moments: [m], total: m.d };
+}
+
 // ---------- rédacteur en chef : relit les montages, écarte ce qui ne tient pas seul, écrit titre/description/tags ----------
 function editorSys() {
   return [
@@ -335,21 +364,32 @@ async function editor(fn, shorts) {
 // ---------- main ----------
 let moms = [], engine = "mesure", edFn = null;
 let shorts = [];
-if (MODE === "sujet") {
-  let suj = [];
-  for (const [name, fn] of providers()) {
+if (MODE === "sujet" || COURTE) {
+  let suj = [], vus = [];
+  if (COURTE) {
+    console.log(`Vidéo déjà courte (${Math.round(DUR || PAROLE)} s) : gardée ENTIÈRE, un seul Short.`);
+    suj = [entiere()];
+    const p = providers()[0];                               // l'IA n'écrit que le titre et la description
+    if (p) [engine, edFn] = p;
+  }
+  for (const [name, fn] of COURTE ? [] : providers()) {
     if (leftMs() < 90000) break;
     try {
       const raw = await aiSujets(name, fn);
       suj = raw.map(buildSujet).filter(Boolean);
+      if (!vus.length) vus = raw;
       console.log(`  ${raw.length} sujet(s) trouvé(s), ${suj.length} montable(s) en short compréhensible :`);
       for (const x of raw) console.log(`    [${x.force ?? "?"}] ${str(x.titre, 70)} (phrases ${x.start}→${x.end})${suj.some((y) => y.titre === str(x.titre, 80)) ? "" : " — écarté (montage incomplet, trop court ou trop long)"}`);
       if (suj.length) { engine = name; edFn = fn; break; }
+      // sujets trouvés mais trop courts pour être remontés : le plus fort, gardé d'un seul tenant
+      const v = vus.map((x) => ({ x, r: rng([x.start, x.end]) })).filter((x) => x.r).sort((p, q) => (Number(q.x.force) || 0) - (Number(p.x.force) || 0))[0];
+      if (v) { suj = [dUnSeulTenant(v.r[0], v.r[1], v.x)]; if (suj[0].total < SUJ.lo) suj = [dUnSeulTenant(0, S.length - 1, v.x)]; engine = name; edFn = fn;
+        console.log(`  → « ${suj[0].titre} » gardé d'un seul tenant (${Math.round(suj[0].total)} s)`); break; }
       throw new Error("aucun sujet montable");
     } catch (e) { console.log(`${name} : ${e.message} — essai suivant.`); ERRORS.push(`${name} : ${e.message}`.slice(0, 300)); }
   }
   if (!suj.length) { console.log("⚠ Aucune IA : un seul short, sur le passage le plus intense de la vidéo (moments dans l'ordre)."); const h = heuristicSujet(); if (h) suj = [h]; }
-  if (!suj.length) { console.error("Aucun sujet exploitable dans cette vidéo."); process.exit(1); }
+  if (!suj.length) suj = [dUnSeulTenant()];                 // jamais d'échec : la parole la plus forte, d'un seul tenant
   suj.sort((x, y) => y.force - x.force || y.total - x.total);
   const picked = [suj[0]];
   const second = suj.slice(1).find((x) => x.force >= 8 && x.force >= suj[0].force - 1 && (x.e0 < suj[0].s0 || x.s0 > suj[0].e0));
@@ -358,7 +398,7 @@ if (MODE === "sujet") {
   shorts = picked.map((x, k) => ({ id: String(k + 1).padStart(2, "0"), label: "sujet", lo: SUJ.lo, hi: SUJ.hi, target: SUJ.target, momentMax: SUJ.passMax,
     maxMoments: 8, moments: x.moments, sujet: x.titre, hook: "", description: x.resume }));
 }
-for (const [name, fn] of MODE === "sujet" ? [] : providers()) {
+for (const [name, fn] of shorts.length ? [] : providers()) {
   if (leftMs() < 90000) break;
   try {
     moms = toMoments(await aiMoments(name, fn), "ia");
@@ -367,13 +407,13 @@ for (const [name, fn] of MODE === "sujet" ? [] : providers()) {
     throw new Error("trop peu de moments exploitables");
   } catch (e) { console.log(`${name} : ${e.message} — essai suivant.`); ERRORS.push(`${name} : ${e.message}`.slice(0, 300)); }
 }
-if (MODE !== "sujet") {
+if (!shorts.length) {
   if (engine === "mesure") { console.log("⚠ Aucune IA : moments choisis par l'intensité mesurée (volume, débit, ponctuation)."); moms = heuristicMoments(); }
-  if (!moms.length) { console.error("Aucun moment intense exploitable dans cette vidéo."); process.exit(1); }
   for (const V of VARIANTS) {
     const m = assemble(moms, V, shorts[0]?.moments || []);
     if (m.length) shorts.push({ ...V, moments: m });
   }
+  if (!shorts.length) { const s = dUnSeulTenant(); shorts = [{ ...VARIANTS[0], moments: s.moments }]; }   // jamais d'échec
 }
 if (edFn && leftMs() > 45000) {
   try {
@@ -422,7 +462,7 @@ function tailEnd(b, end0) {
   return +Math.max(end0, end).toFixed(3);
 }
 const clips = shorts.filter((s) => s.moments.length).map((s) => {
-  const segments = s.moments.map((m) => ({ ...cutBounds(m.t0, m.t1), type: m.type, resume: m.resume, intensity: +m.intensity.toFixed(1), text: textOf(m.a, m.b).slice(0, 600) }));
+  const segments = s.moments.map((m) => ({ ...cutBounds(m.t0, m.t1), ...(m.debut !== undefined ? { start: m.debut } : {}), ...(m.fin !== undefined ? { end: +m.fin.toFixed(3) } : {}), ...(m.entier ? { entier: true } : {}), type: m.type, resume: m.resume, intensity: +m.intensity.toFixed(1), text: textOf(m.a, m.b).slice(0, 600) }));
   const duration = +segments.reduce((n, g) => n + g.end - g.start, 0).toFixed(2);
   // ÉCRAN DE FIN : la suite réelle de ta dernière phrase (≈ 4,6 s) passe dans une carte pendant l'appel à s'abonner,
   // le point culminant reste donc entier, plein écran
@@ -431,7 +471,7 @@ const clips = shorts.filter((s) => s.moments.length).map((s) => {
   if (OUTRO_TAIL > 0) { last.end = tailEnd(s.moments.at(-1).b, last.end); last.outro = true; }
   return { id: s.id, label: s.label, formule: "best", loop: false, outro_tail: OUTRO_TAIL > 0 ? +(last.end - s.moments.at(-1).t1).toFixed(2) : 0, segments, start: segments[0].start, end: segments[0].end, duration,
     title: s.title || "", hook: s.hook || "", description: s.description || "", hashtags: s.hashtags || [], tags: s.tags || [],
-    why: s.sujet !== undefined ? `sujet « ${s.sujet} » : accroche, contexte, ${segments.length} passages dans l'ordre, chute` : `best-of ${s.label} : ${segments.length} moments, ouverture choc puis montée`, score: Math.round(10 * s.moments[0].intensity),
+    why: s.moments.length === 1 ? `${s.moments[0].type} (${duration.toFixed(0)} s), sans recollage` : s.sujet !== undefined ? `sujet « ${s.sujet} » : accroche, contexte, ${segments.length} passages dans l'ordre, chute` : `best-of ${s.label} : ${segments.length} moments, ouverture choc puis montée`, score: Math.round(10 * s.moments[0].intensity),
     source: engine === "mesure" ? "mesure" : "ia", text: segments.map((g) => g.text).join(" … ").slice(0, 3000) };
 });
 mkdirSync("shorts", { recursive: true });
