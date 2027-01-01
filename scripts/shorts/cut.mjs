@@ -216,7 +216,7 @@ for (const c of sel.clips) {
   const best = Array.isArray(c.segments) && c.segments.length > 0;
   // BEST-OF : plusieurs moments de la vidéo ; silences resserrés plus fort (0,3 s) : rythme maximal
   // jamais un bout de la phrase d'avant au début (« cerveau ? 1947, Washington… ») ni le début de la suivante à la fin
-  const segs = (best ? c.segments : [{ start: c.start, end: c.end }]).map((g) => ({ ...g, ...phraseEntiere(g) }));
+  const segs = (best ? c.segments : [{ start: c.start, end: c.end }]).map((g) => (g.entier ? g : { ...g, ...phraseEntiere(g) }));   // vidéo déjà montée : jamais raccourcie
   if (!best) { c.start = segs[0].start; c.end = segs[0].end; }
   // (la suite réelle qui passe sous l'écran de fin n'est pas resserrée : rien à couper sous une carte)
   const pieces = segs.map((g) => pieceOf(g.start, g.end, best ? (g.outro ? 0 : Math.min(TIGHT, 0.3)) : TIGHT));
