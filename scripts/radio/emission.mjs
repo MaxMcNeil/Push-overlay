@@ -7,6 +7,7 @@
 // Entrées : input/radio/clips/NN-nom.ext (ordre = ordre de dépôt), input/radio/voix.* (étape 2), input/radio/plan.json (étape 2).
 // Tous les sons d'habillage sont SYNTHÉTISÉS ici (aucun fichier, aucun droit), volume bas, jamais d'aigus.
 import { REGLE as REGLE_90S } from "../lib/ouverture.mjs";
+import { REGLE as REGLE_PASSAGES } from "../lib/passages.mjs";
 import { execFileSync, spawnSync } from "child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, rmSync } from "fs";
 import path from "path";
@@ -422,6 +423,7 @@ SOMMAIRE DE TOUTE L'ÉMISSION (pour tes teasers et transitions) :
 ${sommaire}
 
 ${place}
+Tes phrases d'animateur suivent la partie « OUVERTURE / RÉACTION » de cette règle (jamais un fait absent des extraits) : ${REGLE_PASSAGES}
 Environ ${mots} mots d'animateur pour ce bloc, TOUS EN ${LANGS[lang].toUpperCase()}. Ne réutilise aucune phrase déjà dite (en particulier
 la formule de présentation : à chaque appel une formule nouvelle).
 
