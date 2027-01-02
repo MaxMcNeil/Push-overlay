@@ -306,7 +306,7 @@ jobs:
 
       # 💥 quelques secondes de TES paroles les plus dures, en collage, au tout début (vidéos longues seulement, jamais un Short)
       - name: 💥 Collage choc de tes paroles les plus dures (début de la vidéo)
-        if: vars.COLLAGE_CHOC != 'non'
+        if: vars.COLLAGE_CHOC != 'non' && github.run_attempt < 3
         continue-on-error: true
         timeout-minutes: 45
         run: |
