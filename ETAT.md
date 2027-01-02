@@ -5,14 +5,12 @@ Ce qui bloque, pourquoi, quand ça se débloque et quoi faire.
 <!-- workflows:start -->
 ## Workflows
 
-_Vérifié le 02/01/2027 à 11:49 (heure italienne), automatiquement à la fin de chacun de tes lancements (aucune exécution planifiée)._
+_Vérifié le 02/01/2027 à 13:02 (heure italienne), automatiquement à la fin de chacun de tes lancements (aucune exécution planifiée)._
 
 - ✅ **Build Video** : dernier lancement réussi (02/01 à 03:13) · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/53231584326)
 - ✅ **Debug Beauté (temporaire)** : dernier lancement réussi (20/12 à 00:17) · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/50552606246)
 - ✅ **Émission radio** : dernier lancement réussi (23/12 à 00:37) · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/51190468105)
-- ❌ **Faceless live arabic** : dernier lancement en échec (02/01 à 11:49, failure) — dernier succès le 02/01 à 01:19 · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/53282666095)
-  - **Cause** : erreur dans le programme (pas un problème de quota ni de clé) (étape « assemble »)
-  - **Quoi faire** : à corriger dans le code : transmets la ligne d'erreur ci-dessous
+- ✅ **Faceless live arabic** : dernier lancement réussi (02/01 à 13:02) · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/53282666095)
 - ℹ️ **🎙️ Podcast (grand dossier)** : jamais lancé (ou en cours)
 - ✅ **Publier un live écrit à la main (temporaire)** : dernier lancement réussi (15/12 à 13:36) · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/49541350218)
 - ❌ **Sujets du jour Golfe (3 textes arabes à lire → vidéos Faceless)** : dernier lancement en échec (20/12 à 20:22, failure), 4 échecs d'affilée — dernier succès le 10/12 à 13:28 · [voir](https://github.com/MaxMcNeil/Push-overlay/actions/runs/50663996797)
