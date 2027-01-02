@@ -201,6 +201,18 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000}
 .medal .shp4 .face,.medal .shp4 .fgold{border-radius:0;box-shadow:none;clip-path:polygon(50% 0%,100% 50%,50% 100%,0% 50%)}
 .medal .fgold{position:absolute;inset:-3.2%;background:linear-gradient(135deg,#8a6320,#f3d98b 35%,#c79a3a 60%,#8a6320);filter:drop-shadow(0 0 calc(var(--u)*30) var(--glow))}
 .medal .shp4 .mring,.medal .shp2 .mring{inset:-20%}
+/* 02/01/2027 : cadre MESURÉ SUR LES VISAGES (formes.mjs) — proportions, découpe et forme données par le plan */
+.medal .disc.mes{top:36%;--w:min(calc(var(--u)*800),calc(var(--u)*680*var(--A)));width:var(--w);height:calc(var(--w)/var(--A));margin:calc(var(--w)/var(--A)/-2) 0 0 calc(var(--w)/-2)}
+.h .medal .disc.mes{--w:min(calc(var(--u)*880),calc(var(--u)*700*var(--A)));left:31%;top:49%}
+.v .medal.mesu .cart{top:60%}
+.medal .disc.mes .mrib{background:none;box-shadow:none;padding:0;bottom:calc(var(--u)*-66);filter:drop-shadow(0 calc(var(--u)*10) calc(var(--u)*18) rgba(0,0,0,.65))}
+.medal .disc.mes .mrib img{height:calc(var(--u)*128);border-radius:0}
+.medal .disc.mes .face,.medal .disc.mes .fgold{border-radius:0;box-shadow:none;clip-path:var(--poly)}
+.medal .disc.mes .fgold{inset:calc(var(--u)*-15)}
+.medal .disc.mes .mring{inset:-13%}
+.medal .mbg{position:absolute;inset:-12%;background-size:cover;filter:blur(calc(var(--u)*26)) brightness(.5) saturate(1.2)}
+.h .medal.large .cart{left:62%;right:calc(var(--u)*70)}
+.h .medal.large .mring{inset:-11% -9%}
 .medal .mflag{position:absolute;left:50%;top:39%;width:calc(var(--u)*1300);transform:translate(-50%,-50%) rotate(-8deg);opacity:.11;filter:blur(calc(var(--u)*4)) saturate(1.1);
   -webkit-mask-image:radial-gradient(ellipse at center,#000 25%,transparent 70%);mask-image:radial-gradient(ellipse at center,#000 25%,transparent 70%);pointer-events:none}
 .h .medal .mflag{left:31%;top:51%;width:calc(var(--u)*1150)}
@@ -402,14 +414,18 @@ const BUILD={
     if(big&&sc.medal&&m0.subs&&m0.subs.length){                 /* un extrait sur deux : médaillon doré + cartouche */
       const iw=m0.iw||1,ih=m0.ih||1,c=m0.crop||{x:0,y:0,w:1,h:1},pw=c.w*iw,ph=c.h*ih,side=Math.min(pw,ph);
       const sq={x:c.x+(pw-side)/2/iw,y:c.y+Math.max(0,Math.min(ph-side,ph*.36-side/2))/ih,w:side/iw,h:side/ih};   /* carré centré sur le haut (visage) */
+      const mes=sc.medalPoly&&sc.medalBox;if(mes)Object.assign(sq,sc.medalBox);      /* cadre mesuré sur les visages */
+      const mstyle=mes?` style="--A:${sc.medalA};--poly:polygon(${sc.medalPoly.map(([x,y])=>(x*100).toFixed(2)+"% "+(y*100).toFixed(2)+"%").join(",")})"`:"";
       const P=(n,r,rot)=>Array.from({length:n},(_,k)=>{const a=(k/n)*6.2832+rot;return [100+r*Math.cos(a),100+r*Math.sin(a)]});
       const beads=P(48,95,0).map(([x,y])=>`<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="1.5" fill="var(--accent)" stroke="none"/>`).join("");
       const petals=P(16,104,0).map(([x,y],k)=>{const a=k/16*360;return `<path d="M100,-8 C106,-1 106,6 100,12 C94,6 94,-1 100,-8Z" transform="rotate(${a} 100 100) translate(0 -4)" stroke-width="1.2" fill="rgba(233,190,90,.18)"/>`}).join("");
       const rose=(k)=>`<svg viewBox="0 0 200 200"><g data-a="rot" data-v="${k}">${P(12,0,0).map((_,i)=>`<path d="M100,100 C120,70 120,30 100,6 C80,30 80,70 100,100Z" transform="rotate(${i*30} 100 100)" stroke-width=".8"/>`).join("")}<circle cx="100" cy="100" r="40" stroke-width=".7"/><circle cx="100" cy="100" r="96" stroke-width=".6" stroke-dasharray="2 5"/></g></svg>`;
       const orn=(flip)=>`<span class="orn" ${A("fade",.4)}><svg viewBox="0 0 400 40" preserveAspectRatio="none" style="${flip?"transform:scaleY(-1)":""}"><path d="M10,20 H150 M250,20 H390" stroke-width="1.5"/><path d="M150,20 C165,4 185,4 200,20 C215,4 235,4 250,20 M150,20 C165,36 185,36 200,20 C215,36 235,36 250,20" stroke-width="2"/><circle cx="200" cy="20" r="5" fill="var(--accent)" stroke="none"/><circle cx="10" cy="20" r="3" fill="var(--accent)" stroke="none"/><circle cx="390" cy="20" r="3" fill="var(--accent)" stroke="none"/></svg></span>`;
       const vimg=`<img data-dir="${esc(m0.dir)}" data-n="${m0.n|0}" data-fps="${m0.fps||30}" src="${esc(m0.dir)}/00001.jpg" data-a="media" data-k="0" data-m="1" data-c="${[sq.x,sq.y,sq.w,sq.h].join(",")}" data-iw="${iw}" data-ih="${ih}">`;
-      return `<div class="medal"><div class="corner c1">${rose(9)}</div><div class="corner c2">${rose(-7)}</div>
-        ${sc.medalFlag?`<img class="mflag" src="${sc.medalFlag}" ${A("fade",.1)}>`:""}<div class="disc shp${sc.medalShape|0}" ${A("pop",.05)}>${(sc.medalShape|0)>1?`<div class="fgold"></div>`:""}<div class="mring"><svg viewBox="0 0 200 200"><g data-a="rot" data-v="14">${petals}</g><g data-a="rot" data-v="-10">${beads}<circle cx="100" cy="100" r="88" stroke-width=".6" stroke-dasharray="1 3"/></g><g data-a="rot" data-v="7"><circle cx="100" cy="100" r="99" stroke-width="1" stroke-dasharray="14 4 2 4"/>${P(8,113,0).map(([x,y])=>`<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="2.6" fill="var(--accent)" stroke="none"/>`).join("")}</g></svg></div><div class="face">${vimg}</div>${sc.medalFlag?`<div class="mrib" ${A("rise",.25)}><img src="${sc.medalFlag}"></div>`:""}</div>
+      const mz=mes&&sc.medalZone,mclip=mz?` style="clip-path:inset(${(mz[1]*100).toFixed(2)}% ${((1-mz[2])*100).toFixed(2)}% ${((1-mz[3])*100).toFixed(2)}% ${(mz[0]*100).toFixed(2)}%)"`:"";
+      const mbg=mz?`<div class="mbg" style="background-image:url('${esc(m0.dir)}/00001.jpg');background-position:50% ${mz[1]>.05?90:50}%"></div>`:"";
+      return `<div class="medal${mes?" mesu":""}${mes&&sc.medalA>1.2?" large":""}"><div class="corner c1">${rose(9)}</div><div class="corner c2">${rose(-7)}</div>
+        ${sc.medalFlag&&!mes?`<img class="mflag" src="${sc.medalFlag}" ${A("fade",.1)}>`:""}<div class="disc ${mes?"mes":`shp${sc.medalShape|0}`}"${mstyle} ${A("pop",.05)}>${mes||(sc.medalShape|0)>1?`<div class="fgold"></div>`:""}<div class="mring"><svg viewBox="0 0 200 200"${mes?` preserveAspectRatio="none"`:""}><g data-a="rot" data-v="14">${petals}</g><g data-a="rot" data-v="-10">${beads}<circle cx="100" cy="100" r="88" stroke-width=".6" stroke-dasharray="1 3"/></g><g data-a="rot" data-v="7"><circle cx="100" cy="100" r="99" stroke-width="1" stroke-dasharray="14 4 2 4"/>${P(8,113,0).map(([x,y])=>`<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="2.6" fill="var(--accent)" stroke="none"/>`).join("")}</g></svg></div><div class="face">${mbg}${mclip?vimg.replace("<img ","<img"+mclip+" "):vimg}</div>${sc.medalFlag?`<div class="mrib" ${A("rise",.25)}><img src="${sc.medalFlag}"></div>`:""}</div>
         <div class="cart">${orn(false)}<div class="box" ${A("rise",.3)}>${m0.subs&&m0.subs.length?`<div class="csub" data-a="csub" data-hold="1" data-subs="${esc(JSON.stringify(m0.subs))}"><span></span></div>`:`<div class="csub"><span>${esc(d.title||"")}</span></div>`}</div>${orn(true)}</div>${src(d)}</div>`}
     if(big){const bgm=M[0];
       return `<div class="cine"><div class="cbg"><img src="${esc(bgm.dir)}/${String(Math.max(1,Math.round((bgm.n|0)/2))).padStart(5,"0")}.jpg"></div><div class="cveil"></div><div class="frame" style="aspect-ratio:${R.toFixed(3)};--r:${R.toFixed(3)}" ${A("tilt",.12)}>${med}<div class="shine" data-a="shine" data-d=".7"></div><div class="live"><i data-a="pulse"></i></div></div>${m0.subs&&m0.subs.length?`<div class="csub" data-a="csub" data-subs="${esc(JSON.stringify(m0.subs))}"><span></span></div>`:""}${src(d)}</div>`}

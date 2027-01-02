@@ -37,16 +37,19 @@ try {
   const chrome = [process.env.CHROME_PATH, "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser"].filter(Boolean).find((c) => existsSync(c));
   const esc = (t) => String(t || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const vus = new Set();
-  const { articlePertinent, paysSujet } = await import("../lib/pertinence-presse.mjs");
+  const { articlePertinent, paysSujet, paysDe, recent } = await import("../lib/pertinence-presse.mjs");
   const PAYS_SUJET = paysSujet(J0.moments || []);
   const arts = [];
+  // 02/01/2027 : un article de 2013 sur Snowden s'affichait sur une vidéo d'Ormuz, parce que la voix citait ce nom en passant.
+  // Il faut : relu par l'IA = gardé ; moins d'un an ; et sans relecture IA, le titre nomme un pays du sujet principal.
+  const garder = (a, m) => a.ok !== false && recent(a.date) && articlePertinent(a.titre, m, PAYS_SUJET) && (a.ok === true || [...paysDe(a.titre)].some((p) => PAYS_SUJET.has(p)));
   for (const m of J0.moments || []) {
     // jamais un article dans une autre langue que la vidéo : arabe → titre en lettres arabes ; sinon → lettres latines
     const bonneLangue = (t) => (String(J0.lang || "").startsWith("ar") ? /[\u0600-\u06FF]/.test(t) : !/[\u0600-\u06FF]/.test(t));
     // ET jamais un article hors sujet (autre pays que celui du sujet, ou aucun mot en commun avec ce que tu dis à ce moment)
     const x = (m.articles || []).find((a) => a.titre && a.titre.length > 15 && !vus.has(a.titre) && bonneLangue(a.titre)
-      && articlePertinent(a.titre, m, PAYS_SUJET));
-    for (const a of m.articles || []) if (a.titre && a !== x && bonneLangue(a.titre) && !articlePertinent(a.titre, m, PAYS_SUJET))
+      && garder(a, m));
+    for (const a of m.articles || []) if (a.titre && a !== x && bonneLangue(a.titre) && !garder(a, m))
       console.log(`  📰 article écarté (hors sujet) : ${String(a.titre).slice(0, 90)}`);
     if (x) { vus.add(x.titre); arts.push(x); }
   }

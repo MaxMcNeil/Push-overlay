@@ -6,7 +6,10 @@
 //    aucune scène trop courte pour être lue (public 50 ans et plus), aucun trou, aucun chevauchement.
 // SANS IA (pas de clé, quota épuisé, réponse inutilisable) : le montage sort quand même — les phrases prononcées
 // s'affichent mot pour mot en grandes cartes animées. Le workflow ne tombe jamais en panne à cause de l'IA.
-import { trouverAnnonces, choisirAnnonces, dansLOrdre, estExtraitScript } from "./annonces.mjs";
+import { trouverAnnonces, choisirAnnonces, dansLOrdre, estExtraitScript, ancrerScript, associerScript, numeroExtrait } from "./annonces.mjs";
+import { scriptDuCommentaire } from "./script-commentaire.mjs";
+import { cadre, visages } from "./formes.mjs";
+import { paysDe } from "../lib/drapeaux.mjs";
 import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, copyFileSync } from "fs";
 import { execFileSync } from "child_process";
 import path from "path";
@@ -499,7 +502,7 @@ export function voiceIndex(sents) { const df = new Map(); for (const s of sents)
 /** Vidéos À PAROLES en rapport avec le sujet de la voix. IA (une note 0-10 par vidéo) puis repli lexical. Une vidéo déposée
  *  pour un autre montage (ex. restée dans la release) est écartée : jamais d'ouverture ni d'extrait hors sujet. */
 export async function topicFilter(speech, sents, lang, list, notes) {
-  if (speech.length === 0) return speech;
+  if (speech.length === 0 || speech.every((c) => estExtraitScript(c.orig || c.file))) return speech;   // extraits de la vidéo commentée : le sujet, par définition
   const vi = voiceIndex(sents);
   const lex = speech.map((c) => lexScore(c.ss.map((x) => x.text).join(" "), vi.df, vi.n));
   let ai = null;
@@ -908,7 +911,12 @@ async function main() {
   await fixSpelling(words, String(tr.lang).slice(0, 2)).catch((e) => console.log(`  orthographe : relecture impossible (${String(e.message).slice(0, 100)})`));
   // « écoutez ça / اسمعوا هذا » : repérés au MOT près, sur le son ; la phrase s'arrête là (l'extrait part juste après l'annonce)
   const venv = voiceEnvelope(process.env.EXPLAINER_VOICE_FILE || "input/voice.wav");
-  const annonces = process.env.EXPLAINER_TRIGGERS === "non" ? [] : trouverAnnonces(words, venv);
+  let annonces = process.env.EXPLAINER_TRIGGERS === "non" ? [] : trouverAnnonces(words, venv), suivi = null;
+  // commentaire d'une vidéo : le script est connu → chaque 🎬 a sa place dans ta voix, même quand « اسمعوا هذا » est mal entendu
+  if (process.env.EXPLAINER_TRIGGERS !== "non") try {
+    const sc = await scriptDuCommentaire();
+    if (sc) { const r = ancrerScript(words, sc, annonces, venv); if (r.cales >= Math.max(1, sc.reperes.length / 2)) { annonces = r.annonces; suivi = { ...sc, cales: r.cales }; } console.log(`Script du commentaire : ${sc.nom} — ${r.cales}/${sc.reperes.length} passage(s) retrouvé(s) dans ta voix${suivi ? "" : " → trop peu, script ignoré"}`); }
+  } catch (e) { console.log(`  script du commentaire non utilisé (${String(e.message).slice(0, 120)})`); }
   for (const a of annonces) words[a.w1].brk = true;
   let sents = sentencesOf(words);
   const full = sents.map((s) => s.text).join(" ");
@@ -981,14 +989,16 @@ async function main() {
   };
   // 3) respirations de la voix : seuls endroits où un extrait peut couper ta parole (jamais au milieu d'un mot)
   const pts = pausePoints(words, duration, venv);
-  const retenues = choisirAnnonces(annonces, okVids.length);
+  const retenues = suivi ? annonces.filter((a) => a.force === 3) : choisirAnnonces(annonces, okVids.length);
   const instant = new Map();                                    // numéro de la phrase d'annonce → instant exact de l'extrait
   for (const a of retenues) { const e = words[a.w1].t1, k = sents.findIndex((x) => Math.abs(x.t1 - e) < 0.002); if (k >= 0) instant.set(k, a); }
   const at = (k) => instant.get(k).point;
   for (const a of annonces) if (!retenues.includes(a)) notes.push(`ℹ « ${clean(a.texte, 40)} » à ${mmss(a.point.t)} : tu continues à parler → pas d'extrait ici`);
   // 4) mots déclencheurs (« écoutez », « خلينا نسمع »…) : la vidéo annoncée choisie d'après son CONTENU, jouée en entier
   const trig = [...instant.keys()].sort((a, b) => a - b);
-  const assign = !list.length ? (trig.length ? okVids.slice(0, trig.length).map((_, k) => ({ trig: trig[k], vid: k, how: "ordre des fichiers" })) : [])
+  const assign = suivi && okVids.every((v) => estExtraitScript(v.orig || v.file))
+    ? associerScript(trig.map((k) => instant.get(k)), okVids.map((v) => numeroExtrait(v.orig || v.file))).map(([t, v]) => ({ trig: trig[t], vid: v, how: instant.get(trig[t]).devinee ? "place du script (annonce mal entendue)" : "ordre du script" }))
+    : !list.length ? (trig.length ? okVids.slice(0, trig.length).map((_, k) => ({ trig: trig[k], vid: k, how: "ordre des fichiers" })) : [])
     : await matchTriggers(trig, okVids, sents).catch((e) => { console.log(`  association des vidéos impossible (${e.message}) : ordre des fichiers`); return okVids.slice(0, trig.length).map((_, k) => ({ trig: trig[k], vid: k, how: "ordre des fichiers" })); });
   const heardVid = new Map(assign.map((a) => [a.vid, a])), reserved = new Set();
   okVids.forEach((v, k) => {
@@ -1047,7 +1057,9 @@ async function main() {
   // ▶ la vidéo commentée continue sous ta voix (fichiers « suite-NN » du téléphone ; sinon la suite du même fichier)
   if (process.env.EXPLAINER_SUITE !== "non" && inserts.length) try {
     const cache = new Map();
-    const media = (f, ss, want) => { const p = cache.get(f) || probe(f); cache.set(f, p); if (!p || p.dur - ss < SUITE.MIN) return null; return { ...clipInfo({ file: f, p }, 0, want + 1, side, ss), kind: "vid", iw: p.w, ih: p.h }; };
+    const media = (f, ss, want) => { const p = cache.get(f) || probe(f); cache.set(f, p); if (!p || p.dur - ss < SUITE.MIN) return null; // bande noire des sous-titres incrustés : retirée (elle reste vide ou coupée pendant que tu parles)
+      const V = visages(f, ss, want), z = V && (V.zone[3] - V.zone[1] < V.h * 0.94 || V.zone[2] - V.zone[0] < V.w * 0.94) ? V.zone : null;
+      return { ...clipInfo({ file: f, p }, 0, want + 1, side, ss), kind: "vid", iw: p.w, ih: p.h, ...(z ? { crop: { x: z[0] / V.w, y: z[1] / V.h, w: (z[2] - z[0]) / V.w, h: (z[3] - z[1]) / V.h } } : {}) }; };
     const r = continuer(scenes, (c, want) => {
       const cut = cuts.find((x) => Math.abs(x.at - c.t0) < 0.01); if (!cut) return null;
       const nn = cut.opener && forcedOpen ? "00" : (String(cut.name).match(/(\d{2})-extrait/) || [])[1];
@@ -1063,11 +1075,22 @@ async function main() {
   // « médaillon », visage au centre, avec des contours qui CHANGENT d'un extrait à l'autre (cercle, arche, étoile à 8 branches,
   // hexagone, losange) et le drapeau du pays traité intégré (voile en fond + ruban sous le portrait). Autres langues : comme avant.
   { const arabe = String(lang).startsWith("ar"), flag = (CODES.includes(th.code) ? countryChip(th.code, lang).flag : "") || "";
-    let k = 0, v = 0;
+    let k = 0, v = 0, formeAvant = -1; const nbVis = [], drap = [];
     for (const x of scenes) if (x.big && !x.opener && x.data?.media?.[0]?.subs?.length) {
-      if (arabe) { x.medal = true; x.medalShape = v++ % 5; x.medalFlag = (x.chip && x.chip.flag) || flag; }
+      if (arabe) {
+        x.medal = true; x.medalShape = v++ % 5; // drapeau (02/01/2027) : vidéo sur PLUSIEURS pays = aucun drapeau avant ; maintenant celui du pays dont tu parles à ce
+        // moment (ce qui précède l’extrait + ce qu’on y entend), sinon le pays du Golfe le plus cité de la vidéo. JAMAIS un drapeau hors des 6 pays du CCG (sa, om, ae, kw, qa, bh).
+        const i = scenes.indexOf(x), autour = sents.filter((q) => scenes.slice(Math.max(0, i - 3), i + 1).some((y) => !y.big && y.from <= q.i && q.i <= y.to)).map((q) => q.text);
+        const code = [...paysDe((x.data.media[0].subs || []).map((q) => q.text)), ...paysDe(autour), ...paysDe([full])].find((c) => CODES.includes(c) && existsSync(`assets/drapeaux/cadre/${c}.png`));
+        x.medalFlag = code ? `data:image/png;base64,${readFileSync(`assets/drapeaux/cadre/${code}.png`).toString("base64")}` : (x.chip && x.chip.flag) || flag; x.medalCode = code || ""; drap.push(code || "—");
+        // 02/01/2027 : la découpe, les proportions et la taille du cadre viennent des VISAGES de cet extrait (formes.mjs)
+        const m = x.data.media[0], V = visages(m.src, m.ss, m.max) || { w: m.iw, h: m.ih, zone: [0, 0, m.iw, m.ih], tetes: [] };
+        const c = cadre(V, x.medalShape, formeAvant); formeAvant = c.forme;
+        x.medalShape = c.forme; x.medalBox = c.crop; x.medalZone = [V.zone[0] / V.w, V.zone[1] / V.h, V.zone[2] / V.w, V.zone[3] / V.h].map((n) => Number(n.toFixed(4))); x.medalA = c.A; x.medalPoly = c.poly; nbVis.push(c.visages);
+      }
       else if (k++ % 2 === 1) x.medal = true;
-    } }
+    }
+    if (nbVis.length) notes.push(`🖼 cadres ajustés aux visages : ${nbVis.length} extrait(s) — visages trouvés : ${nbVis.join(", ")}${nbVis.includes(0) ? " (0 = aucun visage : image entière dans le cadre)" : ""} · drapeaux : ${drap.join(", ")}`); }
   // panneau horizontal (mot ou pays mis en avant) décidé ICI aussi : jamais le même sur 4 scènes, quelle que soit la tranche
   { const recent = [], norm = (x) => String(x).replace(/^(ال|وال|بال|لل)/u, "").toLowerCase();
     for (const x of scenes) {

@@ -182,8 +182,8 @@ def _faceless() -> int:
             r = subprocess.run(["node", str(racine / "scripts/lib/demander-image.mjs"), f"{d}/q.txt", f"{d}/i.jpg"],
                                capture_output=True, text=True, timeout=300)
             try:
-                return json.loads(r.stdout.strip().splitlines()[-1])
-            except (ValueError, IndexError):
+                return next(json.loads(x) for x in reversed(r.stdout.splitlines()) if x.strip()[:1] in ("{", "["))
+            except (ValueError, IndexError, StopIteration):
                 print("  contrôle : IA sans réponse —", (r.stderr or r.stdout).strip()[-160:])
                 return None
     fmt = next((f for f in ("horizontal", "vertical") if (out / f"explainer-{f}.mp4").exists()), None)
