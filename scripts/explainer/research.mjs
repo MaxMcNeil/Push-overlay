@@ -47,7 +47,7 @@ export async function moments(sents, lang) {
 - "phrase" : numéro de la phrase ;
 - "sujet" : 3 à 8 mots, en français, ce qu'il faut montrer ;
 - "youtube" : 2 requêtes YouTube courtes (2 à 6 mots) pour trouver la VIDÉO SOURCE (discours, interview, conférence de presse, reportage) : une dans la langue d'origine de la personne ou du pays concerné, une en anglais ;
-- "presse" : 2 requêtes de presse courtes (une en arabe si le sujet concerne le monde arabe, une en anglais) ;
+- "presse" : 2 requêtes de presse courtes (une en arabe si le sujet concerne le monde arabe, une en anglais), sur l'ACTUALITÉ du sujet principal de la vidéo. Simple rappel historique, comparaison ou exemple cité au passage (ancienne affaire, autre pays) : "presse": [] ;
 - "photo" : 1 ou 2 recherches de PHOTO DE PRESSE (jamais Wikipédia) qui montrent exactement ce qui est dit : le nom complet de la personne ; deux personnes citées ensemble : « Nom1 و Nom2 » (photo d'eux ensemble) ; un fait, une décision, un événement : les mots de l'actualité (ex. « مجلس الشورى يصوت على الضريبة » ou « Saudi cabinet approves tax ») — jamais un simple bâtiment ou un logo ;
 - "mots" : 6 à 12 mots-clés (noms propres, chiffres, mots rares) en arabe, en anglais ET en français, pour retrouver le passage exact dans la transcription d'une vidéo.
 RÈGLE ABSOLUE pour youtube, presse et photo : chaque requête est PRÉCISE et contient le nom du PAYS ou de l'INSTITUTION dont on parle (voix sur Oman, « déclarations des responsables » → « تصريحات مسؤولين عمانيين وزارة العمل سلطنة عمان », jamais « déclarations officielles » tout court : on obtiendrait les responsables d'un autre pays). Sujet trop vague pour une image exacte : "photo": [].
@@ -125,7 +125,8 @@ function passage(v, mots) {
 const decode = (s) => String(s).replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
 export async function presse(m, lang) {
   const out = [], seen = new Set();
-  for (const q of m.presse) {
+  for (const q0 of m.presse) for (const q of [`${q0} when:1y`, q0]) {          // l'actualité d'abord ; sans limite seulement si rien
+    if (q === q0 && out.length) continue;
     const ar = /[؀-ۿ]/.test(q), L = LANG[lang] || (ar ? LANG.ar : LANG.en);   // presse dans la langue de la vidéo, quelle que soit la langue de la requête
     const r = await get(`https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=${L.hl}&gl=${L.gl}&ceid=${L.ceid}`);
     const xml = r ? await r.text() : "";
@@ -274,6 +275,17 @@ export function render(list, { lang, yt, duree }) {
   return L.join("\n");
 }
 
+/** Chaque titre relu face à la vidéo (un seul appel) : a.ok = true / false ; IA muette → absent (règle stricte sans IA). */
+export async function jugerArticles(list, sents, demander = askText) {
+  const A = list.flatMap((m) => (m.articles || []).map((a) => ({ a, m }))); if (!A.length) return;
+  const voix = sents.map((s) => s.text).join(" ").slice(0, 7000);
+  const j = await demander(`Tu choisis les articles de presse affichés en grand dans une vidéo d'actualité. Un spectateur doit comprendre EN UNE SECONDE le lien entre le titre affiché et le SUJET PRINCIPAL de la vidéo. Réponds UNIQUEMENT en JSON.`,
+    `VOIX OFF DE LA VIDÉO :\n${voix}\n\nARTICLES (numéro | date | titre | ce que dit la voix au moment où il s'afficherait) :\n${A.map(({ a, m }, k) => `${k} | ${a.date || "?"} | ${a.titre} | ${m.phrase}`).join("\n")}\n\nGarde un article seulement s'il porte sur le sujet principal de la vidéo (mêmes pays, même crise, mêmes acteurs) ET sur ce qui est dit à ce moment. Refuse : rappel historique ou comparaison (même si la voix cite ce nom en passant), vieille affaire, autre pays, autre sujet, communiqué administratif, titre trop vague. Dans le doute : refuse.\nJSON : {"sujet":"sujet principal en 8 mots","garder":[numéros]}`);
+  if (!Array.isArray(j?.garder)) return;
+  const G = new Set(j.garder.map(Number)); A.forEach(({ a }, k) => { a.ok = G.has(k); });
+  console.log(`  articles relus par l'IA (sujet : ${clean(j.sujet, 80)}) : ${G.size}/${A.length} gardé(s)`);
+}
+
 async function main() {
   const IN = process.env.EXPLAINER_TRANSCRIPT || "content/transcript.json";
   rmSync(OUT, { recursive: true, force: true }); mkdirSync(path.join(OUT, "photos"), { recursive: true });
@@ -293,6 +305,7 @@ async function main() {
     m.photos = await photos(m, k + 1, path.join(OUT, "photos"), budget).catch(() => []);
     console.log(`  ${k + 1}. ${m.sujet} : ${m.videos.length} vidéo(s) (${m.videos.filter((v) => v.passage).length} avec passage), ${m.articles.length} article(s), ${m.photos.length} photo(s)`);
   }
+  await jugerArticles(list, sents).catch((e) => console.log(`  articles non relus par l'IA (${String(e.message).slice(0, 80)})`));
   writeFileSync(path.join(OUT, FILE), render(list, { lang, yt: ytKeys().length > 0, duree: Number(tr.duration) || 0 }) + "\n");
   writeFileSync(path.join(OUT, "recherche.json"), JSON.stringify({ lang, moments: list }, null, 1));   // pour l'ajout automatique au montage
   console.log(`✔ ${path.join(OUT, FILE)}`);

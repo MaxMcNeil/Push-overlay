@@ -163,7 +163,7 @@ def _cli() -> int:
         r = subprocess.run(["node", str(shim), f.name], capture_output=True, text=True, timeout=300)
         if r.returncode:
             raise RuntimeError((r.stderr or r.stdout).strip()[-160:])
-        return json.loads(r.stdout.strip().splitlines()[-1])
+        return next((json.loads(x) for x in reversed(r.stdout.splitlines()) if x.strip()[:1] in ("{", "[")), None)
     r = fabriquer(demander, e.get("titre", ""), e.get("contexte", ""), bool(e.get("ar")))
     Path(sys.argv[1]).write_text(r["texte"], encoding="utf-8")
     print(f"  🖼 prompt de miniature : {sys.argv[1]}{'' if r['ia'] else ' (sans IA : cadre simple)'}")

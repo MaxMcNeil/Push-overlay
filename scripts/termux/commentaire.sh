@@ -159,12 +159,15 @@ if [ "$moy" -lt 25 ] && [ -z "$COURT" ]; then
       [ "$k" -gt 0 ] && ffmpeg -nostdin -loglevel error -y -f concat -safe 0 -i "$W/ouv.txt" -c copy "$W/ouverture-choc.mp4" && notif "$k ouverture(s) choc prête(s)"
     fi
   fi
+  # le script que tu as lu part avec ta voix : chaque extrait est calé dessus, même si « اسمعوا هذا » est mal entendu (jamais bloquant)
+  gh api -H "Accept: application/vnd.github.raw" "repos/$OS/contents/prompter/$dos/script_teleprompter.txt" > "$W/script-prompteur.txt" 2>/dev/null || rm -f "$W/script-prompteur.txt"
+  [ -s "$W/script-prompteur.txt" ] || rm -f "$W/script-prompteur.txt"
   if [ "$n" -gt 0 ]; then notif "$n extrait(s) de la vidéo commentée coupés"
   else notif "✗ Extraits introuvables (vidéo commentée absente de Drive) : montage NON lancé — jamais une vidéo sans extraits. Relance le commentaire depuis le partage TikTok/YouTube."; exit 1; fi
   TAG="voix-commentaire-$(date +%Y%m%d-%H%M)"
   gh release create "$TAG" -R MaxMcNeil/Push-overlay -t "🕶 Commentaire sans visage — $(date "+%d/%m %H:%M")" \
      -n "Voix du commentaire + extraits de la vidéo commentée (dans l'ordre du script). Faceless live arabic s'en charge." \
-     "$W"/voix-commentaire.m4a $(ls "$W"/ouverture-choc.mp4 2>/dev/null) $(ls "$W"/[0-9][0-9]-*.mp4 2>/dev/null) $(ls "$W"/suite-[0-9][0-9].mp4 2>/dev/null) >/dev/null \
+     "$W"/voix-commentaire.m4a $(ls "$W"/ouverture-choc.mp4 2>/dev/null) $(ls "$W"/[0-9][0-9]-*.mp4 2>/dev/null) $(ls "$W"/suite-[0-9][0-9].mp4 2>/dev/null) $(ls "$W"/script-prompteur.txt 2>/dev/null) >/dev/null \
     || { notif "✗ Dépôt sur GitHub impossible (réseau ?) : relance bash ~/.commentaire.sh $DEBUT"; exit 1; }
   for i in 1 2 3; do
     if gh workflow run faceless-live-arabic.yml -R MaxMcNeil/Push-overlay -f source="$TAG" -f extraits=tout -f format="les deux"; then

@@ -8,6 +8,9 @@
 // Tout est généré par ffmpeg + libass : aucun service externe.
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "fs";
+import { paysDe } from "./lib/drapeaux.mjs";
+import { CODES } from "./lib/gulf-themes.mjs";
+import { cadrerPaysage } from "./lib/paysage.mjs";
 import { execFileSync, spawnSync } from "child_process";
 import { CONTENT_DIR, OUTPUT_DIR, findVideo, probeVideo, listFontFiles } from "./lib/util.mjs";
 import { channelFor } from "./lib/channel.mjs";
@@ -63,7 +66,7 @@ const FORMAT = String(process.env.FORMAT || "auto").toLowerCase().trim();
 let vertical = FORMAT === "vertical" ? true : FORMAT === "horizontal" ? false : info.height > info.width;
 if (!["auto", "vertical", "horizontal"].includes(FORMAT)) console.log(`⚠ FORMAT « ${FORMAT} » inconnu : format automatique.`);
 // cas croisés (mise en page artistique dédiée, voir plus bas)
-const PORTRAIT_IN_LANDSCAPE = !vertical && srcPortrait && process.env.LAYOUT !== "shorts";
+let PORTRAIT_IN_LANDSCAPE = !vertical && srcPortrait && process.env.LAYOUT !== "shorts";
 const LANDSCAPE_IN_PORTRAIT = vertical && srcLandscape && process.env.LAYOUT !== "shorts";
 const W = vertical ? 1080 : 1920;
 const H = vertical ? 1920 : 1080;
@@ -82,6 +85,10 @@ if (LANDSCAPE_IN_PORTRAIT) {
     srcAspect = cw / ch;
   }
 }
+// Vidéo verticale en sortie horizontale (02/01/2027) : la personne paraît FILMÉE À L'HORIZONTALE — plan large sur elle, décor
+// étendu en douceur sur les côtés, net, sans bord visible (jamais une vidéo verticale collée au milieu). Aucun visage = ancienne mise en page.
+const PAYSAGE = PORTRAIT_IN_LANDSCAPE && process.env.PAYSAGE !== "non" ? cadrerPaysage(videoPath, info, D) : null;
+if (PAYSAGE) { PORTRAIT_IN_LANDSCAPE = false; srcAspect = 16 / 9; }
 console.log(`Format : vidéo ${srcKind} ${info.width}x${info.height} → sortie ${vertical ? "VERTICALE 1080x1920" : "HORIZONTALE 1920x1080"} (${FORMAT === "auto" ? "automatique : suit la vidéo" : `choisi au lancement : ${FORMAT}`})${PORTRAIT_IN_LANDSCAPE ? " — mise en page « portrait dans paysage »" : ""}${LANDSCAPE_IN_PORTRAIT ? (REFRAME ? ` — recadrage 4:5 centré sur le visage (x=${REFRAME.x})` : " — mise en page « paysage dans portrait » (image entière, cartes en dessous)") : ""}, ${D.toFixed(1)} s, langue ${lang}`);
 
 // ---------- polices ----------
@@ -177,15 +184,15 @@ function fit(box, a) {
 const L = vertical
   ? {
       logo: { x: 40, y: 190, w: 120, h: 120 }, banner: { x: 180, y: 170, w: 860, h: 200 },
-      normalBox: { x: 40, y: 400, w: 1000, h: 1150 }, splitBox: { x: 40, y: 400, w: 520, h: 900 },
-      panel: { x: 580, y: 400, w: 460, h: 900 }, subsY: 1520, subsSize: 74, subsPx: 940, subsWords: 4,
-      ticker: { y: 1596, h: 78, size: 40 }, bannerMaxLines: 3, bannerSizes: [66, 58, 52, 46, 40, 34], titleSize: 44, bodySize: 31, hookSize: 80,
+      normalBox: { x: 40, y: 400, w: 1000, h: 1150 }, splitBox: { x: 30, y: 400, w: 440, h: 900 },
+      panel: { x: 490, y: 400, w: 560, h: 900 }, subsY: 1520, subsSize: 74, subsPx: 940, subsWords: 4,
+      ticker: { y: 1590, h: 92, size: 50 }, bannerMaxLines: 3, bannerSizes: [74, 66, 58, 52, 46, 40, 34], titleSize: 44, bodySize: 31, hookSize: 80,
     }
   : {
-      logo: { x: 44, y: 30, w: 120, h: 120 }, banner: { x: 190, y: 34, w: 1686, h: 128 },
+      logo: { x: 44, y: 30, w: 120, h: 120 }, banner: { x: 190, y: 22, w: 1686, h: 146 },
       normalBox: { x: 320, y: 185, w: 1280, h: 720 }, splitBox: { x: 50, y: 185, w: 1130, h: 640 },
-      panel: { x: 1210, y: 185, w: 660, h: 640 }, subsY: 1000, subsSize: 78, subsPx: 1560, subsWords: 5,
-      ticker: { y: 1000, h: 70, size: 38 }, bannerMaxLines: 2, bannerSizes: [76, 66, 58, 52, 46, 40, 34], titleSize: 50, bodySize: 33, hookSize: 88,
+      panel: { x: 1210, y: 185, w: 660, h: 640 }, subsY: 984, subsSize: 84, subsPx: 1560, subsWords: 5,
+      ticker: { y: 984, h: 96, size: 54 }, bannerMaxLines: 2, bannerSizes: [92, 84, 76, 66, 58, 52, 46, 40, 34], titleSize: 50, bodySize: 33, hookSize: 88,
     };
 // --- cas croisés : mises en page dédiées (jamais une petite vignette perdue au milieu de l'écran) ---
 let STACKED = false; // carte d'analyse SOUS la vidéo (au lieu d'à côté)
@@ -194,9 +201,12 @@ if (PORTRAIT_IN_LANDSCAPE) {
   // d'analyse occupe toute la droite (format « plateau télé »)
   Object.assign(L, {
     normalBox: { x: 735, y: 185, w: 450, h: 800 }, splitBox: { x: 150, y: 185, w: 450, h: 800 },
-    panel: { x: 680, y: 200, w: 1090, h: 700 },
+    panel: { x: 650, y: 190, w: 1210, h: 690 },
   });
 }
+if (PAYSAGE) Object.assign(L, {
+  normalBox: { x: 260, y: 180, w: 1400, h: 788 }, splitBox: { x: 50, y: 185, w: 790, h: 690 }, panel: { x: 890, y: 185, w: 980, h: 690 },
+});
 if (LANDSCAPE_IN_PORTRAIT && !REFRAME) {
   // vidéo horizontale dans un écran 9:16, sans visage à suivre : image entière en largeur, la carte se loge dessous
   STACKED = true;
@@ -299,7 +309,9 @@ const bannerR = (() => {
 })();
 const winNormal = fit(mirror(L.normalBox), srcAspect);
 const panelR = mirrorW(L.panel);
-const winSplitFinal = fit(mirrorW(L.splitBox), srcAspect);
+const winSplitFinal = PAYSAGE ? mirrorW(L.splitBox) : fit(mirrorW(L.splitBox), srcAspect);
+// carte affichée : fenêtre resserrée sur la personne (le décor prolongé ne sert plus à rien)
+const SPLIT_CROP = PAYSAGE ? (() => { const w = even(1080 * L.splitBox.w / L.splitBox.h); return { w, x: even(Math.max(0, Math.min(1920 - w, PAYSAGE.face.cx * 1920 - w / 2))) }; })() : null;
 // ---------- VISAGE PROTÉGÉ (Build Video, tous formats ; les Shorts ont déjà leurs zones) ----------
 // Rien de ce que le montage ajoute (question d'ouverture, emojis, carte de protection juridique) ne passe sur le
 // visage. Zone = content/face.json (cheveux → cou, déplacements compris), reportée dans la fenêtre vidéo, élargie pour
@@ -311,6 +323,7 @@ if (!SHORTS) {
     const f = JSON.parse(readFileSync(`${CONTENT_DIR}/face.json`, "utf8"));
     if (f.found && [f.x0, f.y0, f.x1, f.y1].every((v) => Number.isFinite(v)) && f.x1 > f.x0 && f.y1 > f.y0) FACE_SRC = { x0: f.x0, y0: f.y0, x1: f.x1, y1: f.y1 };
   } catch {}
+  if (PAYSAGE) FACE_SRC = { ...PAYSAGE.face };
   if (!FACE_SRC && srcPortrait) FACE_SRC = { x0: 0.12, y0: 0.08, x1: 0.88, y1: 0.56, def: true };
   if (FACE_SRC && REFRAME) {
     const mx = (v) => Math.max(0, Math.min(1, (v * info.width - REFRAME.x) / REFRAME.w));
@@ -318,14 +331,14 @@ if (!SHORTS) {
     if (FACE_SRC.x1 - FACE_SRC.x0 < 0.05) FACE_SRC = null;
   }
 }
-const faceIn = (w, z = 1.2) => {
-  if (!FACE_SRC) return null;
+const faceIn = (w, z = 1.2, F = FACE_SRC) => {
+  if (!F) return null;
   // un point u de la source s'affiche entre z·u − 0,95(z−1) et z·u − 0,05(z−1) selon le travelling
   const lo = (u) => Math.max(0, Math.min(u, z * u - 0.95 * (z - 1)));
   const hi = (u) => Math.min(1, Math.max(u, z * u - 0.05 * (z - 1)));
-  return { x0: w.x + w.w * lo(FACE_SRC.x0) - 12, x1: w.x + w.w * hi(FACE_SRC.x1) + 12, y0: w.y + w.h * lo(FACE_SRC.y0) - 12, y1: w.y + w.h * hi(FACE_SRC.y1) + 12 };
+  return { x0: w.x + w.w * lo(F.x0) - 12, x1: w.x + w.w * hi(F.x1) + 12, y0: w.y + w.h * lo(F.y0) - 12, y1: w.y + w.h * hi(F.y1) + 12 };
 };
-const FACE_N = faceIn(winNormal), FACE_S = faceIn(winSplitFinal), FACE_P = faceIn(winNormal, 1.42);
+const FACE_N = faceIn(winNormal), FACE_S = faceIn(winSplitFinal, 1.2, SPLIT_CROP && FACE_SRC ? { ...FACE_SRC, x0: Math.max(0, (FACE_SRC.x0 * 1920 - SPLIT_CROP.x) / SPLIT_CROP.w), x1: Math.min(1, (FACE_SRC.x1 * 1920 - SPLIT_CROP.x) / SPLIT_CROP.w) } : FACE_SRC), FACE_P = faceIn(winNormal, 1.42);
 const faceOf = (state) => (state === "split" ? FACE_S : state === "punch" ? FACE_P : FACE_N);
 const hitsFace = (r, F) => !!F && r.x < F.x1 && r.x + r.w > F.x0 && r.y < F.y1 && r.y + r.h > F.y0;
 if (FACE_N) console.log(`Visage protégé${FACE_SRC.def ? " (position par défaut)" : ""} : x ${Math.round(FACE_N.x0)}→${Math.round(FACE_N.x1)}, y ${Math.round(FACE_N.y0)}→${Math.round(FACE_N.y1)} px — question d'ouverture, emojis et carte juridique placés ailleurs`);
@@ -558,9 +571,18 @@ merged.forEach((s, i) => {
 // 4) logo (cadre accent)
 if (logoFile) ass.shape(5, 0, D, logoR.x, logoR.y, rrect(L.logo.w, L.logo.h, 26), `\\1a&HFF&${c3(P.accent)}\\bord6\\blur0.4`);
 
+// DRAPEAU DU PAYS TRAITÉ (chaîne arabe, 02/01/2027) : serti d'or, dans le bandeau du titre à l'opposé du logo, du début à la
+// fin ; en plus, grand à côté de la vidéo quand elle est seule au milieu d'un écran large. Jamais flouté, coupé ni déformé ;
+// seulement les 6 pays du CCG, jamais un autre. Jamais sur le visage ni sur la vidéo.
+const PAYS = lang === "ar" && !SHORTS && process.env.DRAPEAU !== "non"
+  ? paysDe([plan.hook, ...plan.beats.flatMap((b) => [b.headline, b.title, b.text, ...(b.points || [])]), plan.resume, plan.summary, tr.words.map((w) => w.w).join(" ")]).filter((c) => CODES.includes(c) && existsSync(`assets/drapeaux/cadre/${c}.png`)) : [];
+if (lang === "ar" && !SHORTS) console.log(`Drapeau : ${PAYS.join(", ") || "aucun pays du Golfe reconnu"}`);
+const FL = PAYS.length ? (vertical ? { w: PAYS.length > 1 ? 112 : 170, h: PAYS.length > 1 ? 85 : 129, gap: 8 } : { w: 158, h: 120, gap: 10 }) : null;
+const flagRoom = FL ? PAYS.length * (FL.w + FL.gap) + 16 : 0;      // place prise dans le bandeau
+
 // 5) bandeau de headline : révélation par balayage + reflet + mot-clé en couleur
 function fitBanner(text) {
-  const maxW = bannerR.w - 80;
+  const maxW = bannerR.w - 80 - flagRoom;
   for (const em of L.bannerSizes) {
     const lines = wrapPx(text, maxW, em, L.bannerMaxLines);
     if (lines && lines.length * lh(em) <= bannerR.h - 16) return { lines, em };
@@ -594,6 +616,16 @@ beats.forEach((b, i) => {
 const emojiHex = (e) => [...(e || "")].map((c) => c.codePointAt(0).toString(16)).join("-");
 const emojiFile = (e) => `assets/emoji/${emojiHex(e)}.png`;
 const emojiOverlays = []; // {file, kind, t0, t1, x, y, size}
+PAYS.forEach((c, k) => {
+  const file = `assets/drapeaux/cadre/${c}.png`, t0 = Math.max(0, HOOK_END - 0.2);
+  const dx = k * (FL.w + FL.gap), x = rtl ? bannerR.x + 14 + dx : bannerR.x + bannerR.w - 14 - FL.w - dx;
+  emojiOverlays.push({ file, kind: "flag", t0, t1: D, x, y: bannerR.y + (bannerR.h - FL.h) / 2, size: FL.w, h: FL.h });
+  if (PORTRAIT_IN_LANDSCAPE && k === 0) {                            // grand drapeau dans le vide, du côté opposé au logo
+    const gwF = 440, ghF = 334, xF = rtl ? (winNormal.x - gwF) / 2 : winNormal.x + winNormal.w + (W - winNormal.x - winNormal.w - gwF) / 2;
+    merged.filter((m) => m.state !== "split" && m.t1 - Math.max(m.t0, HOOK_END) > 1.2).forEach((m) =>
+      emojiOverlays.push({ file, kind: "flag", t0: Math.max(m.t0, HOOK_END) + 0.15, t1: m.t1, x: xF, y: winNormal.y + (winNormal.h - ghF) / 2, size: gwF, h: ghF }));
+  }
+});
 merged.filter((s) => s.state === "split").forEach((s) => {
   const b = beats[s.beat];
   const p = panelR;
@@ -607,11 +639,12 @@ merged.filter((s) => s.state === "split").forEach((s) => {
   const tx = rtl ? p.x + p.w - pad : p.x + pad;
   const an = rtl ? 9 : 7;
   let y = p.y + 30;
-  const iconSize = 84;
+  const iconSize = vertical ? 84 : 104;
   emojiOverlays.push({ file: emojiFile(b.emoji), kind: "card", t0, t1, x: rtl ? p.x + pad : p.x + p.w - pad - iconSize, y: p.y + 24, size: iconSize });
   // kicker (pastille)
-  const kEm = vertical ? 28 : 30;
+  let kEm = vertical ? 36 : 46;
   const kicker = esc(b.kicker || "");
+  while (kEm > 24 && tw(kicker, kEm) + 44 > innerW - iconSize - 12) kEm -= 2;
   const pillH = lh(kEm) * 0.72 + 16;
   const kW = Math.min(innerW - iconSize - 12, tw(kicker, kEm) + 44);
   const kx = rtl ? p.x + p.w - pad - kW : p.x + pad;
@@ -623,27 +656,29 @@ merged.filter((s) => s.state === "split").forEach((s) => {
   const availBottom = p.y + p.h - 34;
   const titleTxt = (b.title || "").trim();
   const hasTitle = titleTxt && titleTxt !== (b.headline || "").trim();
-  let tEm = L.titleSize, tLines = [];
-  if (hasTitle) {
-    tLines = wrapPx(titleTxt, innerW, tEm, 3);
-    if (!tLines) { tEm = Math.round(tEm * 0.84); tLines = wrapClamp(titleTxt, innerW, tEm, 3); }
-  }
-  const titleH = tLines.length ? tLines.length * lh(tEm) + 14 : 0;
+  // 02/01/2027 : texte AUSSI GRAND QUE LA CARTE LE PERMET (le public lit sur un téléphone, certains voient mal) — avant, une
+  // carte aux deux tiers vide gardait une petite écriture. Titre et points grandissent ensemble jusqu'à remplir la carte.
   const sepH = 30;
-  const room = availBottom - y - titleH - sepH;
   const pts = b.points && b.points.length ? b.points : null;
-  const bulletW = 46;
   const BUL = { dot: "m 12 0 b 19 0 24 5 24 12 b 24 19 19 24 12 24 b 5 24 0 19 0 12 b 0 5 5 0 12 0", square: "m 3 3 l 21 3 l 21 21 l 3 21", arrow: "m 2 3 l 22 12 l 2 21" }[T.bullet] || "m 12 0 b 19 0 24 5 24 12 b 24 19 19 24 12 24 b 5 24 0 19 0 12 b 0 5 5 0 12 0";
-  let bEm = vertical ? 54 : 46;
+  const bulletW = 50;
   const layout = (em) => (pts ? pts.map((pt) => wrapPx(pt, innerW - bulletW, em)) : [wrapPx(b.text, innerW, em)]);
-  const heightOf = (gs, em) => gs.reduce((n, l) => n + l.length, 0) * lh(em) * 1.06 + (pts ? (gs.length - 1) * lh(em) * 0.5 : 0);
-  let groups = layout(bEm);
-  while (heightOf(groups, bEm) > room && bEm > 26) { bEm -= 1; groups = layout(bEm); }
+  const heightOf = (gs, em) => gs.reduce((n, l) => n + l.length, 0) * lh(em) * 1.06 + (pts ? (gs.length - 1) * lh(em) * 0.4 : 0);
+  let bEm = vertical ? 66 : 84, tEm, tLines, titleH, room, groups;
+  const poser = () => {
+    tEm = Math.max(Math.min(L.titleSize, 44), Math.round(bEm * 1.16)); tLines = [];
+    if (hasTitle) while (!(tLines = wrapPx(titleTxt, innerW, tEm, 2)) || tLines.some((l) => tw(l, tEm) > innerW)) { tEm -= 2; if (tEm < 30) { tLines = wrapClamp(titleTxt, innerW, tEm, 3); break; } }
+    titleH = tLines.length ? tLines.length * lh(tEm) + 14 : 0;
+    room = availBottom - y - titleH - sepH;
+    groups = layout(bEm);
+  };
+  const deborde = () => heightOf(groups, bEm) > room || groups.flat().some((l) => tw(l, bEm) > (pts ? innerW - bulletW : innerW));
+  for (poser(); deborde() && bEm > 26; poser()) bEm -= 1;
   if (heightOf(groups, bEm) > room) {
     if (pts) { while (groups.length > 2 && heightOf(groups, bEm) > room) groups.pop(); }
     else groups = [wrapClamp(b.text, innerW, bEm, Math.max(2, Math.floor(room / (lh(bEm) * 1.06))))];
   }
-  y += Math.max(0, (room - heightOf(groups, bEm)) * 0.35);
+  y += Math.max(0, (room - heightOf(groups, bEm)) * 0.45);
 
   if (tLines.length) {
     ass.add(3, t0 + 0.1, t1, `{\\an${an}\\move(${tx + slide},${y},${tx},${y},0,320)\\fs${fs(tEm)}\\bord0\\shad2${c4(P.black, 0.6)}${c1(P.gold)}\\fad(260,160)}${tLines.join("\\N")}`);
@@ -668,7 +703,7 @@ merged.filter((s) => s.state === "split").forEach((s) => {
       if (ls >= t1 - 0.2) return;
       placeWords({ layer: 3, t0: ls, t1, line: ln, em: bEm, edge: textX, yc: yy + lh(bEm) / 2, keys, hi: P.gold, base: P.white, tags: `\\fs${fs(bEm)}\\bord0\\shad1${c4(P.black, 0.5)}`, move: { dx: rtl ? -40 : 40, dy: 12, ms: 240 }, stagger: 0.045, fadeOut: 160 });
     });
-    ly += lines.length * lineH + (pts ? lh(bEm) * 0.5 : 0);
+    ly += lines.length * lineH + (pts ? lh(bEm) * 0.4 : 0);
   });
 
   // flèche pulsante qui relie la carte à la vidéo (inutile en shorts : la carte est posée sur la vidéo)
@@ -895,7 +930,8 @@ if (subMode === "keywords") {
   const dur = (W + textW) / speed;
   const clip = rtl ? `\\clip(0,${tk.y},${W - labW},${tk.y + tk.h})` : `\\clip(${labW},${tk.y},${W},${tk.y + tk.h})`;
   for (let start = 0; start < DT; start += cycle) {
-    const mv = rtl ? `\\move(${-textW},${mid},${W},${mid})` : `\\move(${W},${mid},${-textW},${mid})`;
+    const ms = Math.round(dur * 1000);      // durée explicite : sinon le dernier passage, coupé par la fin de la vidéo, accélère et recouvre le précédent
+    const mv = rtl ? `\\move(${-textW},${mid},${W},${mid},0,${ms})` : `\\move(${W},${mid},${-textW},${mid},0,${ms})`;
     ass.add(12, start, Math.min(DT, start + dur), `{\\an4${mv}${clip}\\fs${fs(tk.size)}\\bord0\\shad0${c1(P.white)}}${full}`);
   }
 }
@@ -1062,18 +1098,20 @@ const mOutro = OUTRO_LOGO ? mask("o", OUTRO_LOGO.s, OUTRO_LOGO.s, Math.round(OUT
 
 // ---------- emojis disponibles ----------
 // SAFE_MODE (2e essai après un échec) : pas d'emojis incrustés, moins d'impulsions → graphe ffmpeg minimal
-const emojiBox = (e) => (e.kind === "float" ? { x: e.x - 22, y: e.y - 150 * Math.max(0.2, e.t1 - e.t0), w: e.size + 44, h: e.size + 150 * Math.max(0.2, e.t1 - e.t0) } : { x: e.x, y: e.y - 14, w: e.size, h: e.size + 14 });
+const emojiBox = (e) => (e.kind === "float" ? { x: e.x - 22, y: e.y - 150 * Math.max(0.2, e.t1 - e.t0), w: e.size + 44, h: e.size + 150 * Math.max(0.2, e.t1 - e.t0) } : { x: e.x, y: e.y - 14, w: e.size, h: (e.h || e.size) + 14 });
 const underLegal = (e) => legalAt.filter((g) => g.rect && e.t0 < g.t1 + 0.2 && e.t1 > g.t0 - 0.2 && inRect(emojiBox(e), g.rect));
 // DERNIER CONTRÔLE : quel que soit le cas de figure, un emoji dont la trajectoire touche le visage est retiré
 const onFace = (e) => {
-  if (SHORTS || e.kind === "card") return false;
+  if (SHORTS || e.kind === "card" || e.kind === "flag") return false;
   const sts = [...new Set(merged.filter((m) => m.t0 < e.t1 && m.t1 > e.t0).map((m) => m.state))];
   return sts.some((st) => hitsFace(emojiBox(e), faceOf(st)));
 };
 const faceDropped = emojiOverlays.filter(onFace);
 if (faceDropped.length) console.log(`Visage protégé : ${faceDropped.length} emoji(s) retiré(s) (ils auraient touché le visage)`);
+const surDrapeau = (e) => ["float", "sticker"].includes(e.kind) && emojiOverlays.some((g) => g.kind === "flag" && g.t0 < e.t1 && g.t1 > e.t0 && (e.kind === "float" ? [-1, 1].some(() => inRect(emojiBox(e), emojiBox(g))) : inRect(emojiBox(e), emojiBox(g))));
 const usableEmoji = process.env.SAFE_MODE ? [] : emojiOverlays
   .filter((e) => !onFace(e))
+  .filter((e) => !surDrapeau(e))
   .filter((e) => existsSync(e.file) && e.t0 < D && !(e.kind === "sticker" && inLegal(e.t0, e.t1)) && !((e.kind === "float" || e.kind === "sticker") && underLegal(e).length))
   .map((e) => ({ ...e, t1: Math.min(e.t1, D), hide: underLegal(e).map((g) => [g.t0 - 0.05, g.t1 + 0.05]) }));
 if (process.env.SAFE_MODE) console.log("Mode sûr : emojis désactivés, impulsions limitées.");
@@ -1103,7 +1141,8 @@ const f = [];
 const bw = even(W / 8), bh = even(H / 8);
 const gw = even(W / 6), gh = even(H / 6);
 const hasPunch = merged.some((s) => s.state === "punch");
-f.push(`[${iSrc}:v]setpts=PTS-STARTPTS,fps=${FPS},setsar=1${REFRAME ? `,crop=${REFRAME.w}:${REFRAME.h}:${REFRAME.x}:${REFRAME.y}` : ""}${padSec > 0.5 || OUTRO_D ? `,tpad=stop_mode=clone:stop_duration=${((padSec > 0.5 ? padSec + 1 : 0) + (OUTRO_D ? OUTRO_D + 1 : 0)).toFixed(2)}` : ""},split=${hasPunch ? 4 : 3}[bgs][nv0][sv0]${hasPunch ? "[pv0]" : ""}`);
+const iImg = PAYSAGE ? addInput(["-i", PAYSAGE.fichier]) : iSrc;      // image en plan large ; le son reste celui de la vidéo d'origine
+f.push(`[${iImg}:v]setpts=PTS-STARTPTS,fps=${FPS},${PAYSAGE ? "scale=1920:1080:flags=lanczos," : ""}setsar=1${REFRAME ? `,crop=${REFRAME.w}:${REFRAME.h}:${REFRAME.x}:${REFRAME.y}` : ""}${padSec > 0.5 || OUTRO_D ? `,tpad=stop_mode=clone:stop_duration=${((padSec > 0.5 ? padSec + 1 : 0) + (OUTRO_D ? OUTRO_D + 1 : 0)).toFixed(2)}` : ""},split=${hasPunch ? 4 : 3}[bgs][nv0][sv0]${hasPunch ? "[pv0]" : ""}`);
 // fond : copie floutée + dérive de teinte + dégradé animé (basse résolution = rapide)
 f.push(`[bgs]scale=${bw}:${bh}:force_original_aspect_ratio=increase,crop=${bw}:${bh},gblur=sigma=5,eq=brightness='${MV.bgDark}+${pulseExpr("t", "b", 6)}':saturation=${T.sat}:eval=frame,hue=h='${T.hueSpeed}*t+${MV.hueOffset % 50}':s=1.15,scale=${W}:${H}:flags=bicubic,format=yuv420p[bg0]`);
 f.push(`gradients=size=${gw}x${gh}:rate=${FPS}:duration=${DT.toFixed(3)}:${GRAD.map((c, i) => `c${i}=0x${c}`).join(":")}:nb_colors=${GRAD.length}:speed=${MV.gradSpeed},scale=${W}:${H}:flags=bicubic,format=yuv420p[grad]`);
@@ -1116,7 +1155,7 @@ const kb = (w, h, base) =>
   `scale=${even(w * 1.5)}:${even(h * 1.5)},zoompan=z='${base}+${ZP}':x='(iw-iw/zoom)/2*(1+0.9*sin(on/${FPS}*0.55))':y='(ih-ih/zoom)/2*(1+0.9*cos(on/${FPS}*0.42))':d=1:s=${w}x${h}:fps=${FPS},format=yuva420p`;
 f.push(`[nv0]${kb(winNormal.w, winNormal.h, 1.12)}[nv1]`);
 f.push(`[nv1][mn1]alphamerge[nv]`);
-f.push(`[sv0]${kb(winSplitFinal.w, winSplitFinal.h, 1.12)}[sv1]`);
+f.push(`[sv0]${SPLIT_CROP ? `crop=${SPLIT_CROP.w}:1080:${SPLIT_CROP.x}:0,` : ""}${kb(winSplitFinal.w, winSplitFinal.h, 1.12)}[sv1]`);
 f.push(`[${iMS}:v]format=gray[ms]`);
 f.push(`[sv1][ms]alphamerge[sv]`);
 let last = "bg";
@@ -1141,7 +1180,7 @@ usableEmoji.forEach((e, k) => {
   const ix = emojiIdx[k];
   const len = Math.max(0.2, e.t1 - e.t0);
   const fade = `fade=in:st=0:d=0.18:alpha=1,fade=out:st=${Math.max(0, len - 0.2).toFixed(3)}:d=0.2:alpha=1`;
-  f.push(`[${ix}:v]scale=${e.size}:${e.size},format=rgba,${fade},setpts=PTS-STARTPTS+${e.t0.toFixed(3)}/TB[e${k}]`);
+  f.push(`[${ix}:v]scale=${e.size}:${e.h || e.size},format=rgba,${fade},setpts=PTS-STARTPTS+${e.t0.toFixed(3)}/TB[e${k}]`);
   const T0 = e.t0.toFixed(3);
   let ex = `${Math.round(e.x)}`, ey = `${Math.round(e.y)}`;
   if (e.kind === "sticker" || e.kind === "hook") ey = `${Math.round(e.y)}-14*abs(sin(5*(t-${T0})))`;

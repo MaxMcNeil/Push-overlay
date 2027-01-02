@@ -62,3 +62,5 @@ export function paysSujet(moments = []) {
   const max = Math.max(0, ...Object.values(n));
   return new Set(Object.keys(n).filter((k) => n[k] === max && max > 0));
 }
+/** article de moins d'un an (date inconnue = refusé : on ne peut pas garantir que c'est l'actualité) */
+export const recent = (date, jours = 366, maintenant = Date.now()) => { const t = Date.parse(date || ""); return Number.isFinite(t) && maintenant - t < jours * 864e5; };

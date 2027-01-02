@@ -80,6 +80,8 @@ if [ -f input/raw/commentaire-document.json ]; then
   echo "📄 Commentaire d'un document : $(ls input/document/pages | wc -l) page(s) — affichées quand tu les cites"
 fi
 # ▶ « suite-NN.mp4 » (commentaire d'une vidéo) : la vidéo commentée qui continue SANS SON sous ta voix — ni une voix, ni un extrait
+rm -rf input/script; mkdir -p input/script
+[ -f input/raw/script-prompteur.txt ] && mv input/raw/script-prompteur.txt input/script/   # 🎙 le script lu (commentaire) : place exacte de chaque extrait
 rm -rf input/suites; mkdir -p input/suites
 find input/raw -maxdepth 1 -type f -name 'suite-[0-9][0-9].mp4' -exec mv {} input/suites/ \;
 mapfile -t CAND < <(find input/raw -maxdepth 1 -type f ! -iregex ".*\.\(jpe?g\|jfif\|png\|webp\|avif\|heic\|heif\|gif\|bmp\|tiff?\|txt\|md\|json\|pdf\|zip\)$" | sort)
