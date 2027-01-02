@@ -304,7 +304,7 @@ jobs:
         run: node scripts/render-video.mjs
         timeout-minutes: 60
 
-      # 💥 quelques secondes de TES paroles les plus dures, en collage, au tout début (vidéos longues seulement, jamais un Short)
+      # 💥 quelques secondes de TES paroles les plus dures, en collage, au tout début (vidéo longue : 2 à 4 phrases ; vidéo courte : UNE seule, la plus forte)
       - name: 💥 Collage choc de tes paroles les plus dures (début de la vidéo)
         if: vars.COLLAGE_CHOC != 'non' && github.run_attempt < 3
         continue-on-error: true
@@ -316,7 +316,8 @@ jobs:
           pip install -q -r /tmp/mlv/requirements.txt || pip install -q numpy pillow opencv-python-headless requests arabic-reshaper python-bidi fonttools
           fc-list | grep -qi "NotoSansArabic" || { sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core; } || true
           IMG=$(ls "$PWD"/input/video.* 2>/dev/null | head -1)
-          (cd /tmp/mlv && python3 -m montage.collage_choc --mots "$GITHUB_WORKSPACE/content/transcript.json" --images "$IMG" --work /tmp/collage -- "$GITHUB_WORKSPACE/output/final.mp4")
+          C=""; grep -q -- '"--courtes"' /tmp/mlv/montage/collage_choc.py && C="--courtes"      # Montage pas encore à jour : vidéo courte laissée telle quelle
+          (cd /tmp/mlv && python3 -m montage.collage_choc --mots "$GITHUB_WORKSPACE/content/transcript.json" --images "$IMG" --work /tmp/collage $C -- "$GITHUB_WORKSPACE/output/final.mp4")
           AP=$(ffprobe -v error -show_entries format=duration -of csv=p=0 output/final.mp4)
           python3 -c "print(max(0, round($AP - $AV, 2)))" > content/collage-duree.txt      # chapitres de la fiche YouTube décalés d'autant
 
