@@ -501,7 +501,7 @@ jobs:
           WHISPER_MODEL: small
         run: |
           git clone -q --depth 1 https://github.com/MaxMcNeil/Montage-LV-final /tmp/mlv
-          pip install -q -r /tmp/mlv/requirements.txt || pip install -q numpy pillow opencv-python-headless requests faster-whisper arabic-reshaper python-bidi fonttools
+          pip install -q -r /tmp/mlv/requirements.txt || pip install -q numpy pillow opencv-python-headless requests faster-whisper "av<17" arabic-reshaper python-bidi fonttools
           V=(); for f in horizontal vertical; do [ -f "output/explainer-$f.mp4" ] && V+=("$PWD/output/explainer-$f.mp4"); done
           (cd /tmp/mlv && python3 -m montage.document --json "$GITHUB_WORKSPACE/input/document/commentaire-document.json" \
              --pages "$GITHUB_WORKSPACE/input/document/pages" $(grep -q -- '"--suite"' montage/document.py && echo --suite 6,4) --work /tmp/doc-work "${V[@]}")

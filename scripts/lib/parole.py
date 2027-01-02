@@ -22,7 +22,7 @@ def main():
             import faster_whisper  # noqa: F401
         except ImportError:
             for extra in (["--break-system-packages"], []):
-                if subprocess.run([sys.executable, "-m", "pip", "install", "-q", *extra, "faster-whisper>=1.1,<2"],
+                if subprocess.run([sys.executable, "-m", "pip", "install", "-q", *extra, "faster-whisper>=1.1,<2", "av<17"],
                                   stdout=sys.stderr).returncode == 0:
                     break
         import numpy as np
