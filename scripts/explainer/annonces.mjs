@@ -119,7 +119,8 @@ export function calerScript(words, script) {
     for (let i = r.p; i < Math.min(n, r.p + N); i++) if (lien[i] >= 0) ap.push(lien[i]);
     // mots reconnus vraiment groupés (un mot courant retrouvé trois minutes plus tôt ne compte pas)
     const A = av.filter((j) => av[0] - j < N * 2), B = ap.filter((j) => j - ap[0] < N * 2);
-    const okA = A.length >= 3, okB = B.length >= 4;
+    const pres = (x, y) => { let q = 0; for (let i = Math.max(0, x); i < Math.min(n, y); i++) if (lien[i] >= 0) q++; return q >= 2; };   // la phrase COLLÉE au repère a été lue
+    const okA = A.length >= 3 && pres(r.p - 7, r.p), okB = B.length >= 4 && pres(r.p, r.p + 8);
     if (!okA && !okB) continue;                                                                  // passage pas lu
     let a = okA ? A[0] : B[0] - 1, b = okB ? B[0] : A[0] + 1;
     if (okA && okB && b - a > 40) { if (A.length >= B.length) b = a + 1; else a = b - 1; }       // longue improvisation entre les deux
