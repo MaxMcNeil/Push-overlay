@@ -13,6 +13,7 @@
 import { SANS_TABOU, SANS_FILTRE } from "./sans-tabou.mjs";
 import { appendFileSync } from "fs";
 import { installerCompteur } from "./cout-ia.mjs";
+import { avecMemoire } from "./memoire-ia.mjs";
 installerCompteur();     // jetons et coût de chaque run, dans le résumé (rien ne change au fonctionnement)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // pause « avec jitter » : +0 à 25 % au hasard, pour que des appels en parallèle ne réessaient pas tous à la même seconde
@@ -153,12 +154,15 @@ export async function geminiKeyOk(key) {
 
 /** Gemini : renvoie le texte. ctx.audio = part inlineData facultative ; ctx.parts = autres parts (images) facultatives. */
 export async function callGemini(sys, user, ctx = {}) {
+  return avecMemoire(sys, user, ctx, () => callGeminiDirect(sys, user, ctx));      // question déjà payée → même réponse, 0 $
+}
+async function callGeminiDirect(sys, user, ctx = {}) {
   const etaitPayant = modePayant();
   try { return await callGemini0(sys, user, ctx); }
   catch (e) {
     if (etaitPayant && payanteMorte) {                  // clé payante refusée → même appel avec les clés gratuites
       if (!geminiKeys().length) throw e;
-      return callGemini(sys, user, ctx);
+      return callGeminiDirect(sys, user, ctx);
     }
     // TOUS les modèles surchargés ou trop lents chez Google (passager) : une pause, puis un dernier tour — au lieu de
     // basculer tout de suite sur une IA moins bonne ou sur le repli sans IA. Jamais pour un quota du jour ni une clé morte.

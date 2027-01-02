@@ -16,7 +16,7 @@ import time
 REPO = os.environ.get("GITHUB_REPOSITORY", "")
 ESSAIS_MAX = 3
 PANNE = re.compile(r"(?i)received a shutdown signal|lost communication with the server|hosted runner (?:lost|encountered)|runner (?:service is stopped|has been terminated|was terminated)|"
-                   r"job was not acquired by runner|(?:the )?job was not started because|internal (?:server )?error occurred|No space left on device|exit code 137\b")
+                   r"job was not acquired by runner|(?:the )?job was not started because|internal (?:server )?error occurred|No space left on device|exit code 1(?:37|43)\b")
 # étapes de ménage ou d'alerte : leur échec vient de la panne, il ne dit rien de plus
 SIGNAL = re.compile(r"(?i)signal|nettoyage|état|alerte|prévenir")
 ENVOI = re.compile(r"(?i)publi(?!er les morceaux)|youtube|tiktok|facebook|programm|diffus|en direct|envoy|lancer (?:les |le )?(?:shorts|montage|fond vert)")
@@ -72,10 +72,15 @@ def main():
             ann = [str(a.get("message") or "") for a in gh(f"repos/{REPO}/check-runs/{j['id']}/annotations")]
         except Exception:  # noqa: BLE001
             ann = []
-        try:
-            log = gh(f"repos/{REPO}/actions/jobs/{j['id']}/logs", brut=True)
-        except Exception:  # noqa: BLE001 - machine morte : parfois aucun journal
-            log = ""
+        log = ""
+        for k in range(4):                 # 02/01/2027 : juste après la panne, GitHub n'a pas encore rangé le journal → on attend, on ne conclut pas
+            try:
+                log = gh(f"repos/{REPO}/actions/jobs/{j['id']}/logs", brut=True)
+                if log:
+                    break
+            except Exception:  # noqa: BLE001 - machine morte : parfois aucun journal
+                pass
+            time.sleep(int(os.environ.get("PAUSE", "60")) // 3)
         return ann, log
     ok, raison = decider(run, jobs, recents(), infos)
     titre = f"{run.get('name')} n° {run.get('run_number')} (essai {run.get('run_attempt')})"
