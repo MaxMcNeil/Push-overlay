@@ -865,13 +865,16 @@ if (subMode === "keywords") {
         // arabe : un événement par mot (voir rtlWords), mot actif en couleur et agrandi
         const toks = ph.map((x) => esc(x.w));
         const em = L.subsSize;
-        const total = toks.reduce((n, t) => n + wordPx(t, em), 0) + (toks.length - 1) * gapPx(em);
+        // 02/01/2027 : le mot coloré grossit de 14 % : sa place est réservée des deux côtés (avant, il se collait aux voisins) ;
+        // l'écart ne change pas d'un mot à l'autre : rien ne saute.
+        const lw = toks.map((t) => wordPx(t, em)), trou = (j) => (j < toks.length - 1 ? gapPx(em) + 0.075 * Math.max(lw[j], lw[j + 1]) + 6 : 0);
+        const total = toks.reduce((n, t, j) => n + lw[j] + trou(j), 0);
         let xr = cx + total / 2;
         const yc = Math.round(L.subsY - lh(em) / 2);
         texts = toks.map((t, j) => {
           const w = wordPx(t, em);
           const xc = Math.round(xr - w / 2);
-          xr -= w + gapPx(em);
+          xr -= w + trou(j);
           const act = j === i;
           const sc = act ? 114 : 100;
           let popT = i === 0 ? `\\fscx70\\fscy70\\t(0,90,\\fscx118\\fscy118)\\t(90,170,\\fscx${sc}\\fscy${sc})` : `\\fscx${sc}\\fscy${sc}`;
