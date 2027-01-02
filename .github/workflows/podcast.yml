@@ -90,7 +90,7 @@ jobs:
           # la vidéo filmée est accélérée (voix 1.1 comme ta chaîne fond vert) : chapitres et MP3 suivent la même vitesse
           VITESSE: ${{ steps.src.outputs.genre == 'video' && inputs.video == 'auto' && (vars.PODCAST_VITESSE || '1.1') || '1' }}
         run: |
-          pip install -q --break-system-packages faster-whisper 2>/dev/null || pip install -q faster-whisper
+          pip install -q --break-system-packages faster-whisper "av<17" 2>/dev/null || pip install -q faster-whisper "av<17"
           LG="${LANGUE:-fr}"; echo "langue=$LG" >> "$GITHUB_OUTPUT"; echo "vitesse=$VITESSE" >> "$GITHUB_OUTPUT"
           export TITRE="$(grep -m1 '^# ' input/script/script_annote.md 2>/dev/null | sed 's/^# //')"
           export CHAINE="$(node -e 'import("./scripts/lib/channel.mjs").then(m=>process.stdout.write(m.channelFor(process.argv[1])?.nom||""))' "$LG" 2>/dev/null || true)"

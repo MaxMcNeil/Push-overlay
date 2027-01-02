@@ -115,7 +115,7 @@ jobs:
           # un dépôt tiers du runner en panne (ex. packages.microsoft.com 403) ne doit pas empêcher d'installer ffmpeg
           for i in 1 2 3; do command -v ffmpeg >/dev/null && break; timeout 180 sudo apt-get update -qq || true; timeout 600 sudo apt-get install -y -qq ffmpeg || sleep 10; done
           command -v ffmpeg >/dev/null || echo "::warning::ffmpeg introuvable après 3 essais : les émissions de cette machine seront sautées (le reste de l'édition continue)"
-          pip install -q faster-whisper
+          pip install -q faster-whisper "av<17"   # av 17+ casse la lecture du son (02/01/2027)
       - name: Écoute et transcription (gratuit, en local)
         run: python scripts/warroom/ecoute/transcrire.py output/warroom/ecoute/plan.json ${{ matrix.lot }} output/warroom/ecoute/transcriptions
       - uses: actions/upload-artifact@v6
