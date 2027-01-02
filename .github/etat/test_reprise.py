@@ -15,4 +15,5 @@ assert not d(jobs=[J("assemble", steps=[("Publication automatique (liveYOUTUBE-A
 assert not d(jobs=[J("a", steps=[("Publier le résultat", "failure")])])
 assert d(jobs=[J("render 1"), J("signal-failure"), J("render 2", "success", [("Publier", "success")])])
 assert not R.decider(RUN, [J("a"), J("b")], [], lambda j: MORT(j) if j["name"] == "a" else VRAI(j))[0]     # une panne + une vraie erreur
+assert d(i=lambda j: (["Process completed with exit code 143."], ""))           # vrai cas du 02/01 : journal pas encore disponible
 print("✅ reprise : tout passe")

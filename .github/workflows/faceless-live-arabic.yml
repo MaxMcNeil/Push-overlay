@@ -77,6 +77,11 @@ on:
         type: choice
         options: [Gemini, sans Gemini]
         default: Gemini
+      textes_ia:
+        description: "Même voix déjà montée : « réutiliser » = les réponses Gemini déjà payées sont reprises (0 $ si rien n'a changé) ; « tout redemander » = nouveaux titres et cartes, repayés"
+        type: choice
+        options: [réutiliser, tout redemander]
+        default: réutiliser
       publier:
         description: "📅 Publier sur YouTube : oui = part toute seule (direct vertical + Première) ; non = la vidéo reste seulement dans la release « out-explainer », rien ne sort"
         type: choice
@@ -129,6 +134,8 @@ jobs:
       matrix: ${{ steps.plan.outputs.matrix }}
     env:
       COUT_IA_JSON: /tmp/cout-ia.json
+      IA_MEMOIRE_DIR: ${{ github.workspace }}/.ia-memoire
+      IA_MEMOIRE: ${{ inputs.textes_ia == 'tout redemander' && 'non' || 'oui' }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -163,6 +170,17 @@ jobs:
           T=$(grep -E '^tag=' "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2- || true)
           bash scripts/release-status.sh "$T" run "Montage en cours… [suivre](https://github.com/$REPO/actions/runs/${{ github.run_id }})" || true
 
+      # 💾 même voix relancée (panne, correction) : la transcription et les réponses Gemini déjà PAYÉES sont reprises
+      - name: 💾 Reprendre ce qui est déjà payé pour cette voix
+        id: memoire
+        continue-on-error: true
+        uses: actions/cache/restore@v5
+        with:
+          path: .ia-memoire
+          key: ia-voix-${{ steps.src.outputs.tag || github.run_id }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ia-voix-${{ steps.src.outputs.tag || github.run_id }}-
+
       - name: État des médias déposés (pour le nettoyage)
         id: snap
         if: steps.src.outputs.photos_tag != ''
@@ -196,7 +214,7 @@ jobs:
         run: |
           rm -f content/script.txt content/transcript.json
           # voix déjà transcrite (émission radio : voix-transcript.json joint) → reprise telle quelle, sinon transcription
-          node scripts/explainer/transcript-fourni.mjs || node scripts/transcribe.mjs
+          node scripts/explainer/transcript-fourni.mjs || bash scripts/explainer/voix-memoire.sh lire || { node scripts/transcribe.mjs; bash scripts/explainer/voix-memoire.sh garder; }
         timeout-minutes: 240
 
       # Autre adresse internet pour YouTube, sans proxy ni cookies : Cloudflare WARP (gratuit, sans compte), en mode
@@ -249,6 +267,14 @@ jobs:
               "$F#download search pour montages.txt" "${PH[@]}" && break
             sleep $((i * 10)); gh release delete out-recherche --repo "$REPO" -y --cleanup-tag >/dev/null 2>&1 || true
           done
+
+      - name: 💾 Garder ce qui est payé (recherche)
+        if: always() && steps.src.outputs.tag != ''
+        continue-on-error: true
+        uses: actions/cache/save@v5
+        with:
+          path: .ia-memoire
+          key: ia-voix-${{ steps.src.outputs.tag }}-${{ github.run_id }}-${{ github.run_attempt }}-1
 
       # La recherche va DANS le montage : photos de presse vérifiées + passages YouTube exacts (téléchargés si YouTube le
       # permet, sinon laissés dans la liste pour une capture à la main). Jamais bloquant.
@@ -305,6 +331,14 @@ jobs:
           echo "matrix=$(cat content/matrix.json)" >> "$GITHUB_OUTPUT"
           cat output/EXPLAINER.md >> "$GITHUB_STEP_SUMMARY"
         timeout-minutes: 50
+
+      - name: 💾 Garder ce qui est payé (plan)
+        if: always() && steps.src.outputs.tag != ''
+        continue-on-error: true
+        uses: actions/cache/save@v5
+        with:
+          path: .ia-memoire
+          key: ia-voix-${{ steps.src.outputs.tag }}-${{ github.run_id }}-${{ github.run_attempt }}-2
 
       - name: Transmettre le plan et les médias aux machines de rendu
         if: inputs.recherche != 'seule'
@@ -408,8 +442,6 @@ jobs:
   # ------------------------------------------------------------------ 3) assemblage, voix + effets sonores, publication
   assemble:
     needs: [plan, render]
-    outputs:
-      bloque: ${{ steps.publi.outputs.bloque }}
     runs-on: ubuntu-24.04
     timeout-minutes: 300      # voix de 1 à 3 h : deux formats à encoder
     env:
@@ -474,12 +506,61 @@ jobs:
           (cd /tmp/mlv && python3 -m montage.document --json "$GITHUB_WORKSPACE/input/document/commentaire-document.json" \
              --pages "$GITHUB_WORKSPACE/input/document/pages" $(grep -q -- '"--suite"' montage/document.py && echo --suite 6,4) --work /tmp/doc-work "${V[@]}")
 
+      # 🛟 la vidéo est à l'abri ICI : ce qui suit (effets, contrôle, publication) tourne sur d'autres machines. Si l'une meurt, on ne
+      #    refait qu'elle — jamais les textes IA déjà payés, jamais le rendu.
+      - name: 🛟 Mettre la vidéo à l'abri
+        uses: actions/upload-artifact@v6
+        with:
+          name: video-sure
+          path: |
+            output/
+            content/*.json
+            input/document/
+          compression-level: 0
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 3
+      - name: Garder le coût IA du run (tableau de bord YouTube → coûts vs revenus)
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v6
+        with:
+          name: cout-ia-${{ github.job }}
+          path: /tmp/cout-ia.json
+          if-no-files-found: ignore
+          retention-days: 90
+
+  # 💥 effet facultatif, SEUL sur sa machine (02/01/2027 : elle est morte deux fois pendant cette étape et emportait toute la vidéo).
+  # Mort, lent ou raté → « finir » publie la vidéo mise à l'abri, sans le collage.
+  collage:
+    name: 💥 Collage (facultatif — ne bloque jamais la vidéo)
+    needs: [plan, assemble]
+    if: vars.COLLAGE_CHOC != 'non' && github.run_attempt < 3
+    continue-on-error: true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      COUT_IA_JSON: /tmp/cout-ia.json
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.run_attempt > 1 && github.event.repository.default_branch || '' }}   # « Re-run » : reprend le code à jour, jamais l'ancien
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      # ffmpeg avec CACHE des paquets : un serveur sans ffmpeg perdait jusqu'à 10 min à l'installer depuis un miroir lent
+      - name: Outils (ffmpeg) — avec cache
+        uses: ./.github/actions/setup-media
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: video-sure
       # 💥 après les extraits choc : quelques secondes de TES paroles les plus dures, en collage (même code que Montage LV final).
       #    Jamais pour un Short ; jamais bloquant : rien d'assez fort → la vidéo reste telle quelle. Variable COLLAGE_CHOC = non pour l'arrêter.
       - name: 💥 Collage choc de tes paroles les plus dures (début de la vidéo)
-        if: vars.COLLAGE_CHOC != 'non' && github.run_attempt < 3      # 3e essai après deux pannes : la vidéo sort sans collage plutôt que pas du tout
-        continue-on-error: true
-        timeout-minutes: 120
+        timeout-minutes: 40
         run: |
           [ -d /tmp/mlv ] || git clone -q --depth 1 https://github.com/MaxMcNeil/Montage-LV-final /tmp/mlv
           [ -f /tmp/mlv/montage/collage_choc.py ] || { echo "Collage choc pas encore dans Montage-LV-final : vidéo gardée telle quelle"; exit 0; }
@@ -489,6 +570,63 @@ jobs:
           (cd /tmp/mlv && nice -n 10 python3 -m montage.collage_choc --mots "$GITHUB_WORKSPACE/content/transcript.json" --spec "$GITHUB_WORKSPACE/content/explainer-{nom}.json" \
              --document "$GITHUB_WORKSPACE/input/document/commentaire-document.json" --work /tmp/collage \
              --fiches "$GITHUB_WORKSPACE/output/youtube-metadata.txt" "$GITHUB_WORKSPACE/output/youtube.json" -- "${V[@]}")
+      - uses: actions/upload-artifact@v6
+        with:
+          name: video-collage
+          path: |
+            output/explainer-*.mp4
+            output/youtube-metadata.txt
+            output/youtube.json
+          compression-level: 0
+          overwrite: true
+          retention-days: 2
+      - name: Garder le coût IA du run (tableau de bord YouTube → coûts vs revenus)
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v6
+        with:
+          name: cout-ia-${{ github.job }}
+          path: /tmp/cout-ia.json
+          if-no-files-found: ignore
+          retention-days: 90
+
+  # contrôle qualité, contrôle par l'IA, fiche, publication
+  finir:
+    name: ✅ Contrôler et publier
+    needs: [plan, render, assemble, collage]
+    if: ${{ !cancelled() && needs.assemble.result == 'success' }}      # le collage peut avoir échoué : on continue
+    outputs:
+      bloque: ${{ steps.publi.outputs.bloque }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    env:
+      COUT_IA_JSON: /tmp/cout-ia.json
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.run_attempt > 1 && github.event.repository.default_branch || '' }}   # « Re-run » : reprend le code à jour, jamais l'ancien
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      # ffmpeg avec CACHE des paquets : un serveur sans ffmpeg perdait jusqu'à 10 min à l'installer depuis un miroir lent
+      - name: Outils (ffmpeg) — avec cache
+        uses: ./.github/actions/setup-media
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: explainer-work
+      - uses: actions/download-artifact@v7
+        with:
+          name: video-sure
+      - uses: actions/download-artifact@v7
+        continue-on-error: true      # pas de collage : normal, la vidéo à l'abri suffit
+        with:
+          name: video-collage
+          path: collage
+      - name: Prendre la version avec collage, seulement si elle est parfaite
+        run: bash scripts/explainer/prendre-collage.sh collage output
 
       # une vidéo de plus de 2 Go est refusée par GitHub (≈ 35 min en 1080p) : elle est ramenée juste en dessous, au lieu de tout perdre
       - name: Vidéo longue — ramenée sous la limite de 2 Go
@@ -591,8 +729,8 @@ jobs:
 
   controle-final:
     name: 🛑 Contrôle final — publication bloquée
-    needs: assemble
-    if: needs.assemble.outputs.bloque == '1'      # ce job passe au rouge pour que GitHub te prévienne ; la vidéo, elle, est gardée
+    needs: finir
+    if: ${{ !cancelled() && needs.finir.outputs.bloque == '1' }}      # ce job passe au rouge pour que GitHub te prévienne ; la vidéo, elle, est gardée
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -602,8 +740,8 @@ jobs:
 
   # ------------------------------------------------------------------ état « ❌ ÉCHEC » sur la release déposée
   signal-failure:
-    needs: [plan, render, assemble]
-    if: failure() || cancelled()
+    needs: [plan, render, assemble, finir]      # le collage raté n'est PAS un échec
+    if: ${{ cancelled() || (!cancelled() && contains(needs.*.result, 'failure')) }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -619,9 +757,9 @@ jobs:
   # 30 min après un run RÉUSSI : les captures, photos et vidéos déposées sont supprimées (la voix reste). Rien n'est supprimé si le run a
   # échoué, si tu as changé les photos entre-temps, ou si un autre montage est en cours ou en attente.
   nettoyage:
-    needs: [plan, assemble]
+    needs: [plan, finir]
     # commentaire sans visage (voix-commentaire-…) : extraits GARDÉS, pour qu'une relance refasse la même vidéo complète
-    if: success() && inputs.nettoyage_medias != 'non' && needs.plan.outputs.photos_tag != '' && needs.plan.outputs.medias != '0' && !startsWith(needs.plan.outputs.photos_tag, 'voix-commentaire')
+    if: ${{ !cancelled() && needs.finir.result == 'success' && inputs.nettoyage_medias != 'non' && needs.plan.outputs.photos_tag != '' && needs.plan.outputs.medias != '0' && !startsWith(needs.plan.outputs.photos_tag, 'voix-commentaire') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
