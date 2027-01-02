@@ -72,21 +72,31 @@ on:
         type: choice
         options: [oui, non]
         default: oui
+      ia:
+        description: "IA : Gemini (défaut, meilleure qualité) ou « sans Gemini » = 0 $, seulement les IA gratuites (Groq, NVIDIA, Cohere…) ; textes un peu moins fins, images de presse non vérifiables donc remplacées par des cartes"
+        type: choice
+        options: [Gemini, sans Gemini]
+        default: Gemini
+      publier:
+        description: "📅 Publier sur YouTube : oui = part toute seule (direct vertical + Première) ; non = la vidéo reste seulement dans la release « out-explainer », rien ne sort"
+        type: choice
+        options: [oui, non]
+        default: oui
 
 permissions:
   contents: write
   actions: read
 
 env:
-  GEMINI_PAYANTE: ${{ secrets.GEMINI_PAYANTE }}   # clé Gemini payante : si présente, seule clé IA utilisée
-  IA_MODE: ${{ vars.IA_MODE }}                      # « gratuit » = ignorer la clé payante
+  GEMINI_PAYANTE: ${{ inputs.ia != 'sans Gemini' && (secrets.GEMINI_PAYANTE) || '' }}   # clé Gemini payante : si présente, seule clé IA utilisée
+  IA_MODE: ${{ inputs.ia == 'sans Gemini' && 'gratuit' || vars.IA_MODE }}                      # « gratuit » = ignorer la clé payante
   STATUS_ROLE: faceless   # noté sur la release (Build Video ne supprime jamais une release utilisée par un autre workflow)
   # CLÉS DÉDIÉES à ce workflow (facultatives) : secrets EXPLAINER_GEMINI_API_KEY et EXPLAINER_GROQ_API_KEY.
   # Si une clé dédiée existe, elle est la SEULE utilisée ici pour ce fournisseur (les clés partagées avec Build Video
   # et les Shorts ne sont pas touchées). Sans clé dédiée : les clés habituelles du dépôt, comme avant.
-  GEMINI_API_KEY: ${{ secrets.EXPLAINER_GEMINI_API_KEY || secrets.GEMINI_API_KEY }}
-  GEMINI_API_KEYS: ${{ secrets.EXPLAINER_GEMINI_API_KEY == '' && secrets.GEMINI_API_KEYS || '' }}
-  GEMINI_API_KEYS_PLUS: ${{ secrets.EXPLAINER_GEMINI_API_KEY == '' && secrets.GEMINI_API_KEYS_PLUS || '' }}
+  GEMINI_API_KEY: ${{ inputs.ia != 'sans Gemini' && (secrets.EXPLAINER_GEMINI_API_KEY || secrets.GEMINI_API_KEY) || '' }}
+  GEMINI_API_KEYS: ${{ inputs.ia != 'sans Gemini' && (secrets.EXPLAINER_GEMINI_API_KEY == '' && secrets.GEMINI_API_KEYS || '') || '' }}
+  GEMINI_API_KEYS_PLUS: ${{ inputs.ia != 'sans Gemini' && (secrets.EXPLAINER_GEMINI_API_KEY == '' && secrets.GEMINI_API_KEYS_PLUS || '') || '' }}
   GROQ_API_KEY: ${{ secrets.EXPLAINER_GROQ_API_KEY || secrets.GROQ_API_KEY }}
   CLOUDFLARE_AI_TOKEN: ${{ secrets.CLOUDFLARE_AI_TOKEN }}
   CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -547,10 +557,11 @@ jobs:
           done
           [ "$ok" = 1 ] || { echo "::error::Publication impossible après 3 essais."; exit 1; }
           # 🐑 Short d'avant-live : publié dans l'heure qui suit la fin de ce workflow (liveYOUTUBE-AUTO)
-          if [ -s output/post-communaute-moutons.mp4 ]; then PUBLI_TOKEN="${{ secrets.PUBLI_TOKEN }}" DEPOT_PUBLICATION="${{ vars.DEPOT_PUBLICATION || 'MaxMcNeil/liveYOUTUBE-AUTO' }}" bash scripts/communaute/programmer-post.sh out-explainer output ar; fi
+          if [ "${{ inputs.publier }}" != non ] && [ -s output/post-communaute-moutons.mp4 ]; then PUBLI_TOKEN="${{ secrets.PUBLI_TOKEN }}" DEPOT_PUBLICATION="${{ vars.DEPOT_PUBLICATION || 'MaxMcNeil/liveYOUTUBE-AUTO' }}" bash scripts/communaute/programmer-post.sh out-explainer output ar; fi
           bash scripts/release-status.sh "$SRC_TAG" ok "Vidéo prête : [🎙️ RÉSULTAT — Faceless live arabic](https://github.com/$REPO/releases/tag/out-explainer)" || true
       - name: Publication automatique (liveYOUTUBE-AUTO) — direct vertical immédiat + Première horizontale ≤ 48 h
         id: publi
+        if: inputs.publier != 'non'
         continue-on-error: true
         env:
           PUBLI_TOKEN: ${{ secrets.PUBLI_TOKEN }}
